@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted. Next.js baseline amended to 16.4.x by ADR-0025 (2026-12-02).
 
 ## Context
 

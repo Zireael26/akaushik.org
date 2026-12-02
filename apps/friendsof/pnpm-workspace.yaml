@@ -5,3 +5,6 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   workerd: true
+overrides:
+  "cross-spawn@>=7 <7.1.0": 7.1.0
+  "proxy-addr@<2.0.8": 2.0.8

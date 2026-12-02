@@ -6,6 +6,15 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Security
 
+- 2026-12-02: Upgraded Next.js to 16.4.5 in the portfolio and in the friends,
+  course and demo portals (previously 16.3.6). This clears CRITICAL
+  GHSA-2464-fhr4-w9xw (unauthenticated RCE in the image optimizer) and
+  GHSA-673q-mjm6-r5xr, plus the high and moderate advisories fixed up to
+  16.4.5. `eslint-config-next` moves with it. better-auth moves to 1.7.7 in
+  the three portals (CRITICAL GHSA-965c-763c-88jm, account takeover), and
+  scoped overrides lift transitive cross-spawn to 7.1.0 and proxy-addr to
+  2.0.8. Decisions in ADR-0025, which moves the ADR-0001 baseline to 16.4.x.
+
 - 2026-09-27: Upgraded Next.js to 16.3.6 in the portfolio and in the friends,
   course and demo portals (previously 16.3.0, and 16.3.5 for demo). This clears
   three CRITICAL advisories: GHSA-2xp9-vwfh-vxw4 (RCE in the AVIF image
