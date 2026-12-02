@@ -18,7 +18,7 @@ The portfolio is itself a case study in the engineering process it advertises. T
 | Content | MDX via `next-mdx-remote@6` | Case studies + writing |
 | Motion (case study cards / writing loops) | HyperFrames-rendered MP4 + webp | Deterministic cinema-grade output |
 | Package manager | pnpm 11.9 | Corepack-pinned with explicit release-age policy |
-| Build runtime | Node 26.13.1 | `.nvmrc` and `package.json` |
+| Build runtime | Node 26.14.0 | `.nvmrc` and `package.json` |
 | Host | Vercel | Next.js `proxy.ts` for Link headers + content negotiation |
 
 ## Local development
