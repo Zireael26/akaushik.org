@@ -1,6 +1,6 @@
 annotated-types==0.8.0
 anyio==4.15.1
-certifi==2026.7.22
+certifi==2026.10.18
 charset-normalizer==3.5.1
 distro==1.9.0
 h11==0.16.0
@@ -31,7 +31,7 @@ tenacity==9.1.4
 truststore==0.10.4
 typing-inspection==0.4.4
 typing_extensions==4.16.0
-urllib3==2.7.0
+urllib3==2.8.0
 uuid_utils==0.17.1
 websockets==16.1.1
 xxhash==4.0.1
