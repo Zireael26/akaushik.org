@@ -1,5 +1,7 @@
 packages:
   - '.'
+# Turbopack resolves packages within this standalone workspace.
+enableGlobalVirtualStore: false
 allowBuilds:
   esbuild: true
   sharp: true
