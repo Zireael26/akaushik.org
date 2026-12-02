@@ -5,3 +5,7 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   workerd: true
+overrides:
+  "body-parser@>=2 <2.4.0": 2.4.0
+  "source-map-js@>=1 <1.2.2": 1.2.2
+  "ws@>=8 <8.23.0": 8.23.0
