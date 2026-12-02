@@ -4,6 +4,12 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ## [Unreleased]
 
+### Changed
+
+- 2026-12-02: Pinned local builds and GitHub Actions to Node 26.13.1.
+  The Vercel fallback accepts Node 26.x, and the Cloudflare Worker keeps its
+  recorded compatibility settings (ADR-0018).
+
 ### Security
 
 - 2026-12-02: Upgraded Next.js to 16.4.5 in the portfolio and in the friends,
