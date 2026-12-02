@@ -77,7 +77,7 @@ minimumReleaseAgeExclude:
 overrides:
   postcss: 8.5.26
   "brace-expansion@>=1 <2": 1.1.18
-  "brace-expansion@>=2 <3": 2.1.4
+  "brace-expansion@>=2 <3": 2.1.6
   "brace-expansion@>=5 <6": 5.0.9
   "@babel/core@<=7.29.0": 7.29.7
   "js-yaml@>=4 <5": 4.3.1
@@ -91,3 +91,4 @@ overrides:
   "cross-spawn@>=7 <7.1.0": 7.1.0
   "proxy-addr@<2.0.8": 2.0.8
   "zod@>=4 <4.6.6": ^4.6.6
+  "undici@>=8 <8.12.2": 8.12.2
