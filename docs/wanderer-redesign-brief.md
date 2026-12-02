@@ -14,7 +14,7 @@
 - The renderer is bounded to a 1920×1080 physical-pixel budget, caps DPR at 1.5 below that ceiling, and pauses its RAF while the document is hidden. Pose arbitration retains ratios across incremental IntersectionObserver callbacks and selects the globally most-visible section.
 - Exact runtime-head Chromium verification on 2026-07-15 is green: 11 passed and one breakpoint-inapplicable skip across real canvas, forced no-WebGL fallback, non-home absence, client navigation, dominant-pose arbitration, pre-hydration motion-off, and runtime teardown/restore. Earlier exact 375×667 WebKit absence coverage is green. Firefox headless remains locally blocked before page load by the macOS launcher defect; Linux CI and production evidence remain spec-003 T10/T13 work.
 
-Full primer: `.claude/primers/wanderer-crane-scene.md`.
+The `wanderer-crane-scene` primer was retired on 2026-12-02 after the scene stack was removed; this brief is the remaining historical record.
 
 ## Why it was disabled (historical)
 
