@@ -31,4 +31,4 @@ cross-spawn 7.1.0 was published on 2026-11-28, inside the root's 7-day `minimumR
 
 - All listed advisories are cleared in the four locks. Typecheck, lint, unit tests and the production build pass in all four packages.
 - Rollback re-opens a CRITICAL RCE and an account-takeover path. Forward-fix is the default.
-- Follow-ups (out of scope): the apps still resolve sharp 0.35.2/0.35.4 and the root override pins sharp 0.35.0, below the 0.35.5 libvips fix; transitive zod 4.4.3–4.6.2 (GHSA-mrhx-c7xc-m3w5, fixed in 4.6.6).
+- Closed in a follow-up commit (2026-12-02): both root sharp overrides now pin 0.35.5 (the libvips fix), and each app gets `"sharp@>=0.34 <0.35.5": 0.35.5`, so no lock resolves sharp below 0.35.5. A `"zod@>=4 <4.6.6": ^4.6.6` override in all four workspaces lifts transitive zod 4.4.3–4.6.2 to 4.6.7 (GHSA-mrhx-c7xc-m3w5); zod 3.x is untouched.
