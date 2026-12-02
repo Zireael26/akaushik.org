@@ -10,14 +10,14 @@ The portfolio is itself a case study in the engineering process it advertises. T
 
 | Layer | Choice | Reason |
 | --- | --- | --- |
-| Framework | Next.js 16.2 LTS (App Router) | Stable server/client boundary; edge-ready |
+| Framework | Next.js 16.4 (App Router) | Stable server/client boundary; edge-ready |
 | Language | TypeScript 6.0 (strict, `noUncheckedIndexedAccess`) | Catches every shape drift |
-| UI | React 19.2 | Server components + Actions |
+| UI | React 19.3 | Server components + Actions |
 | Styling | Tailwind 4 (CSS-first, tokens under `@theme` in `app/globals.css`) | No `tailwind.config.ts` |
 | 3D | raw `three` | Hero `AgentGraph` scene; wrapper libraries were removed after ADR-0012 |
 | Content | MDX via `next-mdx-remote@6` | Case studies + writing |
 | Motion (case study cards / writing loops) | HyperFrames-rendered MP4 + webp | Deterministic cinema-grade output |
-| Package manager | pnpm 11.9 | Corepack-pinned with explicit release-age policy |
+| Package manager | pnpm 12.23 | Pinned in package.json with an explicit release-age policy |
 | Build runtime | Node 26.14.0 | `.nvmrc` and `package.json` |
 | Host | Vercel | Next.js `proxy.ts` for Link headers + content negotiation |
 
