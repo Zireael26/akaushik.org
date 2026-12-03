@@ -1,6 +1,6 @@
 ---
 slug: seo-strategy
-purpose: SEO + AIO program for akaushik.org — three-goal plan, per-page canonical + JSON-LD wiring, five repository task sources with separate registration, live status doc, human-required handoff queue.
+purpose: SEO + AIO program for akaushik.org — three-goal plan, per-page canonical + JSON-LD wiring, five task sources, live status doc, human-required handoff queue.
 pinned_to: 883e508dd3e7e4c7b3247ebcb575228c6840b5bd
 created: 2026-05-18
 last_refreshed: 2026-10-03

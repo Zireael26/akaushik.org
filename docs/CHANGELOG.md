@@ -4,7 +4,29 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ## [Unreleased]
 
+### Changed
+
+- 2026-12-02: Pinned local builds and GitHub Actions to Node 26.14.0.
+  The Vercel fallback accepts Node 26.x, and the Cloudflare Worker keeps its
+  recorded compatibility settings (ADR-0018).
+
+- 2026-12-02: Refreshed dependencies across the portfolio and three portals.
+  Next.js and its ESLint config move together to 16.4.6 under ADR-0001 and
+  ADR-0025. The builds use pnpm 12.23 and React 19.3. The portfolio's unit
+  suite uses Vitest 5. Next's lint plugins require ESLint 9. ESLint and the
+  Next.js build use the TypeScript 6 JavaScript API, and the portfolio's
+  typecheck uses the native TypeScript 7 compiler.
+
 ### Security
+
+- 2026-12-02: Upgraded Next.js to 16.4.5 in the portfolio and in the friends,
+  course and demo portals (previously 16.3.6). This clears CRITICAL
+  GHSA-2464-fhr4-w9xw (unauthenticated RCE in the image optimizer) and
+  GHSA-673q-mjm6-r5xr, plus the high and moderate advisories fixed up to
+  16.4.5. `eslint-config-next` moves with it. better-auth moves to 1.7.7 in
+  the three portals (CRITICAL GHSA-965c-763c-88jm, account takeover), and
+  scoped overrides lift transitive cross-spawn to 7.1.0 and proxy-addr to
+  2.0.8. Decisions in ADR-0025, which moves the ADR-0001 baseline to 16.4.x.
 
 - 2026-09-27: Upgraded Next.js to 16.3.6 in the portfolio and in the friends,
   course and demo portals (previously 16.3.0, and 16.3.5 for demo). This clears
