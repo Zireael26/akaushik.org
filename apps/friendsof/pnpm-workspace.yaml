@@ -8,6 +8,7 @@ allowBuilds:
   unrs-resolver: true
   workerd: true
 overrides:
+  "@node-minify/terser@10.5.0>terser": 5.51.3
   "cross-spawn@>=7 <7.1.0": 7.1.0
   "proxy-addr@<2.0.8": 2.0.8
   "sharp@>=0.34 <0.35.5": 0.35.5
