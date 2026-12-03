@@ -1,1 +1,4 @@
 langgraph==1.2.25
+# Security floors for LangGraph's HTTP clients.
+httpx2>=2.12.0
+requests>=2.33.0
