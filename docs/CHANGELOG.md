@@ -23,7 +23,9 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
   added explicit AI search/crawler allowances in `robots.txt`, cross-linked
   live products (`onneev.com`, `vericite.ai`, `geteffisite.com`) and studios
   in `lib/structured-data.ts` and `llms.txt`, and wired consent-gated GA4
-  (`G-3SX2Q0SFD7`) into `app/layout.tsx` and the nonce CSP.
+  (`G-3SX2Q0SFD7`) into `app/layout.tsx` and the nonce CSP, and added the
+  IndexNow key file (`public/9b4e7c2a1f8d4e60a3c5b7d9e1f2a4c6.txt`) for
+  instant Bing/IndexNow crawl submission.
 
 - 2026-09-18: Added a private demo portal at `demo.akaushik.org`: a
   password-gated chat over a hosted VeriCite answer API, with cited sources
