@@ -74,6 +74,26 @@ export function organizationNode(): JsonLdNode {
     image: { '@id': LOGO_ID },
     founder: { '@id': PERSON_ID },
     sameAs: SAME_AS,
+    owns: [
+      {
+        '@type': 'SoftwareApplication',
+        name: 'Neev',
+        url: 'https://onneev.com',
+        applicationCategory: 'BusinessApplication',
+      },
+      {
+        '@type': 'SoftwareApplication',
+        name: 'VeriCite',
+        url: 'https://vericite.ai',
+        applicationCategory: 'EducationalApplication',
+      },
+      {
+        '@type': 'SoftwareApplication',
+        name: 'EffiSite',
+        url: 'https://geteffisite.com',
+        applicationCategory: 'BusinessApplication',
+      },
+    ],
   };
 }
 
@@ -87,6 +107,11 @@ export function websiteNode(): JsonLdNode {
       'Portfolio of Abhishek Kaushik — independent engineer building agent-native software.',
     publisher: { '@id': ORG_ID },
     inLanguage: 'en',
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${SITE_URL}/.well-known/search?q={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
   };
 }
 

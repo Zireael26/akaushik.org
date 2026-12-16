@@ -6,6 +6,7 @@ import SiteFooter from '@/components/site/SiteFooter';
 import { Cursor } from '@/components/pixel/Cursor';
 import { CANONICAL_ORIGIN } from '@/lib/canonical';
 import { JsonLdScript } from '@/components/seo/JsonLdScript';
+import { ConsentAnalytics } from '@/components/analytics/ConsentAnalytics';
 import { siteGraph, jsonLdString } from '@/lib/structured-data';
 import './globals.css';
 // Section styles, one file per section. Order matters: _shared defines the
@@ -131,6 +132,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             disables under prefers-reduced-motion, and is pointer-events: none —
             it can never eat a click or suppress a focus ring. */}
         <Cursor />
+        <ConsentAnalytics measurementId="G-3SX2Q0SFD7" nonce={nonce} />
         {CF_BEACON_TOKEN ? (
           <Script
             nonce={nonce}

@@ -16,6 +16,15 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Added
 
+- 2026-12-16: Hardened AEO/SEO delivery and analytics under ADR-0014: added
+  `/.well-known/search` (`GET`, `POST`, and RFC 10008 `QUERY` with
+  `Cache-Control: no-store` via `worker/index.ts` and `next.config.ts`),
+  enforced RFC 9110 `q=0` handling and `Vary: Accept` in `lib/agent-proxy.ts`,
+  added explicit AI search/crawler allowances in `robots.txt`, cross-linked
+  live products (`onneev.com`, `vericite.ai`, `geteffisite.com`) and studios
+  in `lib/structured-data.ts` and `llms.txt`, and wired consent-gated GA4
+  (`G-3SX2Q0SFD7`) into `app/layout.tsx` and the nonce CSP.
+
 - 2026-09-18: Added a private demo portal at `demo.akaushik.org`: a
   password-gated chat over a hosted VeriCite answer API, with cited sources
   that open the document at the cited page. The browser talks only to the
