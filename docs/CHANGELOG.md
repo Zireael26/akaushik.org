@@ -57,6 +57,12 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
   timestamp. Daily stats refreshes no longer fail assertions pinned to the
   August 13 snapshot; fallback identity and stale labelling remain checked.
 
+- 2026-12-26: The daily stats workflow no longer fails after it has already
+  updated its open pull request. It re-sent an unchanged description with
+  `gh pr edit`, which needs a `read:org` permission the token does not have.
+  The runs since 2026-12-20 fail earlier, on an expired or revoked
+  `GH_STATS_TOKEN`; this change does not fix that.
+
 - 2026-09-07: Reworded a historical placeholder-link example in a component
   comment so the active-UI validator does not mistake it for a rendered link.
 
