@@ -14,6 +14,7 @@ pnpm course        # compile course/ -> lib/generated/course.json
 pnpm dev           # localhost:3300, with local D1 and R2 via miniflare
 pnpm typecheck
 pnpm lint
+pnpm test          # needs Node 22.15 or later
 pnpm build
 pnpm build:worker
 pnpm deploy:production

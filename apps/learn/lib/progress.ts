@@ -133,7 +133,8 @@ export async function setLessonStatus(
 }
 
 interface AnswerInput {
-  response: string;
+  /** Null when the reader did not edit the answer: whatever is stored stays. */
+  response: string | null;
   revealed: boolean;
   selfGrade: SelfGrade | null;
 }
@@ -153,9 +154,9 @@ async function saveAnswer(
   await store
     .prepare(
       `INSERT INTO ${table} (account_id, ${keyColumn}, response, revealed, self_grade, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+       VALUES (?1, ?2, COALESCE(?3, ''), ?4, ?5, ?6)
        ON CONFLICT (account_id, ${keyColumn})
-       DO UPDATE SET response = excluded.response,
+       DO UPDATE SET response = COALESCE(?3, ${table}.response),
                      revealed = MAX(${table}.revealed, excluded.revealed),
                      self_grade = excluded.self_grade,
                      updated_at = excluded.updated_at`,
@@ -163,7 +164,7 @@ async function saveAnswer(
     .bind(
       accountId,
       key,
-      input.response.slice(0, 20_000),
+      input.response,
       input.revealed ? 1 : 0,
       input.selfGrade,
       new Date().toISOString(),
