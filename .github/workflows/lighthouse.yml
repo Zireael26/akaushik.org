@@ -120,6 +120,7 @@ jobs:
         run: |
           axe http://localhost:3100/ http://localhost:3100/work/neev http://localhost:3100/writing \
             --exit \
+            --load-delay 3000 \
             --chromedriver-path "$(command -v chromedriver)" \
             --tags wcag2a,wcag2aa,wcag21a,wcag21aa
 
