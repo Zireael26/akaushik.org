@@ -30,7 +30,7 @@ import { expect, test, type JSHandle, type Page } from '@playwright/test';
  *     cancelAnimationFrame's twin, its request sequence freezes forever
  *     (skipping the explicit cancel would let the orphaned callback tick
  *     once more and advance the sequence), the detached canvas is
- *     pixel-frozen, no pending frame anywhere is older than one frame, and
+ *     pixel-frozen, no pending frame anywhere outlives the next frames, and
  *     no listener left the canvas unreleased (inverted AbortController).
  *   - back: the old canvas is gone (no second canvas), the window/
  *     media-query listener inventory is conserved, and starting again births
@@ -59,8 +59,6 @@ type ShipItProbe = {
   cancelled: number;
   seq: number;
   roots: number;
-  /** performance.now() of every request, indexed by seq - 1. */
-  times: number[];
   /** Pending native handle -> its sequence and lineage. */
   live: Map<number, { seq: number; lineage: number }>;
   lineages: Map<number, ProbeLineage>;
@@ -87,7 +85,6 @@ function installProbe(): void {
     cancelled: 0,
     seq: 0,
     roots: 0,
-    times: [],
     live: new Map(),
     lineages: new Map(),
     listeners: [],
@@ -101,7 +98,6 @@ function installProbe(): void {
   w.requestAnimationFrame = ((cb: FrameRequestCallback) => {
     const seq = ++probe.seq;
     probe.started++;
-    probe.times.push(performance.now());
     // Requests from inside a firing callback continue that lineage; free
     // standing requests found new ones.
     const lineageId = executing ?? ++probe.roots;
@@ -173,7 +169,8 @@ type ProbeSnapshot = {
   started: number;
   cancelled: number;
   liveCount: number;
-  oldestLiveAgeMs: number | null;
+  /** Sequence numbers of every frame still pending. */
+  liveSeqs: number[];
   groups: Record<string, number>;
   detachedListeners: number;
   lineages: ProbeLineage[];
@@ -196,17 +193,11 @@ async function readProbe(page: Page): Promise<ProbeSnapshot> {
         detachedListeners++;
       }
     }
-    const now = performance.now();
-    let oldest = Number.POSITIVE_INFINITY;
-    for (const pendingFrame of probe.live.values()) {
-      const requestedAt = probe.times[pendingFrame.seq - 1] ?? Number.POSITIVE_INFINITY;
-      if (requestedAt < oldest) oldest = requestedAt;
-    }
     return {
       started: probe.started,
       cancelled: probe.cancelled,
       liveCount: probe.live.size,
-      oldestLiveAgeMs: probe.live.size ? now - oldest : null,
+      liveSeqs: Array.from(probe.live.values(), (pendingFrame) => pendingFrame.seq),
       groups,
       detachedListeners,
       lineages: Array.from(probe.lineages.values()).sort((a, b) => a.bornSeq - b.bornSeq),
@@ -290,7 +281,8 @@ test.describe('Ship It lifecycle', () => {
 
     // --- Away: soft-navigate to /writing through the header. ---
     await page.locator('.px-header').getByRole('link', { name: 'Writing' }).click();
-    await expect(page).toHaveURL(/\/writing$/);
+    // WebKit on a loaded CI runner can take longer than the default 5s here.
+    await expect(page).toHaveURL(/\/writing$/, { timeout: 15_000 });
 
     // The unmount has committed by the time the canvas is detached (Next
     // updates the URL before React swaps the tree, and a first visit to
@@ -339,10 +331,18 @@ test.describe('Ship It lifecycle', () => {
       'the cancelled loop ticked more than its one in-flight frame',
     ).toBeLessThanOrEqual(1);
 
-    // No frame anywhere is older than one frame: every perpetual scene
-    // supersedes its handle every ~16ms, so an older pending request is an
-    // orphaned callback pure and simple.
-    expect(away.oldestLiveAgeMs ?? 0, 'an orphaned frame survived dispose').toBeLessThan(50);
+    // Every perpetual scene supersedes its pending request on each frame, so
+    // a request that stays pending is an orphaned callback. Compare sequence
+    // numbers, not age: a slow runner takes 100ms or more per frame.
+    await expect
+      .poll(
+        async () => {
+          const { liveSeqs } = await readProbe(page);
+          return liveSeqs.filter((seq) => away.liveSeqs.includes(seq));
+        },
+        { message: 'an orphaned frame survived dispose' },
+      )
+      .toEqual([]);
 
     // --- Back: soft-navigate home through the wordmark. ---
     await page.locator('.px-wordmark').click();

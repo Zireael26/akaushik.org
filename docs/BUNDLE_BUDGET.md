@@ -6,7 +6,7 @@
 
 | Surface                            |                                           Budget or alert | Enforcement and response                                                                                                                                      |
 | ---------------------------------- | --------------------------------------------------------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Build/runtime                      |                                               Node `22.x` | Build evidence is invalid under another major. CI and production automation must select Node 22.                                                              |
+| Build/runtime                      |                                               Node `26.x` | Build evidence is invalid under another major. CI and production automation must select Node 26.                                                              |
 | Normal-motion desktop home scripts |       **<= 350 KiB (358,400 B)** gzip response-body bytes | Active operating budget. Reduce, document a time-bounded exception, or supersede ADR-0016 when exceeded.                                                      |
 | Lighthouse script monitor          | **<= 400 KiB (409,600 B)** `resource-summary:script:size` | Warning-only in [desktop](../lighthouserc.yml) and [mobile](../lighthouserc.mobile.yml) configs. A warning requires investigation; it is not silently raised. |
 | Production homepage TTFB           |                        **< 2,500 ms median of 3 samples** | Scheduled alert threshold in [check-production.mjs](../scripts/check-production.mjs). No production pass is claimed by the local bundle snapshot.             |
@@ -47,7 +47,7 @@ The initial wrapper chunk and server-rendered SVG are shared with other code/HTM
 ## Measurement procedure
 
 1. Capture the current tracked and untracked, non-ignored source state. Record `HEAD` and say whether the checkout is dirty.
-2. Select Node 22 explicitly and run the production `pnpm build`; record the full exit code and route classification.
+2. Select Node 26 explicitly and run the production `pnpm build`; record the full exit code and route classification.
 3. Start that exact artifact with `pnpm start`.
 4. For `/`, `/work/neev`, and `/writing`, record identity HTML bytes, five gzip HTML samples, and every local `<script src>` response body with `Accept-Encoding: gzip`; verify non-home routes do not request scene chunks.
 5. Map scene modules to their emitted chunks. Report shared `three`, AgentGraph, and Wanderer separately; never add the shared chunk twice.

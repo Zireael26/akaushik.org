@@ -19,6 +19,8 @@ The repository now declares Node `22.x` in [package.json](../../package.json) an
 
 ### Runtime
 
+> **Amendment (2026-12-27):** the build and automation runtime is now Node 26 LTS. The July evidence below was taken on Node 22 and stays as recorded.
+
 - Node 22 is the build and automation runtime. A bundle receipt is invalid unless `node --version` reports a Node 22 release. The accepted snapshot used Node 22.23.1 and pnpm 11.9.0.
 - The scheduled production monitor uses three sequential homepage samples and alerts when median TTFB exceeds 2,500 ms. This is an alert boundary for the nonce-rendered production route, not a claim that production currently clears it.
 - Build wall time is recorded as diagnostic evidence. The 2026-07-14 local build completed in 13.37 seconds, but host-dependent wall time is not a bundle gate.
