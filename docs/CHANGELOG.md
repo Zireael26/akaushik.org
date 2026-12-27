@@ -9,6 +9,8 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 - 2026-12-27. Analytics starts only after consent and counts the visit with
   campaign tags. Privacy choices in the footer lets visitors opt out again.
   The image policy permits the Google tag diagnostic path after opt-in.
+- 2026-12-28: Choosing No also deletes the Google Analytics cookies, and only
+  campaign tags stay in the address bar once Analytics is on.
 
 ### Security
 

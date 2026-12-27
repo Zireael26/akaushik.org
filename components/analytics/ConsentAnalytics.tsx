@@ -46,6 +46,11 @@ export function ConsentAnalytics({
       new URLSearchParams(location.search).forEach((value, key) => {
         if (/^utm_/i.test(key)) page.searchParams.append(key, value);
       });
+      // Google reads the address bar when people move between pages, so clean it too.
+      // No page here uses query terms.
+      if (location.search !== page.search) {
+        history.replaceState(history.state, '', page.pathname + page.search + location.hash);
+      }
       window.dataLayer = window.dataLayer || [];
       window.gtag = function () {
         // gtag.js requires the arguments object.
@@ -110,10 +115,21 @@ export function ConsentAnalytics({
     };
     document.addEventListener('click', reopen);
 
+    // Saying no also removes the cookies left by an earlier yes.
+    function forgetGA(): void {
+      const host = location.hostname.replace(/^www\./, '');
+      document.cookie.split('; ').forEach((cookie) => {
+        const name = cookie.split('=')[0] ?? '';
+        if (!/^_ga(_|$)/.test(name)) return;
+        document.cookie = `${name}=; path=/; max-age=0`;
+        document.cookie = `${name}=; path=/; max-age=0; domain=.${host}`;
+      });
+    }
     function applyChoice(choice: string | null) {
       card.remove();
       window[`ga-disable-${measurementId}`] = choice !== 'granted';
       if (choice === 'granted') loadGA();
+      else forgetGA();
     }
     card.querySelectorAll('button').forEach((button) => {
       button.addEventListener('click', () => {
