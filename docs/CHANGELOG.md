@@ -4,6 +4,11 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ## [Unreleased]
 
+### Changed
+
+- 2026-12-27: Moved to Node 26 LTS: local pin and `engines` (was 24), all CI
+  workflows (was 22) and `@types/node`. ADR-0016 is amended.
+
 ### Security
 
 - 2026-09-27: Upgraded Next.js to 16.3.6 in the portfolio and in the friends,
