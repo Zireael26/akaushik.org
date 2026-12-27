@@ -6,6 +6,7 @@ const STORAGE_KEY = 'akaushik_analytics_consent_v1';
 
 declare global {
   interface Window {
+    [key: `ga-disable-${string}`]: boolean | undefined;
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
     akTrack?: (name: string, params?: Record<string, unknown>) => void;
@@ -36,70 +37,114 @@ export function ConsentAnalytics({
     if (!measurementId) return;
     if (location.hostname === '127.0.0.1' || location.hostname === 'localhost') return;
 
-    let loaded = false;
-    const loadGA = () => {
+    let loaded = !!document.querySelector('script[data-visit-analytics]');
+    const loadGA = (): void => {
       if (loaded) return;
       loaded = true;
+      // Keep attribution without copying search terms, tool values or fragments.
+      const page = new URL(location.pathname, location.origin);
+      new URLSearchParams(location.search).forEach((value, key) => {
+        if (/^utm_/i.test(key)) page.searchParams.append(key, value);
+      });
       window.dataLayer = window.dataLayer || [];
-      window.gtag = (...args: unknown[]) => {
-        window.dataLayer?.push(args);
+      window.gtag = function () {
+        // gtag.js requires the arguments object.
+        window.dataLayer?.push(arguments);
       };
-      window.gtag('js', new Date());
-      window.gtag('config', measurementId, {
-        send_page_view: false,
+      // Set defaults before initialization, including for automatic page views.
+      window.gtag('consent', 'default', {
+        analytics_storage: 'granted',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+      });
+      window.gtag('set', {
+        page_location: page.href,
+        page_referrer: cleanReferrer(),
         allow_google_signals: false,
         allow_ad_personalization_signals: false,
+        allow_enhanced_conversions: false,
       });
-      window.gtag('event', 'page_view', {
-        page_location: `${location.origin}${location.pathname}`,
-        page_referrer: cleanReferrer(),
-      });
+      window.gtag('js', new Date());
+      window.gtag('config', measurementId);
       const script = document.createElement('script');
       script.async = true;
+      script.dataset.visitAnalytics = measurementId;
       if (nonce) script.nonce = nonce;
       script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
       document.head.appendChild(script);
     };
 
     window.akTrack = (name, params) => {
-      if (loaded && typeof window.gtag === 'function') {
+      if (loaded && !window[`ga-disable-${measurementId}`] && typeof window.gtag === 'function') {
         window.gtag('event', name, params || {});
       }
     };
 
-    let saved = '';
-    try {
-      saved = localStorage.getItem(STORAGE_KEY) || '';
-    } catch {
-      saved = '';
-    }
-    if (saved === 'granted') {
-      loadGA();
-      return;
-    }
-    if (saved === 'denied') return;
+    const card = document.createElement('div');
+    card.className = 'visit-choice';
+    card.setAttribute('role', 'region');
+    card.setAttribute('aria-label', 'Analytics preferences');
+    card.innerHTML = `
+      <h2>Can we count this visit?</h2>
+      <p>Google Analytics shows me which case studies and articles help. No ads. <a href="/analytics-privacy.txt">Privacy</a></p>
+      <div>
+        <button type="button" data-c="denied">No thanks</button>
+        <button type="button" data-c="granted">Yes, that's fine</button>
+      </div>`;
 
-    const bar = document.createElement('aside');
-    bar.setAttribute('aria-label', 'Analytics preferences');
-    bar.style.cssText =
-      'position:fixed;bottom:14px;right:14px;z-index:99;max-width:340px;padding:12px 14px;background:#0F1218;color:#F5F7FA;border:1px solid #3A4659;font:13px/1.45 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.22)';
-    bar.innerHTML =
-      '<p style="margin:0 0 10px">Allow optional Google Analytics to measure case-study and article reads? No ad signals or cross-site tracking.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-c="denied" style="background:transparent;color:#F5F7FA;border:1px solid rgba(255,255,255,.35);padding:5px 10px;cursor:pointer;font:inherit">Decline</button><button type="button" data-c="granted" style="background:#F5F7FA;color:#0F1218;border:0;padding:5px 10px;cursor:pointer;font:inherit;font-weight:700">Accept</button></div>';
-    bar.onclick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null;
-      const choice = target?.dataset?.c;
-      if (!choice) return;
-      try {
-        localStorage.setItem(STORAGE_KEY, choice);
-      } catch {
-        // ignore storage errors
-      }
-      bar.remove();
-      if (choice === 'granted') loadGA();
+    let opener: HTMLElement | undefined;
+    function openCard() {
+      document.body.appendChild(card);
+    }
+    const reopen = (event: MouseEvent) => {
+      const link =
+        event.target instanceof Element
+          ? event.target.closest<HTMLElement>('[data-privacy-choices]')
+          : null;
+      if (!link) return;
+      event.preventDefault();
+      opener = link;
+      openCard();
+      card.querySelector('button')?.focus();
     };
-    document.body.appendChild(bar);
+    document.addEventListener('click', reopen);
+
+    function applyChoice(choice: string | null) {
+      card.remove();
+      window[`ga-disable-${measurementId}`] = choice !== 'granted';
+      if (choice === 'granted') loadGA();
+    }
+    card.querySelectorAll('button').forEach((button) => {
+      button.addEventListener('click', () => {
+        const choice = button.dataset.c;
+        if (!choice) return;
+        try {
+          localStorage.setItem(STORAGE_KEY, choice);
+        } catch {
+          /* Session only. */
+        }
+        applyChoice(choice);
+        opener?.focus({ preventScroll: true });
+      });
+    });
+    const sync = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY || event.key === null) applyChoice(event.newValue);
+    };
+    window.addEventListener('storage', sync);
+    let saved = null;
+    try {
+      saved = localStorage.getItem(STORAGE_KEY);
+    } catch {
+      /* Ask on each page. */
+    }
+    if (saved === 'granted' || saved === 'denied') applyChoice(saved);
+    else openCard();
     return () => {
-      bar.remove();
+      document.removeEventListener('click', reopen);
+      window.removeEventListener('storage', sync);
+      delete window.akTrack;
+      card.remove();
     };
   }, [measurementId, nonce]);
 

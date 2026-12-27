@@ -50,7 +50,7 @@ export function securityHeaders(nonce: string): Record<string, string> {
       "default-src 'self'",
       `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://static.cloudflareinsights.com https://www.googletagmanager.com`,
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob:",
+      "img-src 'self' data: blob: https://www.googletagmanager.com/td",
       "font-src 'self'",
       "connect-src 'self' https://cloudflareinsights.com https://static.cloudflareinsights.com https://www.google-analytics.com https://region1.google-analytics.com",
       "base-uri 'self'",

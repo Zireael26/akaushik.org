@@ -4,6 +4,12 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ## [Unreleased]
 
+### Fixed
+
+- 2026-12-27. Analytics starts only after consent and counts the visit with
+  campaign tags. Privacy choices in the footer lets visitors opt out again.
+  The image policy permits the Google tag diagnostic path after opt-in.
+
 ### Security
 
 - 2026-09-27: Upgraded Next.js to 16.3.6 in the portfolio and in the friends,
