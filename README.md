@@ -17,7 +17,7 @@ The portfolio is itself a case study in the engineering process it advertises. T
 | 3D | raw `three` | Hero `AgentGraph` scene; wrapper libraries were removed after ADR-0012 |
 | Content | MDX via `next-mdx-remote@6` | Case studies + writing |
 | Motion (case study cards / writing loops) | HyperFrames-rendered MP4 + webp | Deterministic cinema-grade output |
-| Package manager | pnpm 11.9 | Corepack-pinned with explicit release-age policy |
+| Package manager | pnpm 11.9 | Pinned in `package.json`, with explicit release-age policy |
 | Runtime | Node 26 (>=26.14.0) | `.nvmrc` and `package.json` |
 | Host | Vercel | Next.js `proxy.ts` for Link headers + content negotiation |
 
@@ -25,7 +25,7 @@ The portfolio is itself a case study in the engineering process it advertises. T
 
 ```bash
 # one-time
-corepack enable
+npm install --global pnpm@11.9.0   # Node 26 has no Corepack
 pnpm install
 
 # run
