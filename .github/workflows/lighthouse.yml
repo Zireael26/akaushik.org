@@ -24,7 +24,7 @@ jobs:
       # actions/setup-node@v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: 22
+          node-version: 26
           cache: pnpm
 
       - name: Install deps
@@ -120,6 +120,7 @@ jobs:
         run: |
           axe http://localhost:3100/ http://localhost:3100/work/neev http://localhost:3100/writing \
             --exit \
+            --load-delay 3000 \
             --chromedriver-path "$(command -v chromedriver)" \
             --tags wcag2a,wcag2aa,wcag21a,wcag21aa
 

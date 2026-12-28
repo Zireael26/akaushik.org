@@ -104,7 +104,7 @@ Primary conversion surface. Low-friction. Email-first, calendar link optional, n
 ## 7. Engineering Principles
 
 - **Process as proof.** PRD (this doc), ROADMAP, ADRs, EPM progress log, CHANGELOG — all public on the site (or linked from a `/process` page). Process-gate scripts enforce doc hygiene (matching tgsc and VeriCite conventions).
-- **Stack pin.** Current stack: Next.js 16.2 LTS, React 19.2, TypeScript 6.0, Tailwind 4, raw Three.js, pnpm 11, Node 22 LTS, Vercel. Any architectural divergence goes through ADR.
+- **Stack pin.** Current stack: Next.js 16.2 LTS, React 19.2, TypeScript 6.0, Tailwind 4, raw Three.js, pnpm 11, Node 26 LTS, Vercel. Any architectural divergence goes through ADR.
 - **Accessibility is a gate.** WCAG 2.2 AA. Motion respects `prefers-reduced-motion`. Contrast audited. Keyboard-navigable. The 3D scene has a static fallback.
 - **Performance budget.** LCP < 2.5s on 4G, CLS < 0.1, INP < 200ms. The raw Three.js scene must stay measured in the bundle budget and never silently redefine the 150 KiB aspiration.
 - **SEO as a first-class concern.** Proper metadata, OG images, sitemap, JSON-LD for the Person entity, MDX posts indexed. Canonical is `akaushik.org`; `akaushik.dev` 308-redirects to it and `developerabhishek.live` has lapsed (see ADR-0003). No competing canonicals.

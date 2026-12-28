@@ -10,7 +10,7 @@ type PromiseWithResolvers = {
   withResolvers<T>(): { promise: Promise<T>; resolve(value: T | PromiseLike<T>): void };
 };
 
-// Node 24 provides this API; ES2022 lib declarations intentionally do not.
+// Node provides this API; ES2022 lib declarations intentionally do not.
 const promiseWithResolvers = Promise as unknown as PromiseWithResolvers;
 
 type ParamCall = readonly [kind: 'set' | 'linear' | 'exponential', value: number, time: number];

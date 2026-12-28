@@ -4,8 +4,17 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ## [Unreleased]
 
+### Changed
+
+- 2026-12-27: Moved to Node 26 LTS: local pin and `engines` (was 24), all CI
+  workflows (was 22) and `@types/node`. ADR-0016 is amended.
+
 ### Fixed
 
+- 2026-12-27: The game's sound button is now named by its visible text, which
+  clears an accessibility failure on the home page. The axe scan waits 3 seconds
+  after each page loads, and the Ship It lifecycle test no longer fails on slow
+  runners.
 - 2026-12-27. Analytics starts only after consent and counts the visit with
   campaign tags. Privacy choices in the footer lets visitors opt out again.
   The image policy permits the Google tag diagnostic path after opt-in.
