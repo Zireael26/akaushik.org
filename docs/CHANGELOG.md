@@ -15,6 +15,11 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
   clears an accessibility failure on the home page. The axe scan waits 3 seconds
   after each page loads, and the Ship It lifecycle test no longer fails on slow
   runners.
+- 2026-12-27. Analytics starts only after consent and counts the visit with
+  campaign tags. Privacy choices in the footer lets visitors opt out again.
+  The image policy permits the Google tag diagnostic path after opt-in.
+- 2026-12-28: Choosing No also deletes the Google Analytics cookies, and only
+  campaign tags stay in the address bar once Analytics is on.
 
 ### Security
 
@@ -27,6 +32,17 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
   recorded in ADR-0024.
 
 ### Added
+
+- 2026-12-16: Hardened AEO/SEO delivery and analytics under ADR-0014: added
+  `/.well-known/search` (`GET`, `POST`, and RFC 10008 `QUERY` with
+  `Cache-Control: no-store` via `worker/index.ts` and `next.config.ts`),
+  enforced RFC 9110 `q=0` handling and `Vary: Accept` in `lib/agent-proxy.ts`,
+  added explicit AI search/crawler allowances in `robots.txt`, cross-linked
+  live products (`onneev.com`, `vericite.ai`, `geteffisite.com`) and studios
+  in `lib/structured-data.ts` and `llms.txt`, and wired consent-gated GA4
+  (`G-3SX2Q0SFD7`) into `app/layout.tsx` and the nonce CSP, and added the
+  IndexNow key file (`public/9b4e7c2a1f8d4e60a3c5b7d9e1f2a4c6.txt`) for
+  instant Bing/IndexNow crawl submission.
 
 - 2026-09-18: Added a private demo portal at `demo.akaushik.org`: a
   password-gated chat over a hosted VeriCite answer API, with cited sources

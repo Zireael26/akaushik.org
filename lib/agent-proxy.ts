@@ -48,11 +48,11 @@ export function securityHeaders(nonce: string): Record<string, string> {
   return {
     'content-security-policy': [
       "default-src 'self'",
-      `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://static.cloudflareinsights.com`,
+      `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://static.cloudflareinsights.com https://www.googletagmanager.com`,
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob:",
+      "img-src 'self' data: blob: https://www.googletagmanager.com/td",
       "font-src 'self'",
-      "connect-src 'self' https://cloudflareinsights.com https://static.cloudflareinsights.com",
+      "connect-src 'self' https://cloudflareinsights.com https://static.cloudflareinsights.com https://www.google-analytics.com https://region1.google-analytics.com",
       "base-uri 'self'",
       "form-action 'self'",
       "object-src 'none'",
@@ -122,7 +122,9 @@ export function rewritePatternB(pathname: string): string | null {
 export function prefersMarkdown(accept: string | null | undefined): boolean {
   if (!accept) return false;
   const head = accept.split(',')[0]?.trim().toLowerCase() ?? '';
-  return head.startsWith('text/markdown');
+  if (!head.startsWith('text/markdown')) return false;
+  if (/;\s*q\s*=\s*0(?:\.0*)?(?:\s*;|$)/.test(head)) return false;
+  return true;
 }
 
 export function rewritePatternA(pathname: string): string | null {
@@ -261,6 +263,12 @@ export function mergeContractHeaders(
       target.set(key, value);
     }
   });
+  const vary = target.get('vary');
+  if (!vary) {
+    target.set('Vary', 'Accept');
+  } else if (!vary.toLowerCase().split(',').map((s) => s.trim()).includes('accept')) {
+    target.set('Vary', `${vary}, Accept`);
+  }
 }
 
 /**
@@ -277,6 +285,7 @@ const STATIC_EXTENSIONS =
 
 export function isContractPath(pathname: string): boolean {
   if (pathname === '/api/mcp' || pathname === '/api/mcp/') return false;
+  if (pathname === '/.well-known/search' || pathname === '/.well-known/search/') return false;
   if (pathname.startsWith('/_next/static') || pathname.startsWith('/_next/image')) return false;
   if (pathname === '/favicon.ico' || pathname === '/init-theme.js') return false;
   // `.md` URLs must pass through — Pattern B rewrites them — so the usual

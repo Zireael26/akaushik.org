@@ -52,6 +52,18 @@ async function fetchHandler(request: Request, env: unknown, ctx: unknown): Promi
   }
 
   if (!isContractPath(pathname)) {
+    if (
+      (pathname === '/.well-known/search' || pathname === '/.well-known/search/') &&
+      request.method.toUpperCase() === 'QUERY'
+    ) {
+      const body = await request.text();
+      const proxied = new Request(url, {
+        method: 'POST',
+        headers: request.headers,
+        body,
+      });
+      return next.fetch(proxied, env, ctx);
+    }
     return next.fetch(request, env, ctx);
   }
 
