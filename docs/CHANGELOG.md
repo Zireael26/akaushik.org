@@ -6,6 +6,17 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Changed
 
+- 2026-12-28: Moved the portfolio and the three portals to React 19.3 and pnpm
+  12.23, and the portfolio to Tailwind 4.3.5, Vitest 5 and jsdom 31. The local
+  alias for the native TypeScript 7 compiler is now `typescript-native`, and
+  the typecheck runs it by path. CI uses `pnpm/action-setup` 6.1.1. The course
+  build creates its output folder on a clean checkout (ADR-0025).
+- 2026-12-28: Repeat content builds are faster. `build-content-bundle.ts` and
+  `build-mdx-modules.ts` store a digest of their inputs and output and skip the
+  work when neither changed. `prebuild`, `pretypecheck` and `pretest` used to compile
+  every MDX body each time. The digests are gitignored. The 20 committed
+  `__pycache__` files under `apps/learn/course/` are no longer tracked, and
+  Python bytecode is ignored.
 - 2026-12-27: Moved to Node 26 LTS: local pin and `engines` (was 24), all CI
   workflows (was 22) and `@types/node`. ADR-0016 is amended.
 
@@ -20,9 +31,20 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
   The image policy permits the Google tag diagnostic path after opt-in.
 - 2026-12-28: Choosing No also deletes the Google Analytics cookies, and only
   campaign tags stay in the address bar once Analytics is on.
+- 2026-12-28: Removed three author notes to self from the public VeriCite and
+  Curat case studies, and the VeriCite heading that held nothing else. The
+  remaining text is unchanged.
 
 ### Security
 
+- 2026-12-28: Upgraded Next.js from 16.3.6 to 16.5.3 in the portfolio and the
+  three portals, and better-auth from 1.7.3 to 1.7.29 in the portals. This
+  clears critical GHSA-2464-fhr4-w9xw, GHSA-673q-mjm6-r5xr and
+  GHSA-965c-763c-88jm, and the high advisories fixed in Next.js 16.5.2.
+  OpenNext moves to 1.21.2 (GHSA-8rm5-jffr-9844). Overrides hold cross-spawn,
+  vite, sharp and other transitive packages at patched versions. The course's
+  Python requirements move to patched LangGraph and Pillow releases. Decisions
+  in ADR-0025, which moves the ADR-0001 baseline to 16.5.x.
 - 2026-09-27: Upgraded Next.js to 16.3.6 in the portfolio and in the friends,
   course and demo portals (previously 16.3.0, and 16.3.5 for demo). This clears
   three CRITICAL advisories: GHSA-2xp9-vwfh-vxw4 (RCE in the AVIF image
