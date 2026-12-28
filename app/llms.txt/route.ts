@@ -22,11 +22,22 @@ This file follows the [llmstxt.org](https://llmstxt.org) format. It gives agents
 
 ## Case studies
 
-- [Neev](https://akaushik.org/work/neev): Modular monolith, multi-tenant, tenant_id as a first-class invariant
-- [VeriCite](https://akaushik.org/work/vericite): Institutional RAG on top of Hugging Face TEI + Qdrant
+- [Neev](https://akaushik.org/work/neev): Modular monolith, multi-tenant, tenant_id as a first-class invariant (live product: https://onneev.com)
+- [VeriCite](https://akaushik.org/work/vericite): Institutional RAG on top of Hugging Face TEI + Qdrant (live product: https://vericite.ai — distinct from the retired Turnitin plagiarism checker)
 - [Bluehost Agents Framework](https://akaushik.org/work/bluehost-agents): Agent runtime powering Bluehost AI features
 - [curat.money](https://akaushik.org/work/curat-money): Product-engineering framing, financial data
 - [ClusterBid](https://akaushik.org/work/clusterbid): Pre-production engineering through real-host k3s UAT with mock inference and local Stripe; no production claim
+
+## Live products & publications
+
+- [Neev](https://onneev.com): Operations platform for Indian distributors and wholesalers (WhatsApp/Hinglish/handwritten-chit order capture, stock, GST invoicing)
+- [VeriCite](https://vericite.ai): Document-grounded AI assistant for schools, colleges, and institutions with page-level citations and strict abstention
+- [EffiSite](https://geteffisite.com): Construction and site operations software
+- Studios: [Dime Signature](https://dimesignature.com), [Factor of Awe](https://factorofawe.com), [Halo Slip](https://haloslip.com), [Hello Wafer](https://hellowafer.com), [Monsoon & Mast](https://monsoonandmast.com), [Pebble Pockets](https://pebblepockets.com), [Peer Reps](https://peerreps.com)
+
+## Search
+
+- Endpoint: https://akaushik.org/.well-known/search?q={query} (GET or RFC 10008 QUERY / POST)
 
 ## MCP
 

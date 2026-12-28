@@ -59,6 +59,7 @@ export default function SiteFooter() {
           <a href={LINKEDIN} target="_blank" rel="noreferrer">
             LinkedIn &#8599;
           </a>
+          <a href="/analytics-privacy.txt" data-privacy-choices="">Privacy choices</a>
           <a href="/llms.txt">/llms.txt</a>
           {shortSha ? <span className="px-legal-sha">build {shortSha}</span> : null}
         </div>

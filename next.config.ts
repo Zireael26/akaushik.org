@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: '/.well-known/:path*',
+        source: '/.well-known/((?!search).*)',
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=300' },
           { key: 'Access-Control-Allow-Origin', value: '*' },
