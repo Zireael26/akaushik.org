@@ -13,7 +13,7 @@ LANGSMITH_TRACING=false LANGCHAIN_TRACING_V2=false .venv/bin/python refund_verif
 LANGSMITH_TRACING=false LANGCHAIN_TRACING_V2=false .venv/bin/python -m unittest -v test_example.py
 ```
 
-`requirements.txt` pins the direct dependency. `requirements-lock.txt` records the exact dependency versions of the executed environment; it is not a hash lock or a promise of cross-platform equivalence.
+`requirements.txt` pins the direct dependency. `requirements-lock.txt` records exact versions of all dependencies. Dependency pins were raised on 28 December 2026 to LangGraph 1.2.25 for security fixes, and the six tests passed again on macOS. The lock is not a hash lock or a promise of cross-platform equivalence.
 
 Verified results:
 
