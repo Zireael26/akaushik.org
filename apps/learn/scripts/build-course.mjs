@@ -8,7 +8,7 @@
  *
  * Run: node scripts/build-course.mjs   (wired into `pnpm build` via prebuild)
  */
-import { readFileSync, writeFileSync, existsSync, statSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync } from 'node:fs';
 import { join, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -322,6 +322,7 @@ async function main() {
     assets: collectAssets(),
   };
 
+  mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, JSON.stringify(bundle));
   const kb = (statSync(OUT).size / 1024).toFixed(0);
   console.log(
