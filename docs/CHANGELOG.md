@@ -20,6 +20,9 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
   The image policy permits the Google tag diagnostic path after opt-in.
 - 2026-12-28: Choosing No also deletes the Google Analytics cookies, and only
   campaign tags stay in the address bar once Analytics is on.
+- 2026-12-28: Removed three author notes to self from the public VeriCite and
+  Curat case studies, and the VeriCite heading that held nothing else. The
+  remaining text is unchanged.
 
 ### Security
 
