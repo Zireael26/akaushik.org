@@ -62,6 +62,9 @@ describe('platform automation contracts', () => {
     expect(publish.env.REMOTE_BRANCH_SHA).toBe('${{ steps.branch.outputs.remote_sha }}');
     expect(publish.run.match(/^\s*git push(?:\s|$)/gm) ?? []).toHaveLength(1);
     expect(publish.run).toContain('--force-with-lease="$BRANCH_NAME:$REMOTE_BRANCH_SHA"');
+    // Needs `read:org`; the token has `repo` and `read:user`. It failed every
+    // run whose pull request was already open, after the push had succeeded.
+    expect(publish.run).not.toMatch(/^\s*gh pr edit\b/m);
   });
 
   it('reserves ADR-0016 for the platform runtime and bundle decision', () => {

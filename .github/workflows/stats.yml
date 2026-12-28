@@ -205,7 +205,8 @@ jobs:
 
           existing_url="$(gh pr list --state open --base "$BASE_BRANCH" --head "$BRANCH_NAME" --json url --jq '.[0].url // empty')"
           if [[ -n "$existing_url" ]]; then
-            gh pr edit "$existing_url" --body "$PR_BODY"
+            # The push above already updated it, and the body never changes.
+            # `gh pr edit` would also need `read:org`, which this token lacks.
             echo "Updated existing automation pull request: $existing_url"
           else
             gh pr create \
