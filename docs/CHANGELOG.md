@@ -6,6 +6,12 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Changed
 
+- 2026-12-28: Repeat content builds are faster. `build-content-bundle.ts` and
+  `build-mdx-modules.ts` store a digest of their inputs and output and skip the
+  work when neither changed. `prebuild`, `pretypecheck` and `pretest` used to compile
+  every MDX body each time. The digests are gitignored. The 20 committed
+  `__pycache__` files under `apps/learn/course/` are no longer tracked, and
+  Python bytecode is ignored.
 - 2026-12-27: Moved to Node 26 LTS: local pin and `engines` (was 24), all CI
   workflows (was 22) and `@types/node`. ADR-0016 is amended.
 
