@@ -59,7 +59,7 @@ export LANGCHAIN_TRACING_V2=false
   -s langgraph-example -p 'test_*.py' -v
 ```
 
-For a full set of pinned versions, install `langgraph-example/requirements-lock.txt` instead. Dependency pins were raised on 28 December 2026 to LangGraph 1.2.25 for security fixes, and the six tests passed again on macOS. The lock records exact package versions; it is not a cross-platform, hash-verified lockfile. Downloading dependencies requires network access. Executing the example itself requires no API credentials.
+For a full set of pinned versions, install `langgraph-example/requirements-lock.txt` instead. Dependency pins were raised on 28 December 2026 to LangGraph 1.2.25 for security fixes, and the six tests passed again on macOS. On 31 December 2026 LangSmith and the LangGraph SDK were raised to releases that no longer use orjson, and the tests passed again. The lock records exact versions and hashes, resolved for Python 3.12; it was not tested on every platform. Downloading dependencies requires network access. Executing the example itself requires no API credentials.
 
 Expected observable outcome: three JSON records with the same `final_claim`; their statuses are `verified`, `needs_review`, and `needs_review`. All six tests pass. The tests check graph ordering and application invariants rather than an LLM's phrasing.
 

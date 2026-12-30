@@ -216,8 +216,8 @@
     },
     {
       "path": "LANGGRAPH-LAB.md",
-      "bytes": 17576,
-      "sha256": "6e14ed64d04ebf6405bf3718db4ad99244590da3a94ea5eb6121132ba5eaf112"
+      "bytes": 17721,
+      "sha256": "cb78e54c59555728a7090185417bfe0df570849f9ee8e139827e8e36e5f81070"
     },
     {
       "path": "PROGRESS.md",
@@ -241,8 +241,8 @@
     },
     {
       "path": "VERIFICATION.md",
-      "bytes": 3965,
-      "sha256": "b3f8b8f5285e4b080087bbaed25a4e4ca8ba38540fce3c458135e5d3f77ca969"
+      "bytes": 4123,
+      "sha256": "327df738d1363e834436b67d6b1bdfb9ff276e9be0a6ec27b91080324c4977eb"
     },
     {
       "path": "assessments/TRACE-CASES.md",
@@ -351,13 +351,13 @@
     },
     {
       "path": "labs/requirements-lock.txt",
-      "bytes": 777,
-      "sha256": "9fff3f4e1a7da3273ad22c824df7ea0510456ed9baa55874a8af6778eb71b57d"
+      "bytes": 94621,
+      "sha256": "8ffb5a151b9e81b515d38ce2d8e63a1dcfc259403f118468a28630276bba57da"
     },
     {
       "path": "labs/requirements.txt",
-      "bytes": 133,
-      "sha256": "def8c9114e22a19c24a85b32da4974dc1579b91e0bce977d024b96be86ae66a0"
+      "bytes": 261,
+      "sha256": "3aefaf631a6b89e06b66289623b1b9990a50d26250fb7ee8e7fe712175a94afc"
     },
     {
       "path": "labs/run_lab.py",
@@ -376,8 +376,8 @@
     },
     {
       "path": "langgraph-example/README.md",
-      "bytes": 1939,
-      "sha256": "7acaeb62dcb4324d0901fe1d647387550f5b2d9c5c3163adbabf1512e9b95460"
+      "bytes": 2154,
+      "sha256": "b0b22ec184b6101a93438a14b66dfb396e724242e83fc230cb9eaf5fa7f0f379"
     },
     {
       "path": "langgraph-example/VERIFIED_RESULTS.json",
@@ -391,13 +391,13 @@
     },
     {
       "path": "langgraph-example/requirements-lock.txt",
-      "bytes": 706,
-      "sha256": "94bd4e1e19320afe394416d54a08c4c150926138af9bb12f715d2302c142af9b"
+      "bytes": 93785,
+      "sha256": "8297e5aa04c7ada7050369a505f0ec16d559db2663b8716ebb74128e949dc8fe"
     },
     {
       "path": "langgraph-example/requirements.txt",
-      "bytes": 98,
-      "sha256": "56d6c17750b400f51eeef524fb4efed453852c93679537281482999e901d7835"
+      "bytes": 226,
+      "sha256": "c3c38c77f5d338b86f067e23a6a6befd619b2b9403be835f007aa055fbd3e144"
     },
     {
       "path": "langgraph-example/test_example.py",
