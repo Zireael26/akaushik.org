@@ -43,13 +43,13 @@ export function Experience() {
         </RuledRow>
 
         <RuledRow tag="’26 —">
-          <strong>Neev.</strong> Co-founder and CTO across product, architecture and build. A
-          modular operations platform for Indian MSMEs, starting with textile distribution.
+          <strong>Neev.</strong> Founder. I lead product and engineering for Indian FMCG, pharma and
+          dairy distributors.
         </RuledRow>
 
         <RuledRow tag="’26 —">
-          <strong>VeriCite.</strong> Co-founder and CTO, retrieval pipeline. A multi-tenant
-          institutional RAG platform on HF TEI, Qdrant, Ory and Kubernetes.
+          <strong>VeriCite.</strong> Founder. I built the retrieval pipeline for an institutional
+          Q&amp;A platform using HF TEI, Qdrant, Ory and Kubernetes.
         </RuledRow>
 
         <RuledRow tag="’26 —">

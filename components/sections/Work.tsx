@@ -30,9 +30,9 @@ export const CASE_STUDIES: ReadonlyArray<CaseStudy> = [
     year: '2026 — now',
     title: 'Neev',
     dek: 'Bringing AI to an industry that still runs on WhatsApp.',
-    lede: 'A modular operations platform for Indian textile distributors. Built to be boring where boring matters, and quietly smart where it counts.',
+    lede: 'Neev helps Indian FMCG, pharma and dairy distributors manage orders, stock, dispatch and collections.',
     spec: [
-      { term: 'Role', def: 'Co-founder & CTO — product, architecture, build' },
+      { term: 'Role', def: 'Founder — product, architecture, build' },
       { term: 'Stack', def: 'Next.js · Postgres · multi-tenant monolith' },
       { term: 'Evidence of', def: 'MSME depth · systems & product discipline' },
     ],
@@ -52,7 +52,7 @@ export const CASE_STUDIES: ReadonlyArray<CaseStudy> = [
       </>
     ),
     spec: [
-      { term: 'Role', def: 'Co-founder & CTO — retrieval pipeline' },
+      { term: 'Role', def: 'Founder — retrieval pipeline' },
       { term: 'Stack', def: 'HF TEI · Qdrant · Ory · k8s · Vercel' },
       { term: 'Evidence of', def: 'Institutional AI-systems sophistication' },
     ],

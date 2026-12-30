@@ -18,7 +18,7 @@ This file follows the [llmstxt.org](https://llmstxt.org) format. It gives agents
 
 - Role: AI engineer, ~6 years experience
 - Focus: Modular monoliths, retrieval systems, and operational AI for Indian MSMEs and mid-market teams
-- Anchor project: Neev — a modular-monolith platform for MSME textile distribution
+- Anchor project: Neev — operations software for Indian FMCG, pharma and dairy distributors
 
 ## Case studies
 
