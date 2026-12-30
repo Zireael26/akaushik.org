@@ -1,8 +1,14 @@
-import { mcpResponseHeaders } from './mcp-headers';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { responseHeaders } from './mcp-http';
 
 /**
- * Per-IP rate limit for `/api/mcp`, applied by `worker/index.ts` before Next
- * runs. AGENT_READINESS §5.3 holds the policy and its limits.
+ * Per-IP rate limit for the MCP server. AGENT_READINESS §5.3 holds the policy
+ * and its limits.
+ *
+ * `pages/api/mcp.ts` calls this, not `worker/index.ts`, on purpose. Next routes
+ * more than one URL to that handler (`/api/%6dcp` and
+ * `/_next/data/<build>/api/mcp.json` both reach it), so a path check in front of
+ * Next can be walked around. A check inside the handler cannot.
  *
  * Counting is Cloudflare's Workers rate limiting binding: 60 calls per 60
  * seconds, set in `wrangler.jsonc`. The binding has no block duration and does
@@ -25,18 +31,40 @@ export type RateLimiter = {
 
 type BlockStore = Pick<Cache, 'match' | 'put'>;
 
+/** Shared by every request without a usable address, so that omitting it gains nothing. */
+const UNKNOWN_CLIENT = 'unknown';
+
 /**
- * Next decodes the path before routing, so `/api/%6dcp` reaches the MCP handler
- * too. Matching the raw path would leave a way around the limit.
+ * The value counted and blocked for a `CF-Connecting-IP` address.
+ *
+ * IPv4 is used as is. IPv6 is cut to its /64, the block one customer normally
+ * holds, because a client can rotate through the rest at no cost. IPv4-mapped
+ * IPv6 becomes the IPv4 address.
  */
-export function isMcpPath(pathname: string): boolean {
-  let decoded: string;
+export function clientKey(address: string | null): string {
+  const ip = address?.trim() ?? '';
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(ip)) return ip;
+
+  let canonical: string;
   try {
-    decoded = decodeURIComponent(pathname);
+    // The URL parser validates IPv6 and settles case, zeros and dotted tails.
+    canonical = new URL(`http://[${ip}]/`).hostname.slice(1, -1);
   } catch {
-    return false;
+    return UNKNOWN_CLIENT;
   }
-  return decoded === '/api/mcp' || decoded === '/api/mcp/';
+  const [head = '', tail] = canonical.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = [...left, ...Array<string>(8 - left.length - right.length).fill('0'), ...right];
+
+  if (groups.slice(0, 5).every((group) => group === '0') && groups[5] === 'ffff') {
+    return groups
+      .slice(6)
+      .map((group) => parseInt(group, 16))
+      .flatMap((value) => [value >> 8, value & 255])
+      .join('.');
+  }
+  return `${groups.slice(0, 4).join(':')}::/64`;
 }
 
 function rateLimitedResponse(origin: string | null): Response {
@@ -48,7 +76,7 @@ function rateLimitedResponse(origin: string | null): Response {
     },
     {
       status: 429,
-      headers: mcpResponseHeaders(origin, { 'Retry-After': String(MCP_BLOCK_SECONDS) }),
+      headers: responseHeaders(origin, { 'Retry-After': String(MCP_BLOCK_SECONDS) }),
     },
   );
 }
@@ -60,7 +88,7 @@ function rateLimitedResponse(origin: string | null): Response {
  * take it down. Every fault is logged, without the IP.
  */
 export async function limitMcpRequest(
-  request: Request,
+  headers: Headers,
   limiter: RateLimiter | undefined,
   openBlockStore: () => Promise<BlockStore> = () => caches.open(BLOCK_CACHE),
 ): Promise<Response | null> {
@@ -69,10 +97,10 @@ export async function limitMcpRequest(
     return null;
   }
 
-  const origin = request.headers.get('origin');
+  const origin = headers.get('origin');
   // Cloudflare sets this header itself and overwrites any client value.
-  const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
-  const blockKey = `https://mcp-rate-limit.invalid/${encodeURIComponent(ip)}`;
+  const client = clientKey(headers.get('cf-connecting-ip'));
+  const blockKey = `https://mcp-rate-limit.invalid/${encodeURIComponent(client)}`;
 
   let blocks: BlockStore | undefined;
   try {
@@ -83,7 +111,7 @@ export async function limitMcpRequest(
   }
 
   try {
-    const { success } = await limiter.limit({ key: ip });
+    const { success } = await limiter.limit({ key: client });
     if (success) return null;
   } catch (error) {
     console.error('mcp rate limit: limiter failed; request not limited', error);
@@ -101,4 +129,20 @@ export async function limitMcpRequest(
     console.error('mcp rate limit: block write failed', error);
   }
   return rateLimitedResponse(origin);
+}
+
+/**
+ * The limit as production applies it. `next dev` and `next start` have none:
+ * they do not run in the Workers runtime, and OpenNext can hand them a local
+ * stand-in binding that would throttle the end-to-end tests.
+ */
+export async function limitWorkerMcpRequest(headers: Headers): Promise<Response | null> {
+  if (globalThis.navigator?.userAgent !== 'Cloudflare-Workers') return null;
+  let limiter: RateLimiter | undefined;
+  try {
+    limiter = getCloudflareContext().env.MCP_RATE_LIMITER;
+  } catch (error) {
+    console.error('mcp rate limit: no Cloudflare context', error);
+  }
+  return limitMcpRequest(headers, limiter);
 }

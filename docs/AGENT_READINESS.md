@@ -242,13 +242,13 @@ Baseline platform DDoS protection is not an enforceable per-source application r
 | Action  | Block that source for 60 seconds |
 | Scope   | Production                       |
 
-Production is the `akaushik-org` Cloudflare Worker, so the limit is code in that Worker: `worker/index.ts` calls `lib/mcp-rate-limit.ts` before Next runs. The zone is on the Free plan, whose rate-limiting rules only offer a 10-second period and a 10-second block, so they cannot express this policy.
+Production is the `akaushik-org` Cloudflare Worker, so the limit is code in that Worker: the `/api/mcp` handler calls `lib/mcp-rate-limit.ts` before it reads the request. It is not a path check in `worker/index.ts`, because Next also serves the handler at `/_next/data/<build>/api/mcp.json` and at encoded spellings of the path. The zone is on the Free plan, whose rate-limiting rules only offer a 10-second period and a 10-second block, so they cannot express this policy.
 
-- **Count:** the `MCP_RATE_LIMITER` [Workers rate limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) in `wrangler.jsonc`, keyed on `CF-Connecting-IP`. Every method counts, and so does a batch, as one request.
+- **Count:** the `MCP_RATE_LIMITER` [Workers rate limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) in `wrangler.jsonc`, keyed on `CF-Connecting-IP`. IPv4 is used as is and IPv6 is cut to its /64. Requests without a usable address share one allowance. Every method counts, and so does a batch, as one request.
 - **Block:** the binding has no block duration, so the first refusal writes a 60-second Cache API entry for that IP. While it exists, every request gets HTTP 429 with `Retry-After: 60`.
-- **Limits of this control:** counts and blocks are kept per Cloudflare location and are approximate. Cloudflare documents that requests can exceed the threshold while counts synchronise, and a cache entry can be evicted early. A strict global limit would need a Durable Object. IPv6 clients are keyed on the full address, so a client that rotates addresses is not caught.
+- **Limits of this control:** counts and blocks are kept per Cloudflare location and are approximate. Cloudflare documents that requests can exceed the threshold while counts synchronise, and a cache entry can be evicted early. A strict global limit would need a Durable Object. A client that holds more than one IPv6 /64 gets an allowance for each.
 - **Failure:** if the binding is missing or errors, requests are served and the fault is logged. The endpoint is read-only and public.
-- `next dev` and `next start` have no limit; only the Worker does.
+- `next dev` and `next start` have no limit; only the Workers runtime does.
 
 The deployment receipt must record the binding name and namespace ID, the deployed Worker version, the activation timestamp, and a black-box probe from one source showing: requests through the configured limit reach the application; requests past it are rate-limited with HTTP 429 (record the exact request number, because the count is approximate); another request during the 60-second block remains blocked; and a request after the block expires reaches the application again. **Receipt status on 2026-12-30: pending.** The code is not deployed, and no repository change proves this control.
 

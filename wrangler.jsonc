@@ -35,7 +35,7 @@
   "triggers": { "crons": ["17 4 * * *"] },
   "kv_namespaces": [{ "binding": "STATS_KV", "id": "70cd5d23d1cb419ea822c5a5738a253c" }],
 
-  // Per-IP limit on /api/mcp, applied in lib/mcp-rate-limit.ts. Bindings are
+  // Per-IP limit on /api/mcp, applied by the handler (lib/mcp-rate-limit.ts). Bindings are
   // not inherited, so each env repeats it. The namespace id is any integer
   // unique to this account; Workers that share one also share its counters, so
   // preview has its own. Period may only be 10 or 60.

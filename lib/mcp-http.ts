@@ -1,3 +1,5 @@
+import { AGENT_DISCOVERY_LINK_HEADER } from './agent-discovery';
+import { CANONICAL_ORIGIN } from './canonical';
 import {
   JSON_RPC_ERROR_CODES,
   getMcpProtocolVersion,
@@ -7,9 +9,29 @@ import {
   validateMcpPostHeaders,
   validateMcpProtocolVersionHeader,
 } from './mcp';
-import { mcpResponseHeaders } from './mcp-headers';
 
 export const MCP_ALLOWED_METHODS = 'POST, OPTIONS';
+
+export function responseHeaders(origin: string | null, extra?: Record<string, string>): Headers {
+  const headers = new Headers({
+    'Cache-Control': 'no-store',
+    'Content-Security-Policy': "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    Link: AGENT_DISCOVERY_LINK_HEADER,
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    Vary: 'Origin, Accept',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'X-Robots-Tag': 'index, follow',
+    ...extra,
+  });
+  if (process.env.NODE_ENV === 'production') {
+    headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+  }
+  if (origin === CANONICAL_ORIGIN) {
+    headers.set('Access-Control-Allow-Origin', CANONICAL_ORIGIN);
+  }
+  return headers;
+}
 
 function jsonResponse(
   body: unknown,
@@ -19,7 +41,7 @@ function jsonResponse(
 ): Response {
   return Response.json(body, {
     status,
-    headers: mcpResponseHeaders(origin, extraHeaders),
+    headers: responseHeaders(origin, extraHeaders),
   });
 }
 
@@ -83,7 +105,7 @@ export async function handleMcpHttpRequest(
 
     const result = handleMcpPayload(message, protocolVersion);
     if (result.body === null) {
-      return new Response(null, { status: result.status, headers: mcpResponseHeaders(origin) });
+      return new Response(null, { status: result.status, headers: responseHeaders(origin) });
     }
     return jsonResponse(result.body, result.status, origin);
   }
@@ -96,7 +118,7 @@ export async function handleMcpHttpRequest(
   if (normalizedMethod === 'OPTIONS') {
     return new Response(null, {
       status: 204,
-      headers: mcpResponseHeaders(origin, {
+      headers: responseHeaders(origin, {
         Allow: MCP_ALLOWED_METHODS,
         'Access-Control-Allow-Methods': MCP_ALLOWED_METHODS,
         'Access-Control-Allow-Headers': 'Accept, Content-Type, MCP-Protocol-Version',

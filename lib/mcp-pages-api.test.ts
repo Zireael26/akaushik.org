@@ -1,6 +1,10 @@
 import { Readable } from 'node:stream';
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const cloudflare = vi.hoisted(() => ({ env: {} as Record<string, unknown> }));
+vi.mock('@opennextjs/cloudflare', () => ({ getCloudflareContext: () => cloudflare }));
+
 import handler, { config } from '../pages/api/mcp';
 
 const MAX_REQUEST_BYTES = 1024 * 1024;
@@ -72,6 +76,54 @@ function finiteRequest(
 ): { request: NextApiRequest; reads: () => number } {
   return chunkedRequest([body], headers);
 }
+
+describe('MCP rate limit in the handler', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    cloudflare.env = {};
+  });
+
+  function refuseAll() {
+    const limit = vi.fn(async () => ({ success: false }));
+    cloudflare.env = { MCP_RATE_LIMITER: { limit } };
+    vi.stubGlobal('caches', {
+      open: async () => ({ match: async () => undefined, put: async () => undefined }),
+    });
+    return limit;
+  }
+
+  // Next serves the handler at each of these; see lib/mcp-rate-limit.ts.
+  it.each(['/api/mcp', '/api/%6dcp', '/_next/data/build-id/api/mcp.json'])(
+    'refuses %s in the Workers runtime without reading the body',
+    async (url) => {
+      const limit = refuseAll();
+      vi.stubGlobal('navigator', { userAgent: 'Cloudflare-Workers' });
+      const source = finiteRequest('{}', {
+        ...VALID_HEADERS,
+        'cf-connecting-ip': '2001:db8:1:2::9',
+      });
+      const { response, state } = responseDouble();
+
+      await handler(Object.assign(source.request, { url }), response);
+
+      expect(state.status).toBe(429);
+      expect(state.headers.get('retry-after')).toBe('60');
+      expect(limit).toHaveBeenCalledWith({ key: '2001:db8:1:2::/64' });
+      expect(source.reads()).toBe(0);
+    },
+  );
+
+  it('does not limit outside the Workers runtime', async () => {
+    const limit = refuseAll();
+    const source = finiteRequest(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }));
+    const { response, state } = responseDouble();
+
+    await handler(source.request, response);
+
+    expect(state.status).toBe(200);
+    expect(limit).not.toHaveBeenCalled();
+  });
+});
 
 describe('raw MCP Pages API boundary', () => {
   it('pins framework body parsing off', () => {

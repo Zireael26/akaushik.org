@@ -18,7 +18,6 @@
  * the generated one.
  */
 import { isContractPath, mergeContractHeaders, planRequest, wwwRedirect } from '../lib/agent-proxy';
-import { isMcpPath, limitMcpRequest } from '../lib/mcp-rate-limit';
 import { runStatsRefresh, type StatsCronEnv } from '../lib/stats-source';
 
 // Typed by `worker/open-next.d.ts`, which stands in when the generated file is
@@ -30,10 +29,10 @@ import openNext from '../.open-next/worker.js';
 export * from '../.open-next/worker.js';
 
 /**
- * `env` and `ctx` are passed straight through, apart from the one rate limit
- * binding read below, so they are `unknown` rather than the real Workers types.
- * That keeps `wrangler types`' half-megabyte of generated runtime declarations
- * out of the repo for the sake of two parameters.
+ * `env` and `ctx` are passed straight through and never inspected, so they are
+ * `unknown` rather than the real Workers types. That keeps `wrangler types`'
+ * half-megabyte of generated runtime declarations out of the repo for the sake
+ * of two parameters this file only forwards.
  */
 type Handler = {
   fetch(request: Request, env: unknown, ctx: unknown): Promise<Response>;
@@ -50,11 +49,6 @@ async function fetchHandler(request: Request, env: unknown, ctx: unknown): Promi
   const redirect = wwwRedirect(request.headers.get('host'), url);
   if (redirect) {
     return new Response(null, { status: 308, headers: { location: redirect } });
-  }
-
-  if (isMcpPath(pathname)) {
-    const limited = await limitMcpRequest(request, (env as CloudflareEnv).MCP_RATE_LIMITER);
-    if (limited) return limited;
   }
 
   if (!isContractPath(pathname)) {
