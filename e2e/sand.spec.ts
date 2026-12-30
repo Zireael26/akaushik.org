@@ -100,8 +100,12 @@ test('letting go of the engine frees what it held on the graphics card', async (
   await open(page);
   const held = () => page.evaluate(() => ({ ...(window as unknown as { held: Record<string, number> }).held }));
   const before = await held();
-  await dbg(page, (d) => d.M!.dispose());
-  const after = await held();
+  // counted in the same breath: the page still thinks it has an engine, and its next frame would fill it again
+  const after = await page.evaluate(() => {
+    const { dbg: d, held: now } = window as unknown as { dbg: Dbg; held: Record<string, number> };
+    d.M!.dispose();
+    return { ...now };
+  });
   expect(before.Texture).toBeGreaterThan(10);
   // three.js itself keeps four one-pixel textures and three empty framebuffers for as long as the canvas lives
   expect(after).toEqual({ Texture: 4, Framebuffer: 3, Renderbuffer: 0, Buffer: 0, Program: 0 });

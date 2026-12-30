@@ -15,9 +15,13 @@ const REPLY = {
   moves: [],
 };
 
-function events(reply: object): Response {
+/** An answer that had to read the whole instruction again: about three cents. */
+const COLD = { input_tokens: 500, cache_creation_input_tokens: 10_800 };
+const COLD_USD = (500 * 2 + 10_800 * 2.5 + 200 * 10) / 1e6;
+
+function events(reply: object, usage: object = { input_tokens: 100 }): Response {
   const lines = [
-    { type: 'message_start', message: { usage: { input_tokens: 100, output_tokens: 1 } } },
+    { type: 'message_start', message: { usage: { ...usage, output_tokens: 1 } } },
     { type: 'content_block_delta', delta: { type: 'text_delta', text: JSON.stringify(reply) } },
     { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 200 } },
   ];
@@ -176,6 +180,73 @@ describe('/api/ask', () => {
     const { ask } = setup();
     for (let i = 0; i < 4; i += 1) expect((await ask()).status).toBe(200);
     expect((await ask()).status).toBe(429);
+    expect((await ask(SITE, '203.0.113.8')).status).toBe(200);
+  });
+
+  it('gives one address fifteen dear answers in a row on a three dollar day', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2027, 0, 1, 6) });
+    try {
+      const { ask, service, kept } = setup({ ASK_DAILY_USD: '3' });
+      service.mockImplementation(async () => events(REPLY, COLD));
+      for (let i = 0; i < 15; i += 1) {
+        expect((await ask()).status, `answer ${i + 1}`).toBe(200);
+        vi.advanceTimersByTime(20_000);
+      }
+      const day = kept.get('day') as { usd: number; held: object };
+      expect(day.usd).toBeCloseTo(15 * 0.03, 1);
+      expect(day.held).toEqual({});
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('never spends more than the day has, with many addresses at once', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2027, 0, 1, 6) });
+    try {
+      const { ask, service, kept } = setup({ ASK_DAILY_USD: '3' });
+      service.mockImplementation(async () => events(REPLY, COLD));
+      const seen: number[] = [];
+      for (let round = 0; round < 30; round += 1) {
+        const crowd = Array.from({ length: 20 }, (_, i) => ask(SITE, `198.51.${round}.${i}`));
+        seen.push(...(await Promise.all(crowd)).map(({ status }) => status));
+        vi.advanceTimersByTime(1000);
+      }
+      const spent = (kept.get('day') as { usd: number }).usd;
+      expect(spent).toBeLessThanOrEqual(3);
+      expect(spent).toBeGreaterThan(2.8);
+      // every call that was paid for is in the book, and the last ones were all turned away
+      expect(service.mock.calls.length * COLD_USD).toBeCloseTo(spent, 5);
+      expect(seen.filter((status) => status === 200)).toHaveLength(service.mock.calls.length);
+      expect(new Set(seen.slice(-20))).toEqual(new Set([503]));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('counts a hold against a visitor only while an answer can still come, and against the day for good', async () => {
+    const kept = new Map<string, unknown>();
+    let now = Date.UTC(2027, 0, 1, 6);
+    const book = new Ledger({ get: async (k: string) => kept.get(k), put: async (k: string, v: unknown) => void kept.set(k, v) }, { usd: 3 }, () => now);
+    // answers that vanished without ever sending a bill
+    for (let i = 0; i < 12; i += 1) {
+      expect(await book.reserve('203.0.113.7', 0.1), `question ${i + 1}`).toMatchObject({ usd: 0.1 });
+      now += 61_000;
+    }
+    expect((await book.report()).usd).toBeCloseTo(1.2);
+    // a settled one gives back what it did not use at once
+    const ticket = await book.reserve('203.0.113.8', 0.5);
+    expect(await book.reserve('203.0.113.8', 0.5)).toEqual({ no: 'one' });
+    await book.settle(ticket, 0.01);
+    expect(await book.reserve('203.0.113.8', 0.5)).toMatchObject({ usd: 0.5 });
+  });
+
+  it('ends one visitor at a fifth of the day, and says so', async () => {
+    const { ask, service } = setup({ ASK_DAILY_USD: '3' });
+    service.mockImplementation(async () => events(REPLY, { input_tokens: 300_000 }));
+    expect((await ask()).status).toBe(200);
+    const { status, text } = await ask();
+    expect(status).toBe(429);
+    expect(JSON.parse(text)).toMatchObject({ t: 'end', no: 'daily' });
     expect((await ask(SITE, '203.0.113.8')).status).toBe(200);
   });
 

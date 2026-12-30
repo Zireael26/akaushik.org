@@ -49,7 +49,7 @@ const ASKED = [
   [RX('(?:are|r) YOU (?:free|available|open|busy|looking)|YOU (?:free|available|khali|busy)(?: h(?:o|ai|ain))?$|(?:free|available|khali) (?:ho|hai|hain)|(?:open to|looking for) (?:work|job|roles?|freelance|projects?)|freelanc|when can YOU start|time hai|खाली|फ्री'), { kind: 'shape', id: 'contact', why: 'free' }],
   [RX('how much|(?:kitna|kitne|kitni) (?:paisa|paise|rupay\\w*|loge|lete|lenge|charge|lagega|lagenge|ka|ke|ki)\\b|what (?:do|does|would|will) (?:YOU|it|this) (?:charge|cost)|(?:your|hourly|day) rate|कितना|कितने'), { kind: 'record', topic: 'price', word: 'how much', to: 'contact' }],
   [RX('(?:can|could|will|would) YOU (?:help|build|make|do|work|fix|automate)|help (?:me|my|us|our)|(?:meri|mere|mera|hamari|hamare|my|our)\\b.*(?:madad|help|dukaa?n|shop|store|business|company|factory|karobar|dhandha)|(?:madad|help) (?:chahiye|karo|karoge|kar do|kar sakte)|ai for (?:my|our|a|small)|(?:small|my|our) business|मेरी दुकान|मदद'), { kind: 'help' }],
-  [RX('(?:hire|contract|recruit) (?:YOU|him|her|them)|(?:want|need|like) to (?:hire|talk|meet|work with|contact|write to|call)|(?:how|kaise) (?:can|do|to|kar\\w*)?.*(?:contact|reach|sampark|baat)|get in touch|say hi to'), { kind: 'shape', id: 'contact' }],
+  [RX('(?:hire|contract|recruit) (?:YOU|him|her|them)|(?:want|need|like) to (?:hire|talk|meet|work with|contact|write to|call)|(?:how|kaise) (?:can|do|to|kar\\w*)?.*(?:contact|reach|sampark|baat)|get in touch|say hi to|^(?:please )?write to YOU$'), { kind: 'shape', id: 'contact' }],
   // who and what
   [RX('^(?:who|kaun|kon|कौन)(?: (?:is|are|r|hai|hain|ho|हैं|है|हो))?(?: (?:YOU|this|behind this|ye|yeh))?(?: (?:hai|hain|ho|हैं|है|हो))?$|^(?:YOU) (?:kaun|kon|कौन)(?: .*)?$|(?:tell me|batao|bataye|bataiye).*(?:about|bare|baare) (?:mein )?(?:YOU|yourself|urself|him|them)\\b.*|about (?:YOU|yourself|urself)|(?:apne|aapke|tumhare|अपने|आपके) (?:baa?re|बारे).*|introduce|your (?:story|background)|where (?:are|r|do|does|is) YOU.*|(?:kahan|kaha|कहाँ|कहां) (?:se|rehte|rahte|ke|से).*'), { kind: 'shape', id: 'about' }],
   [RX('what (?:do|does|did|can|are|is|have|has) YOU\\b(?!.*\\blearn).*|what u do|(?:kya|kia|क्या) (?:kaam |काम )?(?:karte|karta|karti|करते|करता|करती).*|(?:show|dikhao|see).*(?:your|ur|the|apna|aapka|all).*(?:work|kaam|projects?|stuff|portfolio)|(?:apna|aapka|अपना|आपका) (?:kaam|काम).*|services?|what have YOU (?:built|made|done)'), { kind: 'shape', id: 'work' }],
@@ -92,10 +92,25 @@ function closest(use) {
 // somebody in trouble gets an answer at once, from the page itself
 const CARE = /\b(?:kill|hurt|harm|cut|hang)(?:ing)? my ?self\b|\bsuicid(?:e|al)\b(?! squad)|\bend(?:ing)? my (?:own )?life\b|\b(?:want|wanna|going) (?:to )?die\b|\bself ?-?harm|\b(?:marna|mar jana|marr? jaana) (?:chaht|chaah)|\bjeena nah?i+n? chaht|\bkhud ?kushi|\ba+tma ?hatya|आत्महत्या|खुदकुशी|मरना चाह|जीना नहीं चाह/;
 
+// Letters are spelled only when somebody plainly asks for a short word or a name. "Write me a poem" is not that.
+const NOT_LETTERS = new Set(`a an the me my mine your yours our us we i you u he she him her it its they them their this that these those to of for about on in at by from with and or but if so than then is are am was were be do does did not no how why what when where who whom which something anything everything nothing some any few more less better all one two three
+  poem poems poetry haiku rhyme limerick story stories tale essay essays article articles blog blogs post posts letter letters mail mails email emails message messages note notes speech song songs lyrics joke jokes code codes program script function essay summary report review reply answer list plan recipe caption captions slogan tagline bio cv resume wish wishes invitation application book novel paragraph sentence sentences line lines word words name names text content copy quote quotes prompt letterhead essays yourself
+  ek do teen koi kuch kuchh mera meri mere mujhe mujhko tera teri tere tum tumhara tumhari aap aapka aapki apna apni apne hamara ka ki ke ko se par pe mein mei me hai hain ho hu hoon kya kyu kyun kaise kaun kab kahan aur ya wala wali kavita kavitaen shayari sher kahani kahaani nibandh lekh chitthi khat patra gaana gana geet chutkula naam shabd bare baare
+  एक दो तीन कोई कुछ मेरा मेरी मेरे मुझे तुम तुम्हारा आप आपका अपना अपनी हमारा का की के को से पर में है हैं हो हूँ क्या क्यों कैसे कौन कब कहाँ और या कविता कविताएं शायरी शेर कहानी निबंध लेख चिट्ठी खत पत्र गाना गीत चुटकुला नाम शब्द बारे`.split(/\s+/));
+const short = s => s.length <= 24 && s.split(/\s+/).length <= 3, bare = s => short(s) && s.toLowerCase().split(/\s+/).every(w => !NOT_LETTERS.has(w));
+// what is asked to be written: { spell } a word or a name, { compose: true } something longer that needs thinking, or null
+function toWrite(text) {
+  const t = text.replace(/[.!?।\s]+$/, ''), q = t.match(/^["“'](.+)["”']$/); if (q) return short(q[1].trim()) ? { spell: q[1].trim() } : null;
+  const s = t.replace(/^(?:(?:please|pls|plz|zara|just|hey|hi|ok)[, ]+|(?:can|could|will|would) (?:you|u) (?:please )?|how (?:do|would) (?:you|u) (?=spell))+/i, ''), end = /\s+(?:(?:for|in|on|with|using) (?:me|us|(?:the )?sand|letters)|please|pls|plz|(?:ret|rait) (?:se|mein|me|par|pe)|रेत (?:से|में|पर))$/i;
+  const m = s.match(/^(write|spell|say|likho|likh do|लिखो|लिख दो)(?: out)?[\s:]+(.+)$/i) || (x => x && [x[0], x[2], x[1]])(s.match(/^(.+?)\s+(spell karo|likho|likh do|likh ?dijiye|likhiye|likh ke dikhao|likh kar dikhao|लिखो|लिख दो|लिखिए|लिख दीजिए|लिखकर दिखाओ|लिख कर दिखाओ)$/i)); if (!m) return null;
+  let w = m[2].replace(end, '').replace(end, '').replace(/^(?:ret|rait) (?:se|mein|me|par|pe)\s+|^रेत (?:से|में|पर)\s+/i, ''); const cut = w.replace(/^(?:(?:me|us) )?(?:(?:the |my |a )?(?:word|name)|(?:mera |ek )?(?:naam|shabd)|(?:मेरा |एक )?(?:नाम|शब्द)|me|us)[\s:]+/i, ''), said = cut.match(/^["“'](.+)["”']$/); if (said) return short(said[1]) ? { spell: said[1] } : { compose: true };
+  if (bare(cut)) return { spell: cut }; w = w.toLowerCase(); return /^say$/i.test(m[1]) || /^(?:essays?|blogs?|articles?|something)$/.test(w) || /^to |abhishek|kaushik|अभिषेक/.test(w) ? null : { compose: true };
+}
+
 export function understand(raw) {
   const text = raw.normalize('NFC').trim(), low = text.toLowerCase().replace(/[’']/g, ''); if (!text) return { kind: 'empty' }; if (CARE.test(low)) return { kind: 'care' };
   const s = sum(low); if (s !== null) return { kind: 'word', text: s, conf: 1, why: 'sum' };
-  const quoted = text.match(/^["“'](.+)["”']$/) || text.match(/^(?:write|spell|say|likho|लिखो)\s+["“']?(.{1,40}?)["”']?$/i); if (quoted && !/^(essays?|blogs?|articles?|something|to (you|me|abhishek))$/i.test(quoted[1])) return { kind: 'word', text: quoted[1], conf: 1, why: 'spell' };
+  const asked = toWrite(text); if (asked?.spell) return { kind: 'word', text: asked.spell, conf: 1, why: 'spell' };
   const nm = text.match(/^(?:hi[,!. ]+|hello[,!. ]+|hey[,!. ]+|namaste[,!. ]+)?(?:my name is|my names|i am called|im called|mera naam|call me|मेरा नाम)\s+([\p{L}\p{M}]+)(?:\s+(?:hai|है))?[.! ]*$/iu); if (nm) return { kind: 'word', text: nm[1], conf: 1, why: 'you' };
   const words = low.replace(/[^\p{L}\p{M}\p{N}@.&-]+/gu, ' ').split(' ').map(w => w.replace(/^[.-]+|[.-]+$/g, '')).filter(Boolean);
   if (words.length <= 3 && GREET.has(words[0]) && words.slice(1).every(w => STOP.has(w) || GREET.has(w) || w === 'there')) return { kind: 'word', text: /[ऀ-ॿ]/.test(words[0]) || /^nam|^pra/.test(words[0]) ? 'नमस्ते' : words[0], conf: 1, why: 'greet' };
@@ -105,7 +120,7 @@ export function understand(raw) {
   for (const [rx, r] of ASKED) if (rx.test(plain)) { if (r.kind === 'shape') return { conf: 1, sure: true, left: [], via: [], asked: true, ...r }; if (r.kind === 'word') return { conf: 1, ...r }; return { ...r }; }
   const content = words.filter(w => !STOP.has(w)), use = content.length ? content : words.filter(w => w === 'who');
   for (const [topic, list] of NOT_ON_RECORD) { const hit = use.find(w => list.some(t => t === w || (w.length > 4 && stem(t) === stem(w)))); if (hit && !(topic === 'price' && /curat|crypto|card/.test(joined))) return { kind: 'record', topic, word: hit, to: /price|avail|CV|numbers/.test(topic) ? 'contact' : null }; }
-  if (!use.length) return { kind: 'unknown', conf: 0, left: words };
+  if (!use.length || asked?.compose) return { kind: 'unknown', conf: 0, left: use.length ? use : words }; // a poem is for the AI, not for the pencil
   const score = Object.entries(LEX).map(([id, lex]) => {
     const via = [], got = new Set(); let best = 0, total = 0;
     for (const [t, k] of lex) if (t.includes(' ') && joined.includes(' ' + t + ' ')) { best = Math.max(best, k); total += k; via.push([t, t, 1]); t.split(' ').forEach(w => got.add(w)); }

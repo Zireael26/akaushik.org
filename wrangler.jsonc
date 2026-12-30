@@ -64,7 +64,7 @@
       "name": "akaushik-org-preview",
       "routes": [{ "pattern": "beta.akaushik.org", "custom_domain": true }],
       "triggers": { "crons": [] },
-      "vars": { "ASK_AI_ENABLED": "false", "ASK_ORIGINS": "https://beta.akaushik.org", "ASK_DAILY_USD": "1" },
+      "vars": { "ASK_AI_ENABLED": "false", "ASK_ORIGINS": "https://beta.akaushik.org", "ASK_DAILY_USD": "3" },
       "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }] },
       "ratelimits": [
         {

@@ -107,6 +107,37 @@ test('with the AI switched off, the page says nothing about one and asks the ser
   expect(asked).toEqual([]);
 });
 
+test('when a visitor has used up the AI for today, a person is offered and the sand still knows its words', async ({ page }) => {
+  await page.route('/', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replace('<form id="ask"', '<form id="ask" data-ai="on"') });
+  });
+  await page.route('/api/ask', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: { on: true, left: true } })
+      : route.fulfill({ status: 429, contentType: 'application/x-ndjson', body: `${JSON.stringify({ t: 'end', kind: 'none', no: 'daily', say: 'That is all the AI questions for today.' })}\n` }),
+  );
+  await page.route(/engine/, () => {});
+  await page.goto('/');
+  if ((await page.locator('body').getAttribute('class')) !== 'live') return;
+  const say = async (words: string) => {
+    await page.locator('#q').fill(words);
+    await page.locator('#q').press('Enter');
+  };
+  await say('Write me a poem about sand');
+  await page.getByRole('button', { name: 'Ask the AI' }).click();
+  await expect(page.locator('#read')).toContainText('all the AI questions for today');
+  await expect(page.getByRole('button', { name: 'Ask again' })).toHaveCount(0);
+  await expect(page.locator('#choice button')).toHaveText(['Write to Abhishek']);
+  await say('truck');
+  await expect(page).toHaveURL(/#neev$/);
+  await say('write OM');
+  await expect(page).toHaveURL(/#say$/);
+  await say('Write me a poem about sand');
+  await page.getByRole('button', { name: 'Write to Abhishek' }).click();
+  await expect(page).toHaveURL(/#contact$/);
+});
+
 test.describe('the sand', () => {
   // A small software-drawn run costs minutes on the other projects and shows nothing new.
   test.skip(({ browserName, viewport }) => browserName !== 'chromium' || viewport?.width !== 1440);

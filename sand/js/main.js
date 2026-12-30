@@ -105,7 +105,7 @@ function answer(raw) {
   const q = raw.trim(), r = understand(q); ask([]); if (r.kind !== 'empty' && wantsAI(q, r, talk.length > 0)) return outside(q, r); return local(q, r);
 }
 // ---------- the AI: only for what this page cannot answer, and only after a yes ----------
-let talk = [], agreed = false, call = null;
+let talk = [], agreed = false, call = null; const HINT = $('#q').placeholder;
 const hush = () => { call?.abort(); call = null; $('#p-ai .said').setAttribute('aria-busy', 'false'); }, note = (q, r, t) => { local(q, r); read($('#read').textContent + ' ' + t); };
 async function outside(q, r) {
   hush(); const me = call = new AbortController(), s = await status(); if (call !== me) return; call = null;
@@ -117,6 +117,9 @@ const SUREST = { sure: 'It says it is sure', fairly: 'It says it is fairly sure'
 async function outsideNow(q, r) {
   hush(); const me = call = new AbortController(), p = $('#p-ai'), said = $('.said', p), rest = $('.rest', p); $('h2', p).textContent = q; said.textContent = ''; said.setAttribute('aria-busy', 'true'); rest.hidden = true; $('.how', p).textContent = $('.from', p).textContent = ''; setHash('#ask'); think(); read('Asking the AI.'); let words = '';
   const e = await askAI(q, talk, me.signal, (v, all) => { if (call !== me) return; words = all ? v : words + v; said.textContent = words; if (words) read('An AI is answering.'); }); if (call !== me) return; call = null; said.setAttribute('aria-busy', 'false'); const quiet = true, ground = { ash: true, conf: .93, quiet };
+  if (['daily', 'cap', 'off'].includes(e.no)) { // no more answers from there today: this page's own words still work, and a person can be asked
+    talk = []; $('#q').placeholder = HINT; if (r.kind !== 'unknown') note(q, r, e.say); else { setHash('#unknown'); go('unknown', { ...ground, say: e.say }); } return ask([WRITE]);
+  }
   if (e.kind === 'none') { go('unknown', { ...ground, say: e.say }); return ask([['Ask again', () => outsideNow(q, r)]]); }
   if (e.kind === 'care' || e.kind === 'refuse') { rest.hidden = e.kind === 'care'; read(''); return go('recipe', { args: build(STONES), quiet }); }
   if (e.kind === 'private') { setHash('#private'); go('private', { say: words, quiet }); return ask([['Show me the work', () => visit('work')]]); }
@@ -252,7 +255,7 @@ function raise(more) { $('#matter').classList.add('on'); if (st.think) return th
 let cast = () => {};
 const off = new AbortController(), { signal } = off;
 // the sand is given up for good: nothing of it may keep running or keep memory
-function close() { off.abort(); worker?.terminate(); worker = null; for (const j of jobs.values()) clearTimeout(j.clock); jobs.clear(); empty(); const m = M; M = null; try { m?.dispose(); } catch {} }
+function close() { cancelAnimationFrame(raf); raf = 0; off.abort(); worker?.terminate(); worker = null; for (const j of jobs.values()) clearTimeout(j.clock); jobs.clear(); empty(); const m = M; M = null; try { m?.dispose(); } catch {} }
 const sounds = () => snd?.c[live() && !document.hidden ? 'resume' : 'suspend']();
 async function boot() {
   const [e, s, sh, b] = await Promise.all([import('./engine.js'), import('./scenes.js'), import('./shapes.js'), calm ? 16.7 : beat()]); Q.beat = b; sand = { Matter: e.Matter, card: e.card, scenes: s.scenes, kit: s.kit, rgb: sh.rgb }; cast = () => { SCENES = sand.scenes({ ...form(), calm }); SCENES.recipe0 = SCENES.recipe; }; cast(); let shape = JSON.stringify(form());

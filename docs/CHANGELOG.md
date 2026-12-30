@@ -26,6 +26,14 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Changed
 
+- 2026-12-31: One visitor may use a fifth of the day's AI budget, up from a tenth, because
+  many phones in India share one address. Preview has 3 dollars a day, like production.
+  Money set aside for an answer that never came back stops counting against the visitor
+  after a minute. It still counts for the day.
+- 2026-12-31: When today's AI questions are used up, the sand offers "Write to Abhishek"
+  in place of "Ask again", and goes on answering what it knows by itself.
+- 2026-12-31: The sand spells only a short word or a name, as in "write OM" or "Riya
+  likho". "Write me a poem" goes to the AI, in English, Hinglish and Hindi.
 - 2026-12-31: `sand/` in this repository is the only source of the sand. The script that
   copied it from another repository is gone, and `scripts/page-font.mjs` cuts the page font.
 - 2026-12-31: The README says where the site is hosted (Cloudflare Workers).
