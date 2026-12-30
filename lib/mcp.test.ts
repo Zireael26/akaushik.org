@@ -162,7 +162,7 @@ describe('MCP lifecycle and utility methods', () => {
       expect(successResult(response)).toMatchObject({
         protocolVersion,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'akaushik-org', version: '1.0.0' },
+        serverInfo: { name: 'akaushik-org', version: '1.1.0' },
       });
     }
   });
@@ -247,11 +247,8 @@ describe('MCP tools', () => {
         title: 'Private launch',
         dek: 'Not approved',
         index: '99',
-        tag: 'Private',
-        year: '2026',
         role: 'Private',
-        stack: ['private'],
-        evidenceOf: 'Private',
+        updated: '2026-01-01',
         draft: true,
       },
       content: '# Confidential body',

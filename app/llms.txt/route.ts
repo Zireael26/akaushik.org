@@ -1,66 +1,63 @@
-// llms.txt — short-form site digest per llmstxt.org. Served as a Route
-// Handler (not a static file) so the Content-Type is consistently
-// `text/markdown; charset=utf-8` regardless of request path (the proxy
-// rewrites `/` + `Accept: text/markdown` → `/llms.txt`; static file
-// serving sets extension-based `text/plain` which defeats AGENT_READINESS
-// §4.2's MIME contract).
+// llms.txt: the short digest, per llmstxt.org. A Route Handler and not a static file, so the
+// Content-Type is always `text/markdown` (AGENT_READINESS §4.2). `/` with `Accept: text/markdown`
+// is rewritten here too.
+import { CANONICAL_ORIGIN } from '@/lib/canonical';
+import { getWork, getWriting } from '@/lib/content';
+import { EMAIL, NAME, PROFILES } from '@/lib/profile';
+import { SERVICES } from '@/lib/services';
 
 export const dynamic = 'force-static';
 export const revalidate = 3600;
 
-const BODY = `# Abhishek Kaushik — akaushik.org
+const page = (path: string) => `${CANONICAL_ORIGIN}${path}`;
 
-> Independent engineer building agent-native software. AI systems for businesses that haven't met AI yet.
+export function GET() {
+  const body = `# ${NAME}
 
-This file follows the [llmstxt.org](https://llmstxt.org) format. It gives agents the shortest path to useful context without crawling the site.
+> AI engineer based in India. Builds AI systems for businesses that haven't met AI yet.
 
-## About
+This file follows the [llmstxt.org](https://llmstxt.org) format.
 
-- Role: AI engineer, ~6 years experience
-- Focus: Modular monoliths, retrieval systems, and operational AI for Indian MSMEs and mid-market teams
-- Anchor project: Neev — operations software for Indian FMCG, pharma and dairy distributors
+## Work
 
-## Case studies
+${getWork()
+  .map(({ slug, frontmatter: fm }) => `- [${fm.title}](${page(`/work/${slug}`)}): ${fm.dek} ${fm.role}.${fm.site ? ` Site: ${fm.site}` : ''}`)
+  .join('\n')}
 
-- [Neev](https://akaushik.org/work/neev): Modular monolith, multi-tenant, tenant_id as a first-class invariant (live product: https://onneev.com)
-- [VeriCite](https://akaushik.org/work/vericite): Institutional RAG on top of Hugging Face TEI + Qdrant (live product: https://vericite.ai — distinct from the retired Turnitin plagiarism checker)
-- [Bluehost Agents Framework](https://akaushik.org/work/bluehost-agents): Agent runtime powering Bluehost AI features
-- [curat.money](https://akaushik.org/work/curat-money): Product-engineering framing, financial data
-- [ClusterBid](https://akaushik.org/work/clusterbid): Pre-production engineering through real-host k3s UAT with mock inference and local Stripe; no production claim
+## Services
 
-## Live products & publications
+${SERVICES.map((service) => `- ${service.title}: ${service.body}`).join('\n')}
 
-- [Neev](https://onneev.com): Operations platform for Indian distributors and wholesalers (WhatsApp/Hinglish/handwritten-chit order capture, stock, GST invoicing)
-- [VeriCite](https://vericite.ai): Document-grounded AI assistant for schools, colleges, and institutions with page-level citations and strict abstention
-- [EffiSite](https://geteffisite.com): Construction and site operations software
-- Studios: [Dime Signature](https://dimesignature.com), [Factor of Awe](https://factorofawe.com), [Halo Slip](https://haloslip.com), [Hello Wafer](https://hellowafer.com), [Monsoon & Mast](https://monsoonandmast.com), [Pebble Pockets](https://pebblepockets.com), [Peer Reps](https://peerreps.com)
+## Writing
+
+${getWriting()
+  .slice(0, 8)
+  .map(({ slug, frontmatter: fm }) => `- [${fm.title}](${page(`/writing/${slug}`)}): ${fm.dek}`)
+  .join('\n')}
 
 ## Search
 
-- Endpoint: https://akaushik.org/.well-known/search?q={query} (GET or RFC 10008 QUERY / POST)
+- Endpoint: ${page('/.well-known/search')}?q={query} (GET or RFC 10008 QUERY / POST)
 
 ## MCP
 
-- Endpoint: https://akaushik.org/api/mcp
+- Endpoint: ${page('/api/mcp')}
 - Protocol: MCP 2025-11-25 over stateless Streamable HTTP; bounded compatibility for 2025-06-18 and the 2025-03-26 missing-header fallback
 - Tools: \`lookup_case_study({slug})\` for published case studies; \`get_availability({})\` for current public availability
-- Discovery: https://akaushik.org/.well-known/mcp.json
+- Discovery: ${page('/.well-known/mcp.json')}
 
 ## Contact
 
-- Email: hello@akaushik.org
-- LinkedIn: https://linkedin.com/in/abhishek26k
-- GitHub: https://github.com/Zireael26
+- Email: ${EMAIL}
+${PROFILES.map((profile) => `- ${profile.site}: ${profile.href}`).join('\n')}
+- About: ${page('/about')}
 
 ## Optional
 
-- [Full site content](https://akaushik.org/llms-full.txt)
-- [Agent skills index](https://akaushik.org/.well-known/agent-skills/index.json)
-- [Site/scanner MCP discovery metadata](https://akaushik.org/.well-known/mcp.json)
+- [Everything in one file](${page('/llms-full.txt')})
+- [Agent skills index](${page('/.well-known/agent-skills/index.json')})
 `;
-
-export function GET() {
-  return new Response(BODY, {
+  return new Response(body, {
     headers: {
       'Content-Type': 'text/markdown; charset=utf-8',
       'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',

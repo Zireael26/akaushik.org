@@ -1,38 +1,27 @@
 import { describe, expect, it } from 'vitest';
+import { getPost } from '@/lib/content';
 import sitemap from './sitemap';
 
-// Guards the lastModified fix: per-post entries must reflect the post's own
-// date, not the build-time `now` every entry used to share (which meant the
-// sitemap never signalled real change dates to crawlers).
 describe('sitemap', () => {
   const entries = sitemap();
+  const changed = (path: string) => entries.find((entry) => entry.url === `https://akaushik.org${path}`)?.lastModified;
 
-  it('uses the writing post frontmatter date for its lastModified, not build time', () => {
-    const entry = entries.find((e) => e.url === 'https://akaushik.org/writing/ai-for-msme');
-    expect(entry).toBeDefined();
-    expect(entry?.lastModified).toEqual(new Date('2026-03-20'));
+  it('gives every page a real day, and never the time of the request', () => {
+    for (const entry of entries) expect(entry.lastModified, entry.url).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(sitemap()).toEqual(entries);
   });
 
-  it('derives a case-study lastModified from the year frontmatter, not build time', () => {
-    const entry = entries.find((e) => e.url === 'https://akaushik.org/work/neev');
-    expect(entry).toBeDefined();
-    // neev's year frontmatter is "2026 — now" — confirm the trailing text
-    // doesn't produce an Invalid Date, and that it's anchored to Jan 1 of
-    // that year rather than falling back to the (non-January) build time.
-    expect(entry?.lastModified).toEqual(new Date('2026-01-01'));
+  it('takes each date from the page itself', () => {
+    const fm = getPost('writing', 'trellis')!.frontmatter;
+    expect(changed('/writing/trellis')).toBe(fm.updated ?? fm.date);
+    expect(changed('/work/neev')).toBe(getPost('case-studies', 'neev')!.frontmatter.updated);
   });
 
-  it('keeps static entries on the build-time now', () => {
-    const home = entries.find((e) => e.url === 'https://akaushik.org/');
-    expect(home?.lastModified).toBeInstanceOf(Date);
-  });
-
-  it('publishes GPTx and omits the unlisted direct-link post', () => {
-    expect(entries.some((e) => e.url === 'https://akaushik.org/writing/gptx-in-trellis')).toBe(
-      true,
-    );
-    expect(
-      entries.some((e) => e.url === 'https://akaushik.org/writing/detection-is-not-continuity'),
-    ).toBe(false);
+  it('lists the pages people should find, and not the unlisted post', () => {
+    for (const path of ['/', '/work', '/writing', '/about', '/api/docs', '/work/bluehost-agents', '/work/trellis', '/work/effisite', '/writing/gptx-in-trellis']) {
+      expect(changed(path), path).toBeDefined();
+    }
+    const unlisted = getPost('writing', 'detection-is-not-continuity')?.frontmatter.unlisted === true;
+    expect(changed('/writing/detection-is-not-continuity') === undefined).toBe(unlisted);
   });
 });

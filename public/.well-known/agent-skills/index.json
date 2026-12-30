@@ -3,10 +3,10 @@
   "skills": [
     {
       "name": "hire-me",
-      "description": "Discover, fetch, and summarise Abhishek Kaushik's portfolio — case studies, writing, services, and how to start a conversation.",
+      "description": "Read Abhishek Kaushik's site as Markdown or JSON (work, writing, services) and find out how to get in touch.",
       "type": "skill-md",
       "url": "https://akaushik.org/.well-known/agent-skills/hire-me/SKILL.md",
-      "digest": "sha256:3d8844cf7c9aa74635a3eba9102c1684ff77759c9f9b336fbcc519a7238a6942"
+      "digest": "sha256:f06ff619e5404b49c464b8072abefac787feccfceb4a5a81beb65dd908343bb2"
     }
   ]
 }

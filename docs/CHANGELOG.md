@@ -26,6 +26,7 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
   can be run again after wording changes.
 - 2026-12-31: Eight posts rewritten. Three were merged into `/writing/trellis`
   and redirect there for good.
+- 2026-12-31: Pages send no React to the browser, and their CSS is in the page.
 - 2026-12-31: Case studies are shorter and say only what the owner confirmed.
 - 2026-12-31: The MCP server is version 1.1.0. Case studies no longer have
   `year`, `stack`, `tag` or `evidenceOf`, and have `site` and `updated`.

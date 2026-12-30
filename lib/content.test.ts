@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { CONTENT_BUNDLE } from './content-bundle.generated';
 import {
   getPost,
   getPostSlugs,
@@ -8,12 +9,14 @@ import {
 } from './content';
 
 const DRAFT_FIXTURE_SLUG = '_test-draft';
-const UNLISTED_WRITING_SLUG = 'detection-is-not-continuity';
+const UNLISTED_WRITING_SLUG = 'made-up-unlisted';
 const PUBLISHED_CASE_STUDY_SLUGS = [
   'neev',
   'vericite',
   'bluehost-agents',
   'curat-money',
+  'trellis',
+  'effisite',
   'clusterbid',
 ] as const;
 
@@ -49,38 +52,21 @@ describe('content — getPost', () => {
     expect(getPost('writing', 'no-such-post')).toBeNull();
   });
 
-  it('parses the four required case-study frontmatter fields', () => {
-    const post = getPost('case-studies', 'neev');
-    expect(post).not.toBeNull();
-    if (!post) return;
-    expect(post.slug).toBe('neev');
-    expect(post.frontmatter.title).toBeTruthy();
-    expect(post.frontmatter.dek).toBeTruthy();
-    expect(post.frontmatter.index).toBeTruthy();
-    expect(post.frontmatter.tag).toBeTruthy();
-    expect(post.frontmatter.year).toBeTruthy();
-    expect(post.frontmatter.role).toBeTruthy();
-    expect(post.frontmatter.evidenceOf).toBeTruthy();
+  it('gives every work page the fields its page and the API need', () => {
+    for (const slug of PUBLISHED_CASE_STUDY_SLUGS) {
+      const fm = getPost('case-studies', slug)!.frontmatter;
+      for (const field of ['title', 'dek', 'index', 'role'] as const) expect(fm[field], `${slug} ${field}`).toBeTruthy();
+      expect(fm.updated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
   });
 
-  it('parses inline-array stack values', () => {
-    const post = getPost('case-studies', 'neev');
-    if (!post) throw new Error('expected neev case study');
-    expect(Array.isArray(post.frontmatter.stack)).toBe(true);
-    expect(post.frontmatter.stack.length).toBeGreaterThan(0);
-  });
-
-  it('publishes ClusterBid with bounded copy and no authoring placeholders', () => {
-    const post = getPost('case-studies', 'clusterbid');
-    if (!post) throw new Error('expected clusterbid case study');
-
-    expect(post.frontmatter.draft).toBe(false);
-    expect(post.frontmatter.role).toBe('Engineering advisor · process & platform');
-    expect(post.content).toContain('UAT');
-    expect(post.content).toContain('pre-production');
-    expect(`${JSON.stringify(post.frontmatter)}\n${post.content}`).not.toMatch(
-      /placeholder|Abhishek to confirm|TODO\(clusterbid\)/i,
-    );
+  it('claims nothing the owner has not cleared', () => {
+    const words = (slug: string) => getPost('case-studies', slug)!.content;
+    // Bluehost: what the product does and the names of its parts, never how they work.
+    expect(words('bluehost-agents')).not.toMatch(/kubernetes|sandbox|orchestrat|\bmodels?\b|openai|anthropic|per cent|%/i);
+    // ClusterBid: inference is built and not live.
+    expect(words('clusterbid')).toMatch(/isn’t live yet/);
+    expect(words('effisite')).toMatch(/early/);
   });
 
   // Content is inlined by `scripts/build-content-bundle.ts` rather than read
@@ -90,13 +76,13 @@ describe('content — getPost', () => {
     vi.resetModules();
     vi.doMock('./content-bundle.generated', () => ({
       CONTENT_BUNDLE: {
-        'case-studies/inline-array': '---\nstack: ["a, b", c]\n---\nBody\n',
+        'writing/inline-array': '---\nrelated: ["a, b", c]\n---\nBody\n',
       },
     }));
     try {
       const { getPost: getIsolatedPost } = await import('./content');
-      const post = getIsolatedPost('case-studies', 'inline-array');
-      expect(post?.frontmatter.stack).toEqual(['a, b', 'c']);
+      const post = getIsolatedPost('writing', 'inline-array');
+      expect(post?.frontmatter.related).toEqual(['a, b', 'c']);
     } finally {
       vi.doUnmock('./content-bundle.generated');
       vi.resetModules();
@@ -209,6 +195,15 @@ describe('content — drafts', () => {
 });
 
 describe('content — unlisted writing', () => {
+  // no post is unlisted today, so this one is made up
+  beforeAll(() => {
+    CONTENT_BUNDLE[`writing/${UNLISTED_WRITING_SLUG}`] =
+      '---\ntitle: "Only by link"\ndek: "Made up"\ndate: 2026-01-01\nunlisted: true\n---\n\nWords.\n';
+  });
+  afterAll(() => {
+    delete CONTENT_BUNDLE[`writing/${UNLISTED_WRITING_SLUG}`];
+  });
+
   it('excludes unlisted posts from collection listings by default', () => {
     expect(getAllPosts('writing').some((p) => p.slug === UNLISTED_WRITING_SLUG)).toBe(false);
     expect(
@@ -232,7 +227,7 @@ describe('content — unlisted writing', () => {
   it('keeps the exact post readable by slug', () => {
     const post = getPost('writing', UNLISTED_WRITING_SLUG);
     expect(post?.frontmatter.unlisted).toBe(true);
-    expect(post?.frontmatter.title).toBe('Detection is not continuity');
+    expect(post?.frontmatter.title).toBe('Only by link');
   });
 });
 

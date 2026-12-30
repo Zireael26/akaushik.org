@@ -21,13 +21,17 @@ const config = [
       'node_modules/**',
       'playwright-report/**',
       'test-results/**',
+      // Copied from the sand's own repo by scripts/sync-sand.mjs, and what is built from it.
+      'sand/**',
+      'client/sand-tail.js',
+      'public/**',
     ],
   },
   ...next,
   {
     rules: {
-      // Portfolio-specific overrides go here. Keep the list tight — every override
-      // has a reason. Empty is fine.
+      // The pages send no React to the browser (ADR-0026), so `<Link>` would only be a longer `<a>`.
+      '@next/next/no-html-link-for-pages': 'off',
     },
   },
 ];

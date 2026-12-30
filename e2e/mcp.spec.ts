@@ -85,7 +85,7 @@ test.describe('MCP Streamable HTTP endpoint', () => {
       result: {
         protocolVersion: PROTOCOL_VERSION,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'akaushik-org', version: '1.0.0' },
+        serverInfo: { name: 'akaushik-org', version: '1.1.0' },
       },
     });
 
@@ -124,7 +124,7 @@ test.describe('MCP Streamable HTTP endpoint', () => {
         rpc('initialize', {
           protocolVersion,
           capabilities: {},
-          clientInfo: { name: 'playwright', version: '1.0.0' },
+          clientInfo: { name: 'playwright', version: '1.1.0' },
         }),
         { 'MCP-Protocol-Version': protocolVersion },
       );
@@ -137,7 +137,7 @@ test.describe('MCP Streamable HTTP endpoint', () => {
       rpc('initialize', {
         protocolVersion: '2099-01-01',
         capabilities: {},
-        clientInfo: { name: 'playwright', version: '1.0.0' },
+        clientInfo: { name: 'playwright', version: '1.1.0' },
       }),
     );
     expect(negotiated.status()).toBe(200);

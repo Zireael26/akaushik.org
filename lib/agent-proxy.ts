@@ -52,6 +52,10 @@ export function securityHeaders(nonce: string): Record<string, string> {
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://www.googletagmanager.com/td",
       "font-src 'self'",
+      // the sand shapes itself in a worker, loaded from this site
+      "worker-src 'self'",
+      "media-src 'none'",
+      "frame-src 'none'",
       "connect-src 'self' https://cloudflareinsights.com https://static.cloudflareinsights.com https://www.google-analytics.com https://region1.google-analytics.com",
       "base-uri 'self'",
       "form-action 'self'",
