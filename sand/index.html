@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Abhishek Kaushik, AI engineer</title>
+<meta name="description" content="I build AI that tells you what it knows, and says so when it doesn’t. Ask the sand.">
+<meta name="theme-color" content="#e3e7e7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23f5a50a' d='M3 27 16 5l13 22z'/%3E%3Cpath fill='%2323408f' d='M3 27l4-7h18l4 7z'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="js/main.js"><link rel="modulepreload" href="js/engine.js"><link rel="modulepreload" href="js/scenes.js"><link rel="modulepreload" href="js/shapes.js"><link rel="modulepreload" href="js/understand.js"><link rel="modulepreload" href="lib/three-lite.js">
+</head>
+<body class="plain" data-scene="name">
+<a class="skip" href="#q">Skip to the question box</a>
+<canvas id="matter" tabindex="0" role="img" aria-label="A scene made of coloured sand, with a steel ball. The arrow keys roll the ball."></canvas>
+
+<header>
+  <a href="#home" class="home">Abhishek Kaushik</a>
+  <div class="tools"><button type="button" id="sound" aria-pressed="false">Sound off</button><button type="button" id="plain" aria-pressed="false">Text only</button></div>
+</header>
+
+<main id="main">
+  <article id="p-name">
+    <h1><span class="vh">Abhishek Kaushik. </span>I build AI that tells you what it knows, and says so when it doesn’t.</h1>
+  </article>
+
+  <article id="p-work">
+    <h2>Work</h2>
+    <p>Seven things I build or help build. Pick one and the sand rebuilds itself around it.</p>
+    <ul class="list">
+      <li><a href="#neev">Neev</a> <span>orders, deliveries and dues for Indian distributors</span></li>
+      <li><a href="#vericite">VeriCite</a> <span>answers with the page they came from</span></li>
+      <li><a href="#bluehost">Bluehost AI Builder</a> <span>say what you want, get a website or an app</span></li>
+      <li><a href="#curat">curat.money</a> <span>a fair comparison of crypto cards</span></li>
+      <li><a href="#trellis">Trellis</a> <span>rules and gates for coding agents</span></li>
+      <li><a href="#effisite">EffiSite</a> <span>one record of material on a building site</span></li>
+      <li><a href="#clusterbid">ClusterBid</a> <span>GPU compute, and AI inference soon</span></li>
+    </ul>
+    <p class="small">There are <a href="#studios">seven small studios</a> too.</p>
+  </article>
+
+  <article id="p-neev">
+    <h2>Neev</h2>
+    <p class="role">Founder. Product, architecture, build.</p>
+    <p>In Indian distribution, an order arrives as a WhatsApp message, a Hinglish voice note or a handwritten chit. It changes during packing, then reaches accounts as a different number.</p>
+    <p>Neev helps FMCG, pharma and dairy distributors track what was ordered, what shipped and what is still owed.</p>
+    <div class="steps" role="group" aria-label="Follow one example order">
+      <button type="button" data-step="0">Ordered</button><button type="button" data-step="1">Shipped</button><button type="button" data-step="2">Owed</button>
+      <p data-for="0">A shop asks for twelve boxes. The truck is loaded with twelve.</p>
+      <p data-for="1">Two come off before it leaves. The truck goes out with ten.</p>
+      <p data-for="2">Two are still owed. Neev keeps that number in view.</p>
+    </div>
+    <p class="small">An example order, not customer data. India has roughly 63 million small businesses, most of them running on WhatsApp, paper ledgers and Tally.</p>
+    <p><a class="out" href="https://onneev.com">onneev.com</a></p>
+  </article>
+
+  <article id="p-vericite">
+    <h2>VeriCite</h2>
+    <p class="role">Founder. Retrieval.</p>
+    <p>An assistant for schools and institutions. It answers only from their own documents, cites the page, and says so when the answer is not there.</p>
+    <div class="steps" role="group" aria-label="See how an answer is found">
+      <button type="button" data-step="0">Ask</button><button type="button" data-step="1">Cite</button><button type="button" data-step="2">Or admit it</button>
+      <p data-for="0">A question goes to the institution’s own shelf, and nowhere else.</p>
+      <p data-for="1">The answer comes back with its page, so anyone can check it.</p>
+      <p data-for="2">If no page holds the answer, you get told that. No guess.</p>
+    </div>
+    <p><a class="out" href="https://vericite.ai">vericite.ai</a></p>
+  </article>
+
+  <article id="p-bluehost">
+    <h2>Bluehost AI Builder</h2>
+    <p class="role">Senior AI engineer, ongoing.</p>
+    <p>Describe a website or an app in plain words. It gets built and put live, and you keep changing it by chat. I’m responsible for the whole AI Builder experience. We built it in under 40 days.</p>
+    <div class="steps" role="group" aria-label="Build an example site">
+      <button type="button" data-step="0">Say it</button><button type="button" data-step="1">See it</button><button type="button" data-step="2">Change it</button>
+      <p data-for="0">“A site for my bakery.” That is the whole brief.</p>
+      <p data-for="1">The page goes up, a piece at a time.</p>
+      <p data-for="2">Say what to change. Try a colour.</p>
+      <p data-for="2" class="hues"><button type="button" data-hue="leaf" aria-pressed="true"><i style="background:#1d8a52"></i>Green</button><button type="button" data-hue="indigo" aria-pressed="false"><i style="background:#23408f"></i>Blue</button><button type="button" data-hue="pink" aria-pressed="false"><i style="background:#ef5f86"></i>Pink</button></p>
+    </div>
+    <p class="small">Underneath: an agents framework that runs the builder and other agents, a shared AI gateway, and a credit system.</p>
+    <p><a class="out" href="https://www.bluehost.com/ai-builder">bluehost.com/ai-builder</a></p>
+  </article>
+
+  <article id="p-curat">
+    <h2>curat.money</h2>
+    <p class="role">CTO and co-founder.</p>
+    <p>A fair comparison tool for crypto cards: source-checked data, custody stated plainly, and honest country coverage.</p>
+    <div class="steps" role="group" aria-label="Weigh two example cards">
+      <button type="button" data-step="0">The advert</button><button type="button" data-step="1">The facts</button><button type="button" data-step="2">The gap</button>
+      <p data-for="0">An advert can tip the scale. It isn’t a fact.</p>
+      <p data-for="1">Take it off. Every card gets the same three weights: sources, custody, countries.</p>
+      <p data-for="2">When something isn’t known, it stays on the scale, in grey.</p>
+    </div>
+  </article>
+
+  <article id="p-trellis">
+    <h2>Trellis</h2>
+    <p class="role">Creator.</p>
+    <p>Shared rules, checks and merge gates that keep many AI coding agents honest across many projects.</p>
+    <div class="steps" role="group" aria-label="Send some work to the gate">
+      <button type="button" data-step="0">Good work</button><button type="button" data-step="1">Bad work</button><button type="button" data-step="2">A whole queue</button>
+      <p data-for="0">It passes its checks, and the gate opens.</p>
+      <p data-for="1">It runs at the gate. The gate doesn’t move.</p>
+      <p data-for="2">What passes goes through. What doesn’t, waits outside.</p>
+    </div>
+  </article>
+
+  <article id="p-effisite">
+    <h2>EffiSite</h2>
+    <p class="role">CTO and co-founder.</p>
+    <p>Construction site management. One record of material, from the gate to the desk.</p>
+    <div class="steps" role="group" aria-label="Follow one example load of bricks">
+      <button type="button" data-step="0">Gate</button><button type="button" data-step="1">Site</button><button type="button" data-step="2">Desk</button>
+      <p data-for="0">Eighteen blocks arrive, and get counted at the gate.</p>
+      <p data-for="1">They go up to the first floor. The record goes with them.</p>
+      <p data-for="2">The desk sees the number the gate saw. It is the same record.</p>
+    </div>
+    <p class="small">An example load. EffiSite is early.</p>
+    <p><a class="out" href="https://geteffisite.com">geteffisite.com</a></p>
+  </article>
+
+  <article id="p-clusterbid">
+    <h2>ClusterBid</h2>
+    <p class="role">CTO and co-founder.</p>
+    <p>A broker for GPU compute. Some people have GPUs, some need them. AI inference is built too and goes live soon, so a team can run its models without renting the machines.</p>
+    <div class="steps" role="group" aria-label="Watch one example deal">
+      <button type="button" data-step="0">Have</button><button type="button" data-step="1">Need</button><button type="button" data-step="2">Deal</button>
+      <p data-for="0">Two racks, with room to spare.</p>
+      <p data-for="1">A job turns up with four empty places.</p>
+      <p data-for="2">Sold. Four boards cross over.</p>
+    </div>
+    <p class="small">An illustration, not a real deal. ClusterBid is early.</p>
+    <p><a class="out" href="https://clusterbid.com">clusterbid.com</a></p>
+  </article>
+
+  <article id="p-about">
+    <h2>About</h2>
+    <p>I’m an AI engineer based in India, with about six years in AI and platform engineering. I make AI systems for businesses that haven’t met AI yet.</p>
+    <p>I start at the foundations. I learned neural networks by building micrograd and makemore from scratch, not by watching.</p>
+    <div class="steps" role="group" aria-label="Three ways down the valley">
+      <button type="button" data-step="0">Small steps</button><button type="button" data-step="1">Big steps</button><button type="button" data-step="2">With a push</button>
+      <p data-for="0">This is how a neural network learns: feel the slope, step down it, again. Small steps get there, slowly.</p>
+      <p data-for="1">Step too far and you jump the bottom every time. It never settles.</p>
+      <p data-for="2">Keep some speed from the last step, and it rolls through the bumps.</p>
+    </div>
+    <p class="small">All three paths are calculated on this surface, not drawn.</p>
+  </article>
+
+  <article id="p-writing">
+    <h2>Writing</h2>
+    <p>Pick a title and the sand writes it out.</p>
+    <ul class="titles"><li><button type="button" data-title="AI for MSMEs" aria-pressed="true">AI for MSMEs</button></li><li><button type="button" data-title="Building micrograd and makemore" aria-pressed="false">Building micrograd and makemore</button></li><li><button type="button" data-title="Detection is not continuity" aria-pressed="false">Detection is not continuity</button></li><li><button type="button" data-title="Renaming six projects on the same day" aria-pressed="false">Renaming six projects on the same day</button></li><li><button type="button" data-title="Trellis" aria-pressed="false">Trellis</button></li><li><button type="button" data-title="From Fastembed to TEI" aria-pressed="false">From Fastembed to TEI</button></li></ul>
+    <p>Read them at <a class="out" href="https://akaushik.org">akaushik.org</a></p>
+  </article>
+
+  <article id="p-contact">
+    <h2>Contact</h2>
+    <p>Tell me what your business does on paper today. I’ll tell you plainly whether AI would help.</p>
+    <p class="mail"><a href="mailto:hello@akaushik.org">hello@akaushik.org</a> <button type="button" data-copy="hello@akaushik.org">Copy</button></p>
+    <ul class="list"><li><a href="https://github.com/Zireael26">github.com/Zireael26</a></li><li><a href="https://linkedin.com/in/abhishek26k">linkedin.com/in/abhishek26k</a></li></ul>
+    <div class="steps" role="group" aria-label="The envelope"><button type="button" data-step="0">Closed</button><button type="button" data-step="1">Open</button></div>
+  </article>
+
+  <article id="p-studios">
+    <h2>Seven small studios</h2>
+    <p>One pot each. Pick one up.</p>
+    <ul class="titles"><li><button type="button" data-pot="0" aria-pressed="false">Dime Signature</button></li><li><button type="button" data-pot="1" aria-pressed="false">Factor of Awe</button></li><li><button type="button" data-pot="2" aria-pressed="false">Halo Slip</button></li><li><button type="button" data-pot="3" aria-pressed="false">Hello Wafer</button></li><li><button type="button" data-pot="4" aria-pressed="false">Monsoon &amp; Mast</button></li><li><button type="button" data-pot="5" aria-pressed="false">Pebble Pockets</button></li><li><button type="button" data-pot="6" aria-pressed="false">Peer Reps</button></li></ul>
+  </article>
+
+  <article id="p-private">
+    <h2>Private</h2>
+    <p>I know what you are asking. It isn’t mine to show, so the sheet stays on.</p>
+    <p class="small">“I don’t know” and “I can’t say” are different answers. This is the second one.</p>
+  </article>
+</main>
+
+<div id="dock">
+  <p id="read" role="status" aria-live="polite"></p>
+  <div id="choice" hidden></div>
+  <form id="ask" autocomplete="off">
+    <label for="q" class="vh">Ask the sand anything</label>
+    <input id="q" name="q" maxlength="80" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Ask the sand anything">
+    <button type="submit">Ask</button>
+  </form>
+  <nav aria-label="Everything it can build">
+    <a href="#work">Work</a><a href="#neev">Neev</a><a href="#vericite">VeriCite</a><a href="#bluehost">Bluehost</a><a href="#curat">curat.money</a><a href="#trellis">Trellis</a><a href="#effisite">EffiSite</a><a href="#clusterbid">ClusterBid</a><a href="#studios">Studios</a><a href="#about">About</a><a href="#writing">Writing</a><a href="#contact">Contact</a>
+  </nav>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

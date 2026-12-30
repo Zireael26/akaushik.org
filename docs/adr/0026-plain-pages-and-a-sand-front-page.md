@@ -1,0 +1,28 @@
+# ADR-0026: Plain server pages, and a sand front page
+
+Status: Accepted, 2026-12-31. The owner chose the design ("Grain of Truth").
+Replaces the parts of ADR-0004, ADR-0012 and ADR-0020 that describe the old pages.
+
+## Context
+
+The old site drew canvas scenes and a game on most pages, and sent React to the browser to do it. The new front page is a WebGL2 scene of coloured sand. It weighs more than any page before it, so everything around it has to weigh almost nothing.
+
+The strict nonce policy (ADR-0014) stays, so each HTML response is made per request.
+
+## Decision
+
+- **Pages live in `pages/` and send no React.** They use `getServerSideProps` and `unstable_runtimeJS: false`. The App Router has no such switch: its pages always send the React runtime and a copy of the page's data. `app/` keeps only route handlers and the sitemap.
+- **An unknown address is a page too.** `pages/[...path].tsx` answers 404. Next's own `notFound` would serve the App Router's page, with React in it.
+- **CSS goes in the `<head>` as text.** One page needs about 10 kB before compression. Tailwind and PostCSS are removed.
+- **The sand is a copy.** `sand/` comes from its own repository through `scripts/sync-sand.mjs` and is never edited here. What this site changes is in `scripts/sand-adapt.ts` and `client/sand-tail.js`. A change that no longer fits stops the build.
+- **Words first.** The server sends every word of the front page. The sand loads after the page has loaded and the browser is idle, or at the first tap or key. Without WebGL2, without scripts, or with data saving on, the same words are one plain document.
+- **Pictures come from the engine.** `scripts/render-stills.mjs` draws one still per project and post. The files are committed, because drawing them needs a graphics card.
+
+New build tools: esbuild (bundles the sand and two small scripts) and sharp (writes the pictures). Both are development dependencies.
+
+## Consequences
+
+- `unstable_runtimeJS` may change in a later Next.js. `e2e/pages.spec.ts` fails if any page starts to send React, so an upgrade cannot do it quietly.
+- There is one light theme. The dark one went with the old design.
+- Client components need a decision first: a page that wants React in the browser has to turn the switch off.
+- To go back, revert the branch. No data changes with it.

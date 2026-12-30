@@ -24,7 +24,8 @@
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { digestInputs, stampMatches, writeStamp } from './codegen-stamp';
-import { WRITING_ART_TOPICS } from '../lib/pixel/topics';
+import { brokenLinks } from '../lib/links';
+import { MERGED_POSTS } from '../lib/redirects';
 
 const ROOT = join(import.meta.dirname, '..');
 const CONTENT_ROOT = join(ROOT, 'content');
@@ -46,8 +47,14 @@ for (const type of TYPES) {
   }
 }
 
-// Everything the output depends on: the corpus, this generator, and the topic
-// vocabulary the frontmatter validation below enforces. A stamp hit means a
+const broken = brokenLinks(Object.fromEntries(entries), MERGED_POSTS);
+if (broken.length > 0) {
+  throw new Error(
+    `content-bundle: links to pages that do not exist:\n${broken.map((link) => `  ${link.from} -> ${link.to}`).join('\n')}`,
+  );
+}
+
+// Everything the output depends on: the corpus and this generator. A stamp hit means a
 // full run already validated and wrote the current inputs, so this — the
 // second or third codegen pass of one gate cycle — can stop here.
 //
@@ -57,7 +64,6 @@ for (const type of TYPES) {
 const inputs: Array<readonly [string, string]> = [
   ...entries,
   ['scripts/build-content-bundle.ts', readFileSync(new URL(import.meta.url), 'utf8')],
-  ['lib/pixel/topics.ts', readFileSync(join(ROOT, 'lib', 'pixel', 'topics.ts'), 'utf8')],
 ];
 const digestWith = (output: string) =>
   digestInputs([...inputs, ['lib/content-bundle.generated.ts', output]]);
@@ -66,38 +72,18 @@ if (stampMatches(STAMP, digestWith(existsSync(OUT) ? readFileSync(OUT, 'utf8') :
   process.exit(0);
 }
 
-// Writing posts declare their topic art in frontmatter (`art: retrieval`) —
-// a closed vocabulary resolved by components/pixel/RouteField. The
-// vocabulary is closed, so a typo is a build error, not a silent fallback:
-// an unknown value fails the bundle build, while an absent `art:` renders
-// the trellis fallback at runtime and is warned about here, loudly, so an
-// un-arted post gets noticed instead of quietly looking like every other
-// strip.
+// Each post names the one /work page it belongs to (`work: neev`). A name that has no page is a
+// typo, so it stops the build.
 const FRONTMATTER_FENCE = /^---\r?\n([\s\S]*?)\r?\n---/;
-const ART_LINE = /^art:\s*(.*)$/m;
-function declaredArt(raw: string): string {
-  const fence = FRONTMATTER_FENCE.exec(raw);
-  const value = fence ? (ART_LINE.exec(fence[1] ?? '')?.[1] ?? '') : '';
-  return value.trim().replace(/^['"]/, '').replace(/['"]$/, '').trim();
-}
-
-let artWarnings = 0;
+const WORK_LINE = /^work:\s*['"]?([a-z0-9-]+)/m;
+const keys = new Set(entries.map(([key]) => key));
 for (const [key, raw] of entries) {
   if (!key.startsWith('writing/')) continue;
-  const art = declaredArt(raw);
-  if (art === '') {
-    console.warn(
-      `content-bundle: WARNING ${key}: no \`art:\` in frontmatter — rendering the trellis fallback. Known topics: ${WRITING_ART_TOPICS.join(', ')}.`,
-    );
-    artWarnings += 1;
-  } else if (!(WRITING_ART_TOPICS as readonly string[]).includes(art)) {
-    throw new Error(
-      `content-bundle: ${key} declares unknown \`art: ${art}\` — not a member of the closed vocabulary. Known topics: ${WRITING_ART_TOPICS.join(', ')}. Fix the frontmatter, or extend the vocabulary in lib/pixel/topics.ts.`,
-    );
+  const work = WORK_LINE.exec(FRONTMATTER_FENCE.exec(raw)?.[1] ?? '')?.[1];
+  if (!work) console.warn(`content-bundle: ${key} has no "work:" line, so it links to Trellis.`);
+  else if (!keys.has(`case-studies/${work}`)) {
+    throw new Error(`content-bundle: ${key} says "work: ${work}" and content/case-studies has no such page.`);
   }
-}
-if (artWarnings > 0) {
-  console.warn(`content-bundle: ${artWarnings} writing post(s) fell back to trellis art.`);
 }
 
 const body = entries

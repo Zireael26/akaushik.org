@@ -6,6 +6,15 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Added
 
+- 2026-12-31: A new site (ADR-0026). The front page is a scene of coloured sand
+  that visitors can push and question. Every word on it is in the first HTML.
+- 2026-12-31: Pages for `/work`, `/writing`, `/about`, Trellis and EffiSite.
+- 2026-12-31: One still sand picture for each project and post, used on the page
+  and as its share image.
+- 2026-12-31: Posts have an `updated` date. It reaches the byline, the schema,
+  the feed and the sitemap. The build stops on a link to a missing page.
+- 2026-12-31: Two new posts, on `git -C` inside hooks and on Hindi words in
+  Python patterns.
 - 2026-12-30: `/api/mcp` has a per-IP rate limit in the production Worker: 60
   requests per 60 seconds, then HTTP 429 for 60 seconds. It uses a Workers rate
   limiting binding and is approximate, per Cloudflare location. IPv6 clients are
@@ -13,6 +22,12 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Changed
 
+- 2026-12-31: Eight posts rewritten. Three were merged into `/writing/trellis`
+  and redirect there for good.
+- 2026-12-31: Case studies are shorter and say only what the owner confirmed.
+- 2026-12-31: The MCP server is version 1.1.0. Case studies no longer have
+  `year`, `stack`, `tag` or `evidenceOf`, and have `site` and `updated`.
+- 2026-12-31: `llms-full.txt` asks Googlebot, and only Googlebot, not to index it.
 - 2026-12-30: The merge gate now runs every first-party test suite with one
   command (`.claude/skills/process-gate-local/tests.sh`): the portfolio, demo,
   friendsof and the course labs that need only the standard library.
@@ -32,6 +47,11 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
   Python bytecode is ignored.
 - 2026-12-27: Moved to Node 26 LTS: local pin and `engines` (was 24), all CI
   workflows (was 22) and `@types/node`. ADR-0016 is amended.
+
+### Removed
+
+- 2026-12-31: The pixel design, its canvas scenes, the Ship It game, dark mode,
+  Tailwind, and the tests for them.
 
 ### Fixed
 
