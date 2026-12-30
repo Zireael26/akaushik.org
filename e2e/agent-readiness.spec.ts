@@ -183,6 +183,7 @@ test.describe('agent readiness', () => {
     expect(batchSchema).toMatchObject({ minItems: 1, maxItems: 32 });
     expect(post.responses).toHaveProperty('406');
     expect(post.responses).toHaveProperty('202');
+    expect(post.responses).toHaveProperty('429');
     for (const method of ['get', 'delete', 'options']) {
       expect(body.paths['/api/mcp'][method].responses).toHaveProperty('400');
       expect(body.paths['/api/mcp'][method].responses).toHaveProperty('403');
@@ -192,7 +193,7 @@ test.describe('agent readiness', () => {
     });
     expect(
       body.components.schemas.McpJsonRpcErrorResponse.properties.error.properties.code.enum,
-    ).toEqual([-32700, -32600, -32601, -32602, -32603]);
+    ).toEqual([-32700, -32600, -32601, -32602, -32603, -32029]);
   });
 
   test('/api/case-studies returns { count, caseStudies } shape', async ({ request }) => {
