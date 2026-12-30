@@ -26,6 +26,8 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Changed
 
+- 2026-12-31: `sand/` in this repository is the only source of the sand. The script that
+  copied it from another repository is gone, and `scripts/page-font.mjs` cuts the page font.
 - 2026-12-31: The README says where the site is hosted (Cloudflare Workers).
 - 2026-12-31: The question about counting visits is one thin line. On a phone the
   front page opens without it, and it comes after a tap, a key, a scroll or 20 seconds.
@@ -68,11 +70,29 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Removed
 
+- 2026-12-31: The daily GitHub job, its KV namespaces and its need for `GH_STATS_TOKEN`.
+  No page shows those numbers. `triggers.crons` is an empty list on purpose, so the
+  timers already deployed are taken off.
 - 2026-12-31: The pixel design, its canvas scenes, the Ship It game, dark mode,
   Tailwind, and the tests for them.
 
 ### Fixed
 
+- 2026-12-31: ADR-0026 says how to go back. A plain `wrangler rollback` is refused once the
+  Durable Object exists, so the branch `rollback/pre-sand` is kept ready for it.
+- 2026-12-31: The sand: pointing at the work list before it has loaded no longer throws. A
+  lost graphics card comes back under reduced motion too. A still picture no longer
+  promises a ball, and follows the motion setting while the page is open. Leaving it, by
+  "Text only" or because it failed, stops its sound and frees its memory.
+- 2026-12-31: Without scripts or WebGL2 the front page has no idle buttons, and its skip
+  link and the links between its parts work.
+- 2026-12-31: An answer from the AI may hold six pieces of text at most, copies counted.
+  Shapes with nothing to stand sand on are left out, and one that takes over ten seconds
+  becomes a simple heap.
+- 2026-12-31: `/api/ask` stops the AI when the answer cannot be delivered, never takes a
+  negative cost, and says "off" with status 503 when it is not set up.
+- 2026-12-31: On a preview host every page, Markdown copy, `llms.txt` and `/api/mcp` say
+  `noindex`. Old share image addresses redirect to the new pictures.
 - 2026-12-27: The game's sound button is now named by its visible text, which
   clears an accessibility failure on the home page. The axe scan waits 3 seconds
   after each page loads, and the Ship It lifecycle test no longer fails on slow

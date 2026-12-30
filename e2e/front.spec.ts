@@ -10,6 +10,21 @@ const noGl = () => {
 const words = (page: Page) =>
   page.locator('main').evaluate((main) => (main as HTMLElement).innerText.replace(/\s+/g, ' ').trim());
 
+/** No idle buttons, and every link to a part of the page has that part and goes there. */
+async function nothingDead(page: Page) {
+  await page.goto('/');
+  await expect(page.locator('button:visible')).toHaveCount(0);
+  const lost = await page.locator('a[href^="#"]').evaluateAll((links) =>
+    links
+      .filter((a) => a.checkVisibility() || a.className === 'skip')
+      .map((a) => (a as HTMLAnchorElement).hash)
+      .filter((hash) => !document.querySelector(hash)?.checkVisibility()),
+  );
+  expect(lost).toEqual([]);
+  await page.locator('#p-work .list a').first().click();
+  await expect(page.locator('#p-neev h2')).toBeInViewport();
+}
+
 test.describe('without scripts', () => {
   test.use({ javaScriptEnabled: false });
   test('the front page has every word, heading and link', async ({ page }) => {
@@ -22,6 +37,26 @@ test.describe('without scripts', () => {
     expect(await page.locator('main a[href^="/writing/"]').count()).toBeGreaterThanOrEqual(5);
     await expect(page.locator('main a[href="mailto:hello@akaushik.org"]').first()).toBeVisible();
   });
+
+  test('nothing on it is dead', async ({ page }) => {
+    await nothingDead(page);
+  });
+});
+
+test('without WebGL nothing on it is dead', async ({ page }) => {
+  await page.addInitScript(noGl);
+  await nothingDead(page);
+});
+
+test('"Text only" leaves no dead studio buttons, and its links reach their part', async ({ page }) => {
+  await page.route(/engine/, () => {});
+  await page.goto('/');
+  await expect(page.locator('body')).toHaveClass('live');
+  await page.locator('#plain').click();
+  await expect(page.locator('#p-studios [data-pot]:enabled')).toHaveCount(0);
+  await expect(page.locator('.skip')).toHaveText('Skip to the words');
+  await page.locator('#p-work .list a').first().click();
+  await expect(page.locator('#p-neev h2')).toBeInViewport();
 });
 
 test('no WebGL, and no scripts, give the same words', async ({ browser, baseURL }) => {
@@ -46,6 +81,15 @@ test('without WebGL it is one plain page that passes axe', async ({ page, browse
   if (browserName !== 'chromium') return;
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+});
+
+test('in the plain page the skip link goes to the words', async ({ page, browserName }) => {
+  await page.addInitScript(noGl);
+  await page.goto('/');
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(page.locator('.skip:focus')).toHaveText('Skip to the words');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('main')).toBeFocused();
 });
 
 test('with the AI switched off, the page says nothing about one and asks the server nothing', async ({ page, request }) => {

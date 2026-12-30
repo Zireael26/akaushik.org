@@ -21,7 +21,7 @@ const config = [
       'node_modules/**',
       'playwright-report/**',
       'test-results/**',
-      // Copied from the sand's own repo by scripts/sync-sand.mjs, and what is built from it.
+      // The sand, written in its own dense style, and what is built from it.
       'sand/**',
       'client/sand-tail.js',
       'public/**',

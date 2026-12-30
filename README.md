@@ -10,7 +10,7 @@ The site of Abhishek Kaushik, an AI engineer in India. The front page is a scene
 | --- | --- |
 | Host | Cloudflare Workers, through [OpenNext](open-next.config.ts) and [wrangler.jsonc](wrangler.jsonc). Moved from Vercel in August 2026 ([ADR-0018](docs/adr/0018-retrofit-nextjs-on-cloudflare.md)) |
 | Framework | Next.js 16.5. Pages are drawn on the server and send no React to the browser ([ADR-0026](docs/adr/0026-plain-pages-and-a-sand-front-page.md)) |
-| Front page | WebGL2 sand, in `sand/`, copied from its own repository |
+| Front page | WebGL2 sand, in `sand/` |
 | Styles | Three plain CSS files in `styles/`, sent inside each page |
 | Content | MDX in `content/`, compiled at build time |
 | Language | TypeScript 6, strict |
@@ -37,14 +37,14 @@ React is left out only in a production build, so judge speed there, not in `pnpm
 
 | To | Do |
 | --- | --- |
-| Bring in a new version of the sand | `pnpm sand:sync /path/to/sand [commit]` |
+| Change the sand | Edit `sand/`. It is the only source |
 | Bring in finished posts | `node scripts/import-posts.mjs /path/to/posts` |
 | Draw the pictures for new posts | `pnpm sand:stills` (needs a graphics card; commit the files) |
 | Change the email or a profile link | `lib/profile.ts`, the only place they are written |
 | Merge or move a post | `lib/redirects.ts` |
 | Switch the AI answers on or off | `ASK_AI_ENABLED` in `wrangler.jsonc`, then deploy. Off is the default |
 
-Never edit `sand/` by hand. What this site changes in it is in `scripts/sand-adapt.ts` and `client/`, and the build stops if a change no longer fits.
+`sand/` began as a copy of another repository. That one is no longer used: fix the sand here, and never copy it in again. What ties it to the site's pages is in `scripts/sand-adapt.ts` and `client/`, and the build stops if a change no longer fits.
 
 ## Where things are
 
@@ -53,12 +53,12 @@ pages/        every page, and api/mcp
 components/   the page shell, the sand pictures, post text
 app/          route handlers: feed, sitemap, robots, llms.txt, Markdown copies, JSON
 worker/       the Cloudflare entry, and /api/ask
-sand/         the front page's 3D world (a copy)
+sand/         the front page's 3D world, and the AI's answers
 client/       the few scripts that run in the browser
 content/      case studies and posts
 lib/          content loading, schema, links, dates, MCP
 styles/       base, reading pages, front page
-scripts/      builds, sync, checks
+scripts/      builds and checks
 e2e/          Playwright tests
 docs/         decisions (adr/), changelog, search notes
 apps/         separate private subdomains, each with its own Worker

@@ -1,7 +1,7 @@
 /**
  * POST /api/ask, answered here and never by Next.
  *
- * The answering code is the sand's own (`sand/server`, copied by scripts/sync-sand.mjs). This file
+ * The answering code is the sand's own (`sand/server`). This file
  * gives it what Cloudflare has: a Durable Object that keeps the day's spending and each visitor's
  * count, the visitor's address, and settings from wrangler.jsonc.
  *
@@ -63,6 +63,14 @@ export function isAskPath(pathname: string): boolean {
   return pathname === '/api/ask' || pathname === '/api/ask/';
 }
 
+/** Not set up here: the same words, and the same shape, as when it is switched off. */
+function closed(request: Request): Response {
+  const headers = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
+  if (request.method === 'GET') return Response.json({ on: false, left: false }, { headers });
+  const line = JSON.stringify({ t: 'end', kind: 'none', no: 'off', say: 'The AI is not switched on here.' });
+  return new Response(`${line}\n`, { status: 503, headers: { ...headers, 'content-type': 'application/x-ndjson' } });
+}
+
 export async function answerAsk(
   request: Request,
   env: AskEnv,
@@ -70,19 +78,24 @@ export async function answerAsk(
   fetcher: typeof fetch = (...input) => fetch(...input),
 ): Promise<Response> {
   const store = env.ASK_LEDGER;
-  if (!store || !env.ASK_ORIGINS) {
-    return Response.json({ on: false, left: false }, { headers: { 'cache-control': 'no-store' } });
+  if (!store || !env.ASK_ORIGINS) return closed(request);
+  let answer: ReturnType<typeof createAsk>;
+  try {
+    answer = createAsk({
+      ledger: ledgerAt(store.get(store.idFromName('site'))),
+      key: env.ANTHROPIC_API_KEY,
+      origins: env.ASK_ORIGINS,
+      on: () => env.ASK_AI_ENABLED === 'true',
+      base: env.ASK_AI_BASE || undefined,
+      fetcher,
+      // how it went, how long it took and what it cost; never the question or the visitor
+      log: console.log,
+    });
+  } catch (error) {
+    // a setting that makes no sense, such as an origin that is not one
+    console.error(`ask: ${(error as Error).message}`);
+    return closed(request);
   }
-  const answer = createAsk({
-    ledger: ledgerAt(store.get(store.idFromName('site'))),
-    key: env.ANTHROPIC_API_KEY,
-    origins: env.ASK_ORIGINS,
-    on: () => env.ASK_AI_ENABLED === 'true',
-    base: env.ASK_AI_BASE || undefined,
-    fetcher,
-    // how it went, how long it took and what it cost; never the question or the visitor
-    log: console.log,
-  });
   const visitor = {
     address: request.headers.get('cf-connecting-ip') ?? 'unknown',
     // a list, because the answering code is plain JavaScript and its types say "no arguments"

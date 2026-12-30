@@ -35,8 +35,9 @@ export default function Home({ posts, ai, nonce }: InferGetServerSidePropsType<t
         css={FRONT_CSS}
         meta={{ title: TITLE, fullTitle: true, description: DESCRIPTION, path: '/', image: 'home', markdown: '/llms.txt' }}
       />
-      <a className="skip" href="#q">
-        Skip to the question box
+      {/* sand/js/main.js points it at the question box when there is one */}
+      <a className="skip" href="#main">
+        Skip to the words
       </a>
       <canvas
         id="matter"
@@ -46,7 +47,7 @@ export default function Home({ posts, ai, nonce }: InferGetServerSidePropsType<t
       />
 
       <header>
-        <a href="#home" className="home">
+        <a href="#p-name" className="home">
           {NAME}
         </a>
         <SiteNav />
@@ -60,7 +61,7 @@ export default function Home({ posts, ai, nonce }: InferGetServerSidePropsType<t
         </div>
       </header>
 
-      <main id="main">
+      <main id="main" tabIndex={-1}>
         {/* Outside the panel, because a panel that moves would carry a fixed heading with it. */}
         <h1>
           Abhishek <span>Kaushik</span>

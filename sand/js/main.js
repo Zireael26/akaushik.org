@@ -6,7 +6,7 @@ import { askAI, status } from './ai.js';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const qs = new URLSearchParams(location.search), live = () => document.body.className === 'live', coarse = matchMedia('(pointer: coarse)').matches, form = () => ({ small: Math.min(innerWidth, innerHeight) < 600 || (coarse && innerWidth < 1100), tall: innerWidth < innerHeight });
-let calm = matchMedia('(prefers-reduced-motion: reduce)').matches, SCENES = null, sand = null; // sand: the 3D modules, once they are here
+const less = matchMedia('(prefers-reduced-motion: reduce)'); let calm = less.matches, slow = false, SCENES = null, sand = null; // sand: the 3D modules, once they are here
 const known = id => !!LABEL[id] || id === 'private';
 
 // ---------- the matter, and the worker that shapes it ----------
@@ -14,10 +14,21 @@ let M, worker, jobs = new Map(), jid = 0; const cache = new Map();
 let keep = 5; const fresh = s => { s.tar.dispose(); s.kol.dispose(); };
 function make(shape, args) {
   const key = shape + JSON.stringify(args || 0); if (cache.has(key)) { const p = cache.get(key); cache.delete(key); cache.set(key, p); return p; }
-  const p = new Promise((ok, no) => { const id = ++jid; jobs.set(id, { ok, no }); worker.postMessage({ id, shape, args, n: M.n }); }); cache.set(key, p); p.catch(() => cache.delete(key));
+  const p = new Promise((ok, no) => { const id = ++jid; jobs.set(id, { ok, no, shape, args }); send(id); }); cache.set(key, p); p.catch(() => cache.delete(key));
   if (cache.size > keep) { const [k, old] = [...cache][0]; cache.delete(k); old.then(s => { if (M.u.tTar.value !== s.tar && st.next?.d !== s) fresh(s); else cache.set(k, old); }).catch(() => {}); }
   return p;
 }
+// An answer's shape gets ten seconds. After that the worker is replaced, and a simple heap of stones stands in.
+const PATIENCE = 1e4;
+function send(id) { const j = jobs.get(id); clearTimeout(j.clock); worker.postMessage({ id, shape: j.shape, args: j.args, n: M.n }); if (j.shape === 'recipe') j.clock = setTimeout(() => late(id), PATIENCE); }
+function late(id) { const j = jobs.get(id); if (!j || !M || !worker) return; worker.terminate(); hire(); if (j.simple) { jobs.delete(id); j.no(new Error('even the simple shape took too long')); } else { j.simple = true; j.args = build(STONES); } for (const k of jobs.keys()) send(k); }
+function hire() {
+  worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+  worker.onmessage = async ({ data: d }) => { const j = jobs.get(d.id); if (!j) return; clearTimeout(j.clock); if (d.error && j.shape === 'recipe' && !j.simple) { j.simple = true; j.args = build(STONES); return send(d.id); } jobs.delete(d.id); if (d.error) return j.no(new Error(d.error)); try { const s = await M.load(d); s.simple = !!j.simple; j.ok(s); } catch (e) { j.no(e); } };
+  worker.onerror = e => { console.error('shape worker', e.message); plain(true, true); };
+}
+// every shape kept on the graphics card, let go
+const empty = () => { for (const p of cache.values()) p.then(fresh, () => {}); cache.clear(); };
 const st = { id: null, phase: 'wait', t: 0, step: 0, s: {}, live: 0, since: 0, age: 0, next: null, token: 0, conf: 1, dt: 0, hot: -1 };
 const ctx = () => sand.kit({ s: st.s, step: st.step, tint: M.tints, dt: st.dt, t: st.live, since: st.since, age: st.age, hot: st.hot, hue: st.hue, slot: st.d?.slot, at: st.d?.at, pen: st.d?.pen, moves: st.d?.moves });
 
@@ -42,7 +53,7 @@ async function go(id, opts = {}) {
   let sc = SCENES[id]; const first = !st.drawn; st.drawn = true; kick(); const data = make(id, args || sc.args);
   st.phase = first ? 'first' : 'tear'; M.u.uAsh.value = ash ? 1 : 0; st.t = 0; st.ash = ash; st.next = null; if (thought && !first) st.t = .4; if (!touching) home(sc);
   if (calm || first) frame(sc); else st.turn = sc;
-  let d; try { d = await data; } catch (e) { if (tk === st.token) console.error(e); return; } if (tk !== st.token) return;
+  let d; try { d = await data; } catch (e) { if (tk === st.token) console.error(e); return; } if (tk !== st.token) return; if (d.simple) read('That was too much for me to build, so here is a simple heap.');
   if (d.size) sc = SCENES[id] = sized(sc, d); // built to order: frame it by what came out
   if (d.size) { if (calm || first) frame(sc); else if (st.turn) st.turn = sc; else frame(sc); }
   st.next = { d, conf, sc, id, step }; kick(); if (calm) { swap(); settle(); }
@@ -163,8 +174,15 @@ function pace(raw) {
   if (Math.abs(Q.want - Q.q) > .001) { const s = Math.min((Q.want < Q.q ? 1.6 : .3) * raw, Math.abs(Q.want - Q.q)); Q.q += Math.sign(Q.want - Q.q) * s; M.setQuality(Q.q); }
 }
 // already at the lowest detail and still late: the next scene is built from fewer grains
-function lower() { Q.sink = false; if (Q.level > 0) { Q.level--; M.level(LEVELS[Q.level]); cache.clear(); Q.q = Q.want = .7; M.setQuality(.7); st.drawn = false; } else if (!calm) still_(); }
-function still_() { calm = true; M.calm = true; M.u.uCalm.value = 1; M.ballOn = false; cancelAnimationFrame(raf); raf = 0; }
+function lower() { Q.sink = false; if (Q.level > 0) { Q.level--; empty(); M.level(LEVELS[Q.level]); Q.q = Q.want = .7; M.setQuality(.7); st.drawn = false; } else if (!calm) { slow = true; still_(); } }
+function still_() { calm = true; describe(); keys.clear(); touching = false; M.held = false; M.hand = null; M.calm = true; M.u.uCalm.value = 1; M.ballOn = false; cancelAnimationFrame(raf); raf = 0; }
+// what the canvas says it is: with nothing moving there is no ball to push
+function describe() { const cv = $('#matter'); cv.tabIndex = calm ? -1 : 0; cv.setAttribute('aria-label', calm ? 'A still picture made of coloured sand.' : 'A scene made of coloured sand, with a steel ball. The arrow keys roll the ball.'); }
+less.addEventListener('change', () => {
+  if (less.matches === calm || (slow && !less.matches)) return; if (!M) { calm = less.matches; return describe(); }
+  if (less.matches) still_(); else { calm = M.calm = false; M.u.uCalm.value = 0; M.ballOn = true; describe(); }
+  cast(); if (live()) raise({}); else st.late = true;
+});
 function settle() { for (let i = 0; i < 6; i++) { st.dt = 9; const x = st.sc?.pose?.(M.groups, ctx()); if (x) frame(st.sc, x); } M.u.uWave.value = 2; for (let i = 0; i < 3; i++) { M.snapCam(); M.camera(0); M.step(1 / 60); } M.render(); } // reduced motion: one finished picture
 function kick() { still = 0; if (!raf && M && live() && !calm && !document.hidden && !qs.has('manual')) { last = performance.now(); Q.skip = 0; raf = requestAnimationFrame(tick); } }
 function tick(now) {
@@ -193,11 +211,11 @@ function roll(dt) { // arrow keys: the same hand, moved by keyboard
 }
 
 function hands(cv) {
-  let from = null; const at = e => { idle = 0; touching = M.held = moved = true; M.hand = { x: e.clientX, y: e.clientY }; kick(); };
-  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); from = [e.clientX, e.clientY, e.timeStamp]; at(e); if (document.activeElement === $('#q') && e.pointerType !== 'mouse') $('#q').blur(); });
+  let from = null; const at = e => { if (calm || !M) return; idle = 0; touching = M.held = moved = true; M.hand = { x: e.clientX, y: e.clientY }; kick(); };
+  cv.addEventListener('pointerdown', e => { if (calm || !M) return; cv.setPointerCapture(e.pointerId); from = [e.clientX, e.clientY, e.timeStamp]; at(e); if (document.activeElement === $('#q') && e.pointerType !== 'mouse') $('#q').blur(); });
   cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) at(e); });
-  cv.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') release(); if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 8 && e.timeStamp - from[2] < 400) tap(e.clientX, e.clientY); from = null; }); cv.addEventListener('pointercancel', release);
-  cv.addEventListener('keydown', e => { if (e.key.startsWith('Arrow')) { e.preventDefault(); keys.add(e.key); kick(); } }); cv.addEventListener('keyup', e => keys.delete(e.key)); cv.addEventListener('blur', () => keys.clear());
+  cv.addEventListener('pointerup', e => { if (calm || !M) return; if (e.pointerType !== 'mouse') release(); if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 8 && e.timeStamp - from[2] < 400) tap(e.clientX, e.clientY); from = null; }); cv.addEventListener('pointercancel', () => { if (touching) release(); });
+  cv.addEventListener('keydown', e => { if (!calm && M && e.key.startsWith('Arrow')) { e.preventDefault(); keys.add(e.key); kick(); } }); cv.addEventListener('keyup', e => keys.delete(e.key)); cv.addEventListener('blur', () => keys.clear());
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); revive(); });
 }
 // a tap on a thing on the shelf opens it; a tap on a pot turns it
@@ -220,24 +238,29 @@ async function trial() {
 async function matter(level) {
   const rest = () => new Promise(r => setTimeout(r)); await rest(); const cv = $('#matter'), context = sand.card(cv); if (!context) throw new Error('no graphics card to draw with'); await rest(); const m = new sand.Matter(cv, { calm, context }); await rest(); await m.compile(); M = m; m.keep = qs.has('debug'); try {
     let r = level; if (r === undefined) { if (+qs.get('grains')) r = { level: 5, every: 1, own: { ...LEVELS[5], size: +qs.get('grains') } }; else if (qs.has('manual') || qs.has('fixed')) r = { level: form().small ? 2 : 5, every: 1 }; else if (qs.has('level')) r = { level: +qs.get('level'), every: 1 }; else if (calm) { const t = (m.level({ ...LEVELS[0], dpr: 1 }), await m.clock(1), await m.clock(1)); r = { level: t > 450 ? -2 : t > 60 ? 0 : form().small ? 2 : t > 12 ? 3 : 5, every: 1, t: [t] }; } else r = await trial(); }
-    if (r.level === -2) throw new Error('this device is too slow for the sand'); if (r.level === -1) still_(); Q.tried = r; Q.level = Math.max(0, r.level); Q.every = r.every || 1; m.level(r.own || LEVELS[Q.level]); keep = m.size > 700 ? 5 : m.size > 400 ? 4 : 2;
+    if (r.level === -2) throw new Error('this device is too slow for the sand'); if (r.level === -1) { slow = true; still_(); } Q.tried = r; Q.level = Math.max(0, r.level); Q.every = r.every || 1; m.level(r.own || LEVELS[Q.level]); keep = m.size > 700 ? 5 : m.size > 400 ? 4 : 2;
   } catch (e) { M = null; m.dispose(); throw e; }
 }
 // the graphics card can drop everything at any moment. Start again on a clean canvas, in the same scene.
 let lost = 0;
 function revive() {
-  if (!M || ++lost > 3) return plain(true, true); cancelAnimationFrame(raf); raf = 0; const old = $('#matter'), cv = old.cloneNode(false), m = M; M = null; cv.classList.remove('on'); old.replaceWith(cv); try { m.dispose(); } catch {} cache.clear();
-  setTimeout(async () => { try { await matter({ level: Q.level, every: Q.every }); } catch (e) { return plain(true, true); } hands(cv); st.sc = null; st.d = null; st.drawn = false; Q.q = Q.want = 1; raise({ say: 'The graphics card let go for a moment. Building again.' }); setTimeout(() => { lost = 0; }, 60000); }, 250);
+  if (!M || ++lost > 3) return plain(true, true); cancelAnimationFrame(raf); raf = 0; const old = $('#matter'), cv = old.cloneNode(false), m = M; M = null; cv.classList.remove('on'); old.replaceWith(cv); empty(); try { m.dispose(); } catch {}
+  setTimeout(async () => { try { await matter({ level: Q.level, every: Q.every }); } catch (e) { return plain(true, true); } hands(cv); st.sc = null; st.d = null; st.drawn = false; Q.q = Q.want = 1; if (live()) raise({ say: 'The graphics card let go for a moment. Building again.' }); else st.late = true; setTimeout(() => { lost = 0; }, 60000); }, 250);
 }
 // show the scene the visitor is already reading about
 function raise(more) { $('#matter').classList.add('on'); if (st.think) return think(); go(st.id || 'name', { ...st.opts, ...more, quiet: true }); }
+let cast = () => {};
+const off = new AbortController(), { signal } = off;
+// the sand is given up for good: nothing of it may keep running or keep memory
+function close() { off.abort(); worker?.terminate(); worker = null; for (const j of jobs.values()) clearTimeout(j.clock); jobs.clear(); empty(); const m = M; M = null; try { m?.dispose(); } catch {} }
+const sounds = () => snd?.c[live() && !document.hidden ? 'resume' : 'suspend']();
 async function boot() {
-  const [e, s, sh, b] = await Promise.all([import('./engine.js'), import('./scenes.js'), import('./shapes.js'), calm ? 16.7 : beat()]); Q.beat = b; sand = { Matter: e.Matter, card: e.card, scenes: s.scenes, kit: s.kit, rgb: sh.rgb }; const cast = () => { SCENES = sand.scenes({ ...form(), calm }); SCENES.recipe0 = SCENES.recipe; }; cast(); let shape = JSON.stringify(form());
-  await matter(); if (!calm) hands($('#matter')); cast(); worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+  const [e, s, sh, b] = await Promise.all([import('./engine.js'), import('./scenes.js'), import('./shapes.js'), calm ? 16.7 : beat()]); Q.beat = b; sand = { Matter: e.Matter, card: e.card, scenes: s.scenes, kit: s.kit, rgb: sh.rgb }; cast = () => { SCENES = sand.scenes({ ...form(), calm }); SCENES.recipe0 = SCENES.recipe; }; cast(); let shape = JSON.stringify(form());
+  await matter(); hands($('#matter')); cast(); hire();
   worker.onmessage = async ({ data: d }) => { const j = jobs.get(d.id); jobs.delete(d.id); if (d.error) return j.no(new Error(d.error)); try { j.ok(await M.load(d)); } catch (e) { j.no(e); } }; worker.onerror = e => { console.error('shape worker', e.message); plain(true, true); };
-  addEventListener('pointermove', e => { if (!M) return; if (e.pointerType === 'mouse' && !calm) { M.par.x = e.clientX / innerWidth * 2 - 1; M.par.y = e.clientY / innerHeight * 2 - 1; kick(); } if (e.target.id !== 'matter' && touching && e.pointerType === 'mouse') release(); }, { passive: true });
-  document.addEventListener('pointerleave', () => touching && release()); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!M || !M.resize()) return; const now = JSON.stringify(form()); if (now !== shape) { shape = now; cast(); go(st.id, { ...st.opts, quiet: true }); } else frame(st.sc || SCENES[st.id]); if (calm) settle(); else kick(); }, 90); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; keys.clear(); } else kick(); snd?.c[document.hidden ? 'suspend' : 'resume'](); });
+  addEventListener('pointermove', e => { if (!M) return; if (e.pointerType === 'mouse' && !calm) { M.par.x = e.clientX / innerWidth * 2 - 1; M.par.y = e.clientY / innerHeight * 2 - 1; kick(); } if (e.target.id !== 'matter' && touching && e.pointerType === 'mouse') release(); }, { passive: true, signal });
+  document.addEventListener('pointerleave', () => touching && release(), { signal }); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!M || !M.resize()) return; const now = JSON.stringify(form()); if (now !== shape) { shape = now; cast(); go(st.id, { ...st.opts, quiet: true }); } else frame(st.sc || SCENES[st.id]); if (calm) settle(); else kick(); }, 90); }, { signal });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; keys.clear(); } else kick(); sounds(); }, { signal });
   if (live()) raise({}); else st.late = true;
 }
 // the panel ends where the dock begins, and scrolls only if it has to
@@ -245,13 +268,15 @@ const fit = () => { document.body.style.setProperty('--dock', Math.round(innerHe
 { const ro = new ResizeObserver(fit); ro.observe($('#dock')); ro.observe($('main')); }
 const hello = id => id === 'name' ? 'This sand works the same way. Push it, or ask it for a truck, tarazu, or something it can’t know.' : SAY[id];
 function route() { const h = location.hash.slice(1) || 'home', id = h === 'home' ? 'name' : h; if (id === st.id || !known(id) || !live()) return; ask([]); $('#q').value = id === 'name' ? '' : LABEL[id]; go(id, { say: hello(id) }); }
-function plain(on, broken) { document.body.className = on ? 'plain' + (broken ? ' nogl' : '') : 'live'; $$('article').forEach(a => a.inert = !on && !a.classList.contains('on')); $$('article button:not([data-copy])').forEach(b => b.disabled = on); $('#plain').textContent = on ? 'Back to the sand' : 'Text only'; $('#plain').setAttribute('aria-pressed', on); cancelAnimationFrame(raf); raf = 0; if (!on) { if (M) { if (st.late) { st.late = false; raise({}); } M.dirty = true; if (calm) settle(); else kick(); } route(); } scrollTo(0, 0); }
+// where the first link goes: to the question box, or to the words when there is none
+const skip = () => { const a = $('.skip'), [to, say] = live() ? ['#q', 'Skip to the question box'] : ['#main', 'Skip to the words']; a.setAttribute('href', to); a.textContent = say; };
+function plain(on, broken) { document.body.className = on ? 'plain' + (broken ? ' nogl' : '') : 'live'; sounds(); if (on) hush(); if (broken) close(); skip(); $$('article').forEach(a => a.inert = !on && !a.classList.contains('on')); $$('article button:not([data-copy])').forEach(b => b.disabled = on); $('#plain').textContent = on ? 'Back to the sand' : 'Text only'; $('#plain').setAttribute('aria-pressed', on); cancelAnimationFrame(raf); raf = 0; if (!on) { if (M) { if (st.late) { st.late = false; raise({}); } M.dirty = true; if (calm) settle(); else kick(); } route(); } scrollTo(0, 0); }
 
 $('#ask').addEventListener('submit', e => { e.preventDefault(); answer($('#q').value); if (matchMedia('(pointer: coarse)').matches) $('#q').blur(); else $('#q').select(); });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Escape') { $('#q').value = ''; location.hash = '#home'; } });
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]'), b = e.target.closest('button');
-  if (a && a.hash !== '#q') { e.preventDefault(); if (live()) { setHash(a.hash); route(); } else $('#p-' + (a.hash === '#home' ? 'name' : a.hash.slice(1)))?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); }
+  if (a && a.hash !== '#q' && a.hash !== '#main' && !a.hash.startsWith('#p-')) { e.preventDefault(); if (live()) { setHash(a.hash); route(); } else $('#p-' + (a.hash === '#home' ? 'name' : a.hash.slice(1)))?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); }
   if (!b) return; const t = b.dataset;
   if (t.step) step(+t.step);
   if (t.hue) { st.hue = sand?.rgb[t.hue]; $$('[data-hue]').forEach(x => x.setAttribute('aria-pressed', x === b)); if (!M) return; kick(); M.wake(2); if (calm) settle(); }
@@ -260,12 +285,13 @@ document.addEventListener('click', e => {
   if (t.copy) navigator.clipboard?.writeText(t.copy).then(() => read('Copied: ' + t.copy), () => read('Copying is blocked here. The address is ' + t.copy)).finally(() => { st.s.nod = 1; if (!st.step) step(1); if (M) { kick(); M.wake(2); } });
 });
 // pointing at a line of the list lifts the matching thing off the shelf
-for (const [on, off] of [['pointerover', 'pointerout'], ['focusin', 'focusout']]) { $('#p-work').addEventListener(on, e => { const i = $$('#p-work .list a').indexOf(e.target.closest('a')); if (i >= 0 && st.id === 'work') { st.hot = i; kick(); M.wake(2); if (calm) settle(); } }); $('#p-work').addEventListener(off, () => { if (st.id === 'work') { st.hot = -1; kick(); M.wake(1.5); if (calm) settle(); } }); }
+for (const [on, off] of [['pointerover', 'pointerout'], ['focusin', 'focusout']]) { $('#p-work').addEventListener(on, e => { const i = $$('#p-work .list a').indexOf(e.target.closest('a')); if (i >= 0 && st.id === 'work') { st.hot = i; if (!M) return; kick(); M.wake(2); if (calm) settle(); } }); $('#p-work').addEventListener(off, () => { if (st.id === 'work') { st.hot = -1; if (!M) return; kick(); M.wake(1.5); if (calm) settle(); } }); }
 addEventListener('popstate', route); addEventListener('hashchange', route);
 $('#sound').onclick = sound; $('#plain').onclick = () => plain(live());
 if (qs.has('debug')) window.dbg = { st, get scenes() { return Object.keys(SCENES).filter(k => !['name', 'word', 'recipe', 'recipe0'].includes(k)); }, get M() { return M; }, go, step, pot, rewrite, answer, think, Q, LEVELS, get snd() { return snd; }, get calm() { return calm; }, frame: (n = 1, dt = 1 / 60, draw = true) => { for (let i = 0; i < n; i++) work(dt, draw && i === n - 1); } };
 
 // ---------- first the words, then the sand ----------
+describe();
 { const h = location.hash.slice(1), id = known(h) ? h : 'name'; st.id = id; if (live() && id !== 'name') { panel(id); read(hello(id)); } else if (live()) $$('article:not(.on)').forEach(a => { a.inert = true; }); if (matchMedia('(pointer: fine)').matches && id === 'name' && live()) $('#q').focus({ preventScroll: true }); }
 const fetchSand = () => boot().catch(e => { console.warn('No sand here, the words stay.', e.message); plain(true, true); });
 if (live()) {

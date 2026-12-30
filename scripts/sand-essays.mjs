@@ -2,7 +2,7 @@
  * Tell the AI behind the question box what the posts say, from the posts themselves.
  *
  * Runs the sand's own make-essays.mjs over content/writing and so rewrites sand/server/essays.js.
- * scripts/sync-sand.mjs and scripts/import-posts.mjs both call it. By hand: node scripts/sand-essays.mjs
+ * scripts/import-posts.mjs calls it. By hand: node scripts/sand-essays.mjs
  */
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';

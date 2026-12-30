@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createAsk } from '../sand/server/ask.js';
+import { Ledger } from '../sand/server/ledger.js';
 import { answerAsk, AskLedger, isAskPath, type AskEnv } from './ask';
 
 const SITE = 'https://akaushik.org';
@@ -98,6 +100,63 @@ describe('/api/ask', () => {
     expect(day.usd).toBeLessThan(0.01);
     expect(day.held).toEqual({});
     expect(JSON.stringify(day)).not.toMatch(/fan|203\.0\.113/);
+  });
+
+  it.each<[why: string, over: Partial<AskEnv>]>([
+    ['the ledger is missing', { ASK_LEDGER: undefined }],
+    ['the origins are missing', { ASK_ORIGINS: undefined }],
+    ['an origin makes no sense', { ASK_ORIGINS: 'akaushik.org' }],
+  ])('says "off" in the usual way when %s', async (_why, over) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { send, ask, service } = setup(over);
+    const { status, text } = await ask();
+    expect(status).toBe(503);
+    expect(text.endsWith('\n')).toBe(true);
+    expect(JSON.parse(text)).toMatchObject({ t: 'end', no: 'off' });
+    expect(JSON.parse((await send()).text)).toEqual({ on: false, left: false });
+    expect(service).not.toHaveBeenCalled();
+  });
+
+  it('stops the AI when the answer can no longer be delivered', async () => {
+    const signals: AbortSignal[] = [];
+    const fetcher = (async (_url: string, init: RequestInit) => {
+      signals.push(init.signal!);
+      return events(REPLY);
+    }) as unknown as typeof fetch;
+    const enqueue = vi.spyOn(ReadableStreamDefaultController.prototype, 'enqueue').mockImplementation(() => {
+      throw new TypeError('the stream is closed');
+    });
+    const work: Promise<unknown>[] = [];
+    const answer = createAsk({
+      ledger: { reserve: async () => ({ id: 'a', day: 'd', usd: 0.1 }), settle: async () => {}, open: async () => true },
+      key: 'made-up',
+      base: undefined,
+      origins: SITE,
+      on: () => true,
+      fetcher,
+    });
+    const headers = { 'content-type': 'application/json', origin: SITE };
+    // the reply's own stream is read with the real method: only the visitor's side is broken
+    try {
+      await answer(new Request(`${SITE}/api/ask`, { method: 'POST', headers, body: JSON.stringify({ question: 'why' }) }), {
+        address: '203.0.113.7',
+        wait: (job: Promise<unknown>) => void work.push(job),
+      } as never);
+      await Promise.all(work);
+    } finally {
+      enqueue.mockRestore();
+    }
+    expect(signals[0]?.aborted).toBe(true);
+  });
+
+  it('never lets a wrong bill give money back, not even past midnight', async () => {
+    const kept = new Map<string, unknown>();
+    let now = Date.UTC(2027, 0, 1, 23, 59, 59);
+    const book = new Ledger({ get: async (k: string) => kept.get(k), put: async (k: string, v: unknown) => void kept.set(k, v) }, { usd: 3 }, () => now);
+    const ticket = await book.reserve('203.0.113.7', 0.1);
+    now += 5000;
+    await book.settle(ticket, -5);
+    expect((kept.get('day') as { usd: number }).usd).toBeCloseTo(0.1);
   });
 
   it('refuses another site, and a post with no origin', async () => {

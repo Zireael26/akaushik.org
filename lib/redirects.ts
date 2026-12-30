@@ -17,7 +17,13 @@ export function redirectRules() {
       // where the .md address arrives after lib/agent-proxy.ts has rewritten it
       { source: `/writing/${from}/md`, destination: `/writing/${to}.md`, permanent: true as const },
     ]),
-    // the share image other sites may still hold from before
+    // the share images other sites may still hold from before
     { source: '/opengraph-image', destination: '/images/sand/home-share.jpg', permanent: true as const },
+    ...Object.entries(MERGED_POSTS).map(([from, to]) => ({
+      source: `/writing/${from}/opengraph-image`,
+      destination: `/images/sand/${to}-share.jpg`,
+      permanent: true as const,
+    })),
+    { source: '/:shelf(work|writing)/:slug/opengraph-image', destination: '/images/sand/:slug-share.jpg', permanent: true as const },
   ];
 }

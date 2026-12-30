@@ -17,9 +17,8 @@
  * resolves those against the entry module, which is now this file rather than
  * the generated one.
  */
-import { isContractPath, mergeContractHeaders, planRequest, wwwRedirect } from '../lib/agent-proxy';
+import { hidePreview, isContractPath, mergeContractHeaders, planRequest, wwwRedirect } from '../lib/agent-proxy';
 import { answerAsk, isAskPath, type AskEnv } from './ask';
-import { runStatsRefresh, type StatsCronEnv } from '../lib/stats-source';
 
 // Typed by `worker/open-next.d.ts`, which stands in when the generated file is
 // absent — a fresh clone must typecheck before anything has been built.
@@ -68,9 +67,9 @@ async function fetchHandler(request: Request, env: unknown, ctx: unknown): Promi
         headers: request.headers,
         body,
       });
-      return next.fetch(proxied, env, ctx);
+      return hidePreview(await next.fetch(proxied, env, ctx), request.headers.get('host'));
     }
-    return next.fetch(request, env, ctx);
+    return hidePreview(await next.fetch(request, env, ctx), request.headers.get('host'));
   }
 
   // The Worker only ever runs a production build, so the CSP is always on.
@@ -109,24 +108,6 @@ async function fetchHandler(request: Request, env: unknown, ctx: unknown): Promi
   return out;
 }
 
-/**
- * The daily GitHub-stats refresh (wrangler.jsonc crons, 04:17 UTC — the same
- * slot the GitHub Actions schedule used). Its inputs come from the env
- * bindings and nothing else: the token is a wrangler secret, the namespace is
- * bound as STATS_KV. A failure rejects into the cron invocation, which
- * Cloudflare marks failed in the dashboard; KV is written only after a
- * complete successful fetch, so a bad run leaves the previous snapshot — and
- * the site's degraded-state labelling — intact.
- */
-async function scheduled(
-  _event: ScheduledController,
-  env: StatsCronEnv,
-  _ctx: ExecutionContext,
-): Promise<void> {
-  await runStatsRefresh(env);
-}
-
 export default {
   fetch: fetchHandler,
-  scheduled,
 };

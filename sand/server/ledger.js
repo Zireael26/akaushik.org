@@ -32,7 +32,7 @@ export class Ledger {
   // the real cost replaces what was set aside. With no real cost, all of it counts as spent. A hold that is never settled stays spent too.
   // Only this lets the visitor ask again: nobody can walk away from a bill.
   async settle(ticket, usd, kind = 'other') {
-    return this.turn(d => { const h = d.held[ticket.id]; if (!h) { if (ticket.day !== d.day) d.usd += Number.isFinite(usd) ? usd : ticket.usd; return; } delete d.held[ticket.id]; const real = Number.isFinite(usd) && usd >= 0 ? usd : h.usd; d.usd += real; const v = d.who[h.who]; if (v) { v.usd += real; v.open = 0; } d.count[kind] = (d.count[kind] || 0) + 1; });
+    return this.turn(d => { const h = d.held[ticket.id]; if (!h) { if (ticket.day !== d.day) d.usd += Number.isFinite(usd) && usd >= 0 ? usd : ticket.usd; return; } delete d.held[ticket.id]; const real = Number.isFinite(usd) && usd >= 0 ? usd : h.usd; d.usd += real; const v = d.who[h.who]; if (v) { v.usd += real; v.open = 0; } d.count[kind] = (d.count[kind] || 0) + 1; });
   }
   async open(usd = 0) { return this.turn(d => this.spent(d) + usd <= this.limits.usd, false); }
   async report() { return this.turn(d => ({ day: d.day, usd: +this.spent(d).toFixed(4), limit: this.limits.usd, visitors: Object.keys(d.who).length, ...d.count }), false); }

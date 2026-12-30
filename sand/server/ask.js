@@ -77,7 +77,7 @@ export function createAsk({ ledger, key, origins, on = () => false, base, fetche
     if (request.signal?.aborted) { await ledger.settle(ticket, 0, 'left').catch(() => {}); return no('bad', 400); } // gone before anything was asked: nothing was spent
 
     const stop = new AbortController(), t0 = now(), enc = new TextEncoder(); let out, left = false, ended = false, usd = NaN, kind = 'failed', first = 0;
-    const send = o => { if (left || ended) return; if (o.t === 'words') first ||= now() - t0; try { out.enqueue(enc.encode(JSON.stringify(o) + '\n')); if (o.t === 'end') { ended = true; out.close(); } } catch { left = true; } };
+    const send = o => { if (left || ended) return; if (o.t === 'words') first ||= now() - t0; try { out.enqueue(enc.encode(JSON.stringify(o) + '\n')); if (o.t === 'end') { ended = true; out.close(); } } catch { left = true; stop.abort(); } }; // nobody is reading any more, so the AI stops too
     let last_ = null; const end = why => { last_ ||= { t: 'end', kind: 'none', no: why, say: SAY[why] }; };
     const run = async () => {
       let timedOut = false; const clock = setTimeout(() => { timedOut = true; stop.abort(); }, ms), rd = new Reader(); let last = null;

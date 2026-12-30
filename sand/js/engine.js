@@ -468,5 +468,9 @@ export class Matter {
     u.tD.value = this.main.depthTexture; this.pass(this.m.ao, this.aoT);
     u.tI.value = this.main.texture; u.tA.value = this.aoT.texture; this.pass(this.m.out, null); this.dirty = false;
   }
-  dispose() { this.r.dispose(); }
+  // The renderer frees its own things only. Buffers, shapes and programs are ours to give back.
+  dispose() {
+    for (const t of [this.sA, this.sB, this.none, this.shadow, this.main, this.aoT, this.hA, this.hB, this.sup, this.env]) { t?.depthTexture?.dispose(); t?.dispose(); }
+    this.u.tTar.value?.dispose(); this.u.tKol.value?.dispose(); for (const o of [this.fs, this.pts, this.ground, this.ball, this.cord]) o.geometry.dispose(); for (const m of Object.values(this.m)) m.dispose(); this.r.dispose();
+  }
 }

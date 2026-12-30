@@ -25,7 +25,6 @@
     "prepare": "husky",
     "process:check": "node scripts/process-gate.mjs",
     "production:check": "node scripts/check-production.mjs",
-    "stats:fetch": "node scripts/fetch-github-stats.mjs",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install --with-deps",
     "ci:serve": "pnpm build && pnpm start",
@@ -39,7 +38,6 @@
     "pretest": "pnpm generate",
     "pretest:coverage": "pnpm generate",
     "prelint": "pnpm generate",
-    "sand:sync": "node scripts/sync-sand.mjs",
     "sand:stills": "node scripts/render-stills.mjs"
   },
   "dependencies": {

@@ -3,7 +3,7 @@
 export const COLORS = ['marigold', 'vermilion', 'indigo', 'leaf', 'bone', 'coal', 'pink', 'ash', 'slate', 'wood', 'sky', 'brick'];
 export const KINDS = ['box', 'slab', 'ball', 'cylinder', 'cone', 'ring', 'tube', 'lathe', 'text'];
 export const MOTIONS = ['turn', 'sway', 'bob', 'open'];
-export const MAX = { parts: 40, copies: 90, letters: 14, points: 12 };
+export const MAX = { parts: 40, copies: 90, texts: 6, letters: 14, points: 12 };
 
 const nums = { type: 'array', items: { type: 'number' } }, obj = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
 export const RECIPE_SCHEMA = {
@@ -19,6 +19,8 @@ export const RECIPE_SCHEMA = {
 const num = (v, d, lo, hi) => typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
 const vec = (v, d, lo, hi, n = 3) => Array.from({ length: n }, (_, i) => num(Array.isArray(v) ? v[i] : undefined, d, lo, hi));
 export const plainText = (s, n) => typeof s === 'string' ? s.normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cs}]/gu, c => c === '\u200d' || c === '\u200c' ? c : ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '';
+// how much line there is to spin into a lathe or to run a tube along: with next to none, there is nothing to put sand on
+const along = (pts, f = () => 1) => pts.slice(1).reduce((s, p, i) => s + Math.hypot(...p.map((v, j) => v - pts[i][j])) * f(p, pts[i]), 0);
 const letters = s => [...plainText(s, 60)].slice(0, MAX.letters).join('');
 
 // 3x3 rotations as rows, in the same x, y, z order the shape builder uses
@@ -29,16 +31,17 @@ export const euler = m => { const y = Math.asin(Math.min(1, Math.max(-1, m[0][2]
 
 // Strict check, same format out as in. Unknown kinds, colours and broken numbers go. Null when nothing is left to build.
 export function check(raw) {
-  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.parts)) return null; const parts = [];
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.parts)) return null; const parts = []; let texts = MAX.texts; // words are drawn before they are sand, so there may be only a few, copies counted
   for (const q of raw.parts.slice(0, MAX.parts)) {
     if (!q || typeof q !== 'object' || !KINDS.includes(q.kind) || !Array.isArray(q.size) || !Array.isArray(q.at)) continue;
     const p = { kind: q.kind, size: vec(q.size, 0, 0, 12), at: vec(q.at, 0, -12, 12), color: COLORS.includes(q.color) ? q.color : 'marigold' }, s = p.size, need = { box: 3, slab: 3, ball: 3, cylinder: 2, cone: 2, ring: 2, tube: 1, lathe: 0, text: 2 }[p.kind];
     if (p.kind === 'text') { p.text = letters(q.text); if (!p.text || !/[\p{L}\p{N}?!+=]/u.test(p.text)) continue; s[1] = s[1] || s[0] || .5; s[2] = Math.min(s[2] || .12, .6); }
     else { if (need && !s.some(v => v > 0)) continue; if (p.kind === 'ball') s.forEach((v, i) => { s[i] = v || s[0] || Math.max(...s); }); }
     for (let i = 0; i < need; i++) s[i] = Math.max(.04, s[i]);
-    if (p.kind === 'tube' || p.kind === 'lathe') { p.points = (Array.isArray(q.points) ? q.points : []).filter(Array.isArray).slice(0, MAX.points).map(v => p.kind === 'tube' ? vec(v, 0, -12, 12) : [num(v[0], 0, 0, 8), num(v[1], 0, -12, 12)]); if (p.points.length < 2) continue; }
+    if (p.kind === 'tube' || p.kind === 'lathe') { p.points = (Array.isArray(q.points) ? q.points : []).filter(Array.isArray).slice(0, MAX.points).map(v => p.kind === 'tube' ? vec(v, 0, -12, 12) : [num(v[0], 0, 0, 8), num(v[1], 0, -12, 12)]); if (p.points.length < 2 || (p.kind === 'tube' ? along(p.points) < .02 : along(p.points, (a, b) => a[0] + b[0]) < .002)) continue; }
     if (Array.isArray(q.turn)) p.turn = vec(q.turn, 0, -360, 360); const g = Math.round(num(q.group, 0, 0, 7)); if (g) p.group = g;
     if (q.repeat && typeof q.repeat === 'object' && ['row', 'circle', 'wheel'].includes(q.repeat.how)) { const n = Math.round(num(q.repeat.count, 1, 1, 24)); if (n > 1) p.repeat = { how: q.repeat.how, count: n, step: vec(q.repeat.step, 0, -12, 12) }; }
+    if (p.kind === 'text') { if (!texts) continue; if (p.repeat && (p.repeat.count = Math.min(p.repeat.count, texts)) < 2) delete p.repeat; texts -= p.repeat?.count || 1; }
     parts.push(p);
   }
   if (!parts.length) return null; const has = new Set(parts.map(p => p.group)), seen = new Set(), moves = [];

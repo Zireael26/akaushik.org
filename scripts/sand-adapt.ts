@@ -1,7 +1,7 @@
 /**
- * What this site changes in the sand, kept apart from the sand itself so a new version can be
- * copied in with scripts/sync-sand.mjs. A change that no longer finds its place stops the build
- * and says which one, instead of shipping a half-changed page.
+ * What the site adds when it bundles the sand. `sand/` in this repository is the only source of the
+ * sand, so a fix to the sand itself goes there. What is here ties it to this site's own pages. A change
+ * that no longer finds its place stops the build and says which one.
  */
 type Change = { why: string; find: string | RegExp; put: string; optional?: true };
 
@@ -113,7 +113,14 @@ export function frontWords(html: string, main: string) {
     else if (/<a class="out"[^>]*>[^<]*<\/a><\/p>/.test(panel)) panels[id] = panel.replace(/(<a class="out"[^>]*>[^<]*<\/a>)<\/p>/, `$1 ${more}</p>`);
     else panels[id] = `${panel}<p>${more}</p>`;
   }
-  for (const id of Object.keys(panels)) panels[id] = panels[id]!.replaceAll('href="https://akaushik.org/', 'href="/');
+  for (const id of Object.keys(panels)) {
+    panels[id] = panels[id]!
+      .replaceAll('href="https://akaushik.org/', 'href="/')
+      // the page has to work without scripts: links go to real parts of it, and a name is only a name.
+      // client/front-last.js turns both back for the sand.
+      .replace(/href="#([a-z]+)"/g, 'href="#p-$1"')
+      .replace(/<button type="button" (data-pot="\d+") aria-pressed="false">([^<]*)<\/button>/g, '<span $1>$2</span>');
+  }
   panels.work = panels
     .work!.replace('>rules and gates for coding agents<', '>my open-source rules and gates for coding agents<');
   if (/63 million/.test(html)) throw new Error('sand-adapt: the sand says 63 million again, without its year and source');

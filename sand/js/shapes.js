@@ -33,6 +33,11 @@ export class Build {
     const p = []; for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const q = (a, b) => f((i + a) / nu, (j + b) / nv); p.push(...q(0, 0), ...q(0, 1), ...q(1, 0), ...q(1, 0), ...q(0, 1), ...q(1, 1)); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(p), 3)); g.computeVertexNormals(); if (o.flip) { const a = g.attributes.normal.array; for (let i = 0; i < a.length; i++) a[i] *= -1; } return this.geo(g, o);
   }
+  // how wide a line one unit tall will be. Measured, never drawn.
+  wide(str) {
+    const x = this.ruler ??= new OffscreenCanvas(8, 8).getContext('2d'); x.font = '800 expanded 150px "Anek Latin","Anek Devanagari","Noto Sans",sans-serif'; if ('fontStretch' in x) x.fontStretch = 'expanded';
+    const m = x.measureText(str); return (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / (150 * .66) || .5;
+  }
   text(str, o = {}) { // h: letter height, z: depth, any script the browser can draw
     const px = 150, cv = new OffscreenCanvas(8, 8), x = cv.getContext('2d', { willReadFrequently: true });
     const font = (o.wt ?? 800) + ' ' + (o.st ?? 'expanded') + ' ' + px + 'px "Anek Latin","Anek Devanagari","Noto Sans",sans-serif'; const set = () => { x.font = font; if ('fontStretch' in x) x.fontStretch = o.st ?? 'expanded'; if ('letterSpacing' in x) x.letterSpacing = (o.ls ?? 0) + 'px'; };
@@ -48,8 +53,9 @@ export class Build {
   }
   // n grains in all; use is the share that goes into the object, the rest lies around it
   finish(n, use = .8, bed = 'marigold', thick = .05) {
+    this.parts = this.parts.filter(p => p.w > 0 && Number.isFinite(p.w)); if (!this.parts.length) this.ball(.5, { p: [0, .5, 0], c: bed }); // nothing to put sand on: one small ball, never a number that is not one
     const tot = this.parts.reduce((s, p) => s + p.w, 0), m = Math.floor(n * use), P = new Float32Array(m * 3), Nn = new Float32Array(m), K = new Uint8Array(m * 4), G = new Uint8Array(m); let k = 0, acc = 0, top = 0;
-    const a = V(), nn = V(), oct = v => { const s = Math.abs(v.x) + Math.abs(v.y) + Math.abs(v.z); let x = v.x / s, y = v.y / s; if (v.z < 0) { const q = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1); y = (1 - Math.abs(x)) * (y >= 0 ? 1 : -1); x = q; } return Math.round((x * .5 + .5) * 2047) + Math.min(.999, (y * .5 + .5) * .999); };
+    const a = V(), nn = V(), oct = v => { const s = Math.abs(v.x) + Math.abs(v.y) + Math.abs(v.z) || 1; let x = v.x / s, y = v.y / s; if (v.z < 0) { const q = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1); y = (1 - Math.abs(x)) * (y >= 0 ? 1 : -1); x = q; } return Math.round((x * .5 + .5) * 2047) + Math.min(.999, (y * .5 + .5) * .999); };
     for (const pt of this.parts) {
       acc += pt.w; const end = pt === this.parts.at(-1) ? m : Math.min(m, Math.round(acc / tot * m)); const col = pt.o.c ? rgb[pt.o.c] : rgb.marigold, gi = pt.o.g ?? 0, e = pt.m?.elements;
       for (; k < end; k++) {
@@ -238,9 +244,10 @@ export const SHAPES = {
     return b.finish(n, .9, 'bone', .035);
   },
   // whatever an answer asks for, from a checked and laid out recipe
-  recipe(n, { rec, small }) {
-    const t = new Build(), l = layout(clean(rec), s => { t.lastWidth = 0; t.text(s, { h: 1 }); return t.lastWidth || .5; }, { least: small ? .34 : .2 }), b = new Build();
+  recipe(n, { rec, small }, now = () => performance.now()) {
+    const until = now() + 4000, b = new Build(), l = layout(clean(rec), s => b.wide(s), { least: small ? .34 : .2 });
     for (const p of l.parts) {
+      if (now() > until) throw new Error('the shape took too long');
       const [x, y, z] = p.size, o = { p: p.at, r: p.turn, c: p.color, g: p.group };
       if (p.kind === 'box') b.box(x, y, z, o); else if (p.kind === 'slab') b.box(x, y, z, { ...o, b: Math.min(x, y, z) * .48 }); else if (p.kind === 'ball') b.ball(.5, { ...o, s: p.size }); else if (p.kind === 'cylinder') b.cyl((z || x) / 2, x / 2, y, o); else if (p.kind === 'cone') b.cyl(.02, x / 2, y, o); else if (p.kind === 'ring') b.geo(new T.TorusGeometry(x / 2, Math.min(y, x) / 2, 14, 56), o);
       else if (p.kind === 'lathe') b.lathe(p.points, { ...o, flip: false }); else if (p.kind === 'tube') b.param(tube(p.points, x / 2), p.points.length * 8, 12, o);
