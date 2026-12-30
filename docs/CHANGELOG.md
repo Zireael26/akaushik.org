@@ -6,6 +6,9 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Changed
 
+- 2026-12-30: Aligned Neev and VeriCite role labels (`Founder`) and updated Neev
+  descriptions across Experience, Work, About, `llms.txt`, and case studies to
+  reflect Indian FMCG, pharma, and dairy distribution.
 - 2026-12-28: Moved the portfolio and the three portals to React 19.3 and pnpm
   12.23, and the portfolio to Tailwind 4.3.5, Vitest 5 and jsdom 31. The local
   alias for the native TypeScript 7 compiler is now `typescript-native`, and
