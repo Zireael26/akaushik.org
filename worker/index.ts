@@ -31,9 +31,9 @@ export * from '../.open-next/worker.js';
 
 /**
  * `env` and `ctx` are passed straight through, apart from the one rate limit
- * binding read below, so they are `unknown` rather than the real Workers types. That keeps `wrangler types`'
- * half-megabyte of generated runtime declarations out of the repo for the sake
- * of two parameters this file only forwards.
+ * binding read below, so they are `unknown` rather than the real Workers types.
+ * That keeps `wrangler types`' half-megabyte of generated runtime declarations
+ * out of the repo for the sake of two parameters.
  */
 type Handler = {
   fetch(request: Request, env: unknown, ctx: unknown): Promise<Response>;
