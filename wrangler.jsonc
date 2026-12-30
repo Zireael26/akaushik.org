@@ -58,6 +58,11 @@
     "enabled": true
   },
 
+  // Left from the sand site, so this Worker can still be deployed after it. See AskLedger in
+  // worker/index.ts. The tag must stay exactly as it was when the migration ran.
+  "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }] },
+  "migrations": [{ "tag": "ask-ledger-v1", "new_sqlite_classes": ["AskLedger"] }],
+
   "env": {
     // The unfinished-work host. proxy.ts and app/robots.txt/route.ts derive
     // "this is a preview" from the request Host, so nothing here has to carry
@@ -67,6 +72,7 @@
       "routes": [{ "pattern": "beta.akaushik.org", "custom_domain": true }],
       "triggers": { "crons": ["17 4 * * *"] },
       "kv_namespaces": [{ "binding": "STATS_KV", "id": "d161daaa970f4223abbde07120038654" }],
+      "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }] },
       "ratelimits": [
         {
           "name": "MCP_RATE_LIMITER",
@@ -109,6 +115,7 @@
       ],
       "triggers": { "crons": ["17 4 * * *"] },
       "kv_namespaces": [{ "binding": "STATS_KV", "id": "70cd5d23d1cb419ea822c5a5738a253c" }],
+      "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }] },
       "ratelimits": [
         {
           "name": "MCP_RATE_LIMITER",

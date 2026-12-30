@@ -6,6 +6,9 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Added
 
+- 2026-12-31: An empty `AskLedger` Durable Object, its binding and migration
+  `ask-ledger-v1`. Only for this branch, `rollback/pre-sand`: without them Cloudflare
+  refuses this site on a Worker that has already run the sand site.
 - 2026-12-30: `/api/mcp` has a per-IP rate limit in the production Worker: 60
   requests per 60 seconds, then HTTP 429 for 60 seconds. It uses a Workers rate
   limiting binding and is approximate, per Cloudflare location. IPv6 clients are

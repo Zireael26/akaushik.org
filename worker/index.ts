@@ -120,6 +120,17 @@ async function scheduled(
   await runStatsRefresh(env);
 }
 
+/**
+ * Stands in for the Durable Object the sand site added (migration `ask-ledger-v1`). Once that
+ * migration has run, Cloudflare refuses a version of this Worker without the class, so going back
+ * to this site needs it. Nothing here calls it, and what it had stored stays as it was.
+ */
+export class AskLedger {
+  fetch(): Response {
+    return new Response('not in use', { status: 404 });
+  }
+}
+
 export default {
   fetch: fetchHandler,
   scheduled,
