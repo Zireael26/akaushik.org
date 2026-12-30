@@ -6,6 +6,9 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Changed
 
+- 2026-12-30: The merge gate now runs every first-party test suite with one
+  command (`.claude/skills/process-gate-local/tests.sh`): the portfolio, demo,
+  friendsof and the course labs that need only the standard library.
 - 2026-12-30: Aligned Neev and VeriCite role labels (`Founder`) and updated Neev
   descriptions across Experience, Work, About, `llms.txt`, and case studies to
   reflect Indian FMCG, pharma, and dairy distribution.
