@@ -1,6 +1,6 @@
 ---
 title: "Husky vs native git hooks, with or without Node"
-dek: "Which one to pick, a commit-message hook you can copy, and a quick test that showed 44 of 54 checkouts were checking nothing."
+dek: "Which one to pick, a hook you can copy, and why 33 of our 54 checkouts had a hook that approved everything."
 date: 2026-05-24
 updated: 2026-12-31
 work: trellis
@@ -8,29 +8,27 @@ work: trellis
 
 # Husky vs native git hooks, with or without Node
 
-> Which one to pick, a commit-message hook you can copy, and a quick test that showed 44 of 54 checkouts were checking nothing.
-
-If everyone who works on your repo already runs `npm install`, use Husky. If the repo has no `package.json`, use git's own hooks: put the scripts in a tracked folder and point `core.hooksPath` at it. Whichever you choose, test that the hook refuses something, because both can switch themselves off without an error.
-
-## What is the difference?
-
-Less than it looks. Husky is a small installer around the same git feature. Its `prepare` script runs after `npm install` and sets `core.hooksPath` to `.husky/_`. Git does the rest.
+Use Husky if everyone who touches the repo already runs `npm install`, because that is the command that switches the hooks on and nobody has to remember a second one. If there is no `package.json`, don't add one for this: git can run hooks from any tracked folder once you set `core.hooksPath`. Underneath, they are the same thing. Husky's [`prepare` script](https://typicode.github.io/husky/get-started.html) sets that same git option for you.
 
 | | Husky | Native hooks |
 |---|---|---|
-| Needs Node | Yes | No |
-| Turned on by | `npm install`, through [`prepare`](https://typicode.github.io/husky/get-started.html) | One `git config` command per clone |
-| Runs only on changed files | Usually with lint-staged | You write a few lines of shell |
-| Skipping it | `HUSKY=0` or `--no-verify` | `--no-verify` |
-| New git worktree | Off until you install there | Works, if the folder is tracked |
+| Switched on by | `npm install` | one `git config` command in every clone |
+| In a new git worktree | off until you install there | on, if the folder is tracked |
+| Only checking changed files | usually lint-staged | a few lines of shell that you write |
 
-The second row is Husky's real advantage. People forget to run setup commands, and they rarely forget `npm install`.
+What decides it in practice is how each one fails, and we found that out in a Node project that had 54 registered checkouts at the time, one main folder and the rest worktrees.
 
-I went native for a Unity game, where the only reason to add a `package.json` would have been to install the hook runner.
+## 33 hooks that approved everything
 
-## A native hook you can copy
+In August an agent went through all 54 and gave each commit-message hook two messages, one with a made-up scope that had to be refused and one that had to pass. Ten checkouts got both right. Eleven had no hook at all. The other 33 had the hook, ran it, and accepted the bad message, because commitlint wasn't installed in that checkout and the script was written to print a line about skipping and exit 0. If we had counted hook files, we would have called those 33 healthy.
 
-Save this as `.githooks/commit-msg`:
+The missing ones fit how Husky works. It points git at `.husky/_`, which is generated and ignored, so a fresh worktree doesn't have the folder until you install there, and git treats a missing hooks folder as "no hooks". (Six of the 54 registrations also pointed at temporary folders that had been deleted. The notes don't say whether those were counted in the eleven.)
+
+Our first repair was to make `core.hooksPath` an absolute path to the main checkout, which gave every worktree a hook and also gave every worktree the *wrong* hook, since the main checkout was sitting on a branch 672 commits behind and still had the version that skips. Then somebody ran `pnpm install`, which put the relative path back without mentioning it, and that is how the mistake came to light. The setup that works is the boring default: leave the path relative and run the install in each worktree.
+
+## A native hook without Node
+
+I went native for a Unity game, where a `package.json` would have existed only to install the hook runner. This one goes in `.githooks/commit-msg`:
 
 ```sh
 #!/bin/sh
@@ -44,36 +42,22 @@ echo "commit-msg: use 'type(scope): what changed'" >&2
 exit 1
 ```
 
-Then turn it on:
-
 ```sh
 chmod +x .githooks/commit-msg
 git config core.hooksPath .githooks
 ```
 
-I ran this on git 2.56 on 31 December 2026. It refused "bad message", accepted "chore: add hooks", and let through a merge, a revert, and fixup, squash and amend commits. The `case` lines are there because the first draft of this hook stopped an ordinary `git merge --no-ff`. They also let through anything a person types that begins with "Merge ", which seems a fair price.
+The `case` lines are there because the first draft refused an ordinary `git merge --no-ff`: git writes "Merge branch …" itself and that isn't in the pattern. On git 2.56 this version lets merges, reverts and fixup, squash and amend commits through, along with anything a person types that happens to start with "Merge ".
 
-Two things went wrong in the same test, both quietly. With the executable bit removed, git printed a hint and accepted the bad commit. In a fresh clone it accepted the bad commit and printed nothing, because `core.hooksPath` lives in local config and a clone does not copy it. An earlier version of this post said tracked hooks survive any clone. The files do. The setting doesn't, so that `git config` line has to go in your setup script or at the top of the README.
+Two things can still switch it off. If the file loses its executable bit, git prints a hint and accepts the commit anyway. And although the files arrive with a clone, `core.hooksPath` doesn't, because it lives in local config; I had this wrong in the first version of this post. So the `git config` line belongs in your setup script. Git 2.54 added [hooks defined in config](https://git-scm.com/docs/git-hook), several per event, but local config has the same problem with clones.
 
-Since [git 2.54](https://github.com/git/git/blob/master/Documentation/RelNotes/2.54.0.adoc) you can also define hooks in config, several per event, and list them with `git hook list`. The [git-hook page](https://git-scm.com/docs/git-hook) has the format. I haven't moved to it, since a config file has the same clone problem.
+If you'd rather not write your own, there is a [longer one in plain shell](https://github.com/Zireael26/trellis/blob/main/core-rules/githooks/commit-msg) in Trellis, the kit I use across projects. It replaced a commitlint wrapper that turned out to work in only two of the seven projects that called it.
 
-## Why a hook can be there and check nothing
+Any hook on a laptop can be skipped with `--no-verify`, so the checks that matter should run again in CI. And if your hook runs git on some *other* repository, read [what GIT_DIR did to ours](/writing/git-c-git-dir-hooks) first.
 
-On 31 August 2026 my agent tested the commit-message hook in all 54 checkouts of one Node project of mine. It used two messages: one that had to be refused and one that had to pass.
+## Test the refusal
 
-- 10 checkouts refused the bad message.
-- 11 had no hook at all.
-- 33 had the hook, ran it, and accepted the bad message.
-
-Those 33 are the dangerous ones. The hook called commitlint, commitlint wasn't installed in that checkout, so the script printed a line about skipping and exited 0. Any check that looks for the hook file would have called them healthy.
-
-The 11 come from how Husky sets things up. Its `.husky/_` folder is generated and ignored by git, so a new worktree doesn't have it. The path then points at nothing, and git carries on without a word. You can see this without Husky: point `core.hooksPath` at an ignored folder, run `git worktree add`, and commit rubbish there. I did, and it went through.
-
-The first repair made it worse. We set `core.hooksPath` to an absolute path, so every worktree used the main checkout's hooks. That checkout was parked on a branch 672 commits behind, so everyone got the old hooks. The better answer was dull: keep the relative path and run the install in each worktree.
-
-This was one project on one day, and only the commit-message hook.
-
-## A quick test for any checkout
+Run this in the checkout you work in, worktree included:
 
 ```sh
 echo "nope" > /tmp/bad; echo "docs: probe" > /tmp/good
@@ -81,12 +65,4 @@ git hook run commit-msg -- /tmp/bad;  echo "want non-zero: $?"
 git hook run commit-msg -- /tmp/good; echo "want zero: $?"
 ```
 
-Run it in the checkout you actually work in. Look at both results. If git says it "cannot find a hook named commit-msg", there is no hook, and both commands return 1. If your own message refuses both, the hook is broken the other way.
-
-I had seen the same skip before. On 7 August, commitlint was installed in only 2 of the 7 projects that called it. So [my open-source kit, Trellis](https://github.com/Zireael26/trellis), carries a hook in plain shell that works without commitlint. The [shell version](https://github.com/Zireael26/trellis/blob/main/core-rules/githooks/commit-msg) checks less than commitlint does. It also runs everywhere, and I'll take that trade.
-
-## What hooks can't do
-
-Anyone can skip a local hook with `--no-verify`. Treat hooks as quick feedback and repeat anything that matters on the server or in CI. I keep mine short for that reason: message format on commit, tests before push, and nothing slow on `pre-commit`.
-
-If your hooks call git themselves, read [why git -C can change the wrong repo](/writing/git-c-git-dir-hooks) first. That one cost me eight worktrees. The wider setup is in [one rulebook for many coding agents](/writing/trellis). [VeriCite](/work/vericite) is one of the projects that runs on it.
+A hook that accepts both is the case described above. If both come back as 1 and git says it "cannot find a hook named commit-msg", there isn't one; if both are refused by your own message, the pattern is wrong.

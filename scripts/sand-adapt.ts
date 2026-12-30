@@ -16,44 +16,44 @@ function apply(text: string, changes: Change[], file: string): string {
   }, text);
 }
 
-export function adaptMain(text: string, tail: string): string {
+export function adaptMain(text: string, head: string, tail: string): string {
   const changed = apply(
     text,
     [
       {
-        why: 'loose sand stops at the line under the name (the h1 is the name itself here)',
-        find: "$('#p-name h1')",
-        put: "$('#p-name .line')",
+        why: 'the page does not take the keyboard focus when it opens',
+        find: /if \([^;{}]*id === 'name'[^;{}]*\) \$\('#q'\)\.focus\([^;]*\);/,
+        put: '',
       },
       {
-        why: 'the sand arrives late, so it must not take the keyboard focus',
-        find: /if \([^;{}]*id === 'name'\) \$\('#q'\)\.focus\([^;]*\);/,
-        put: '',
-        optional: true,
+        why: 'the site adds a scene of its own',
+        find: 'SCENES.recipe0 = SCENES.recipe; };',
+        put: 'SCENES.recipe0 = SCENES.recipe; siteScenes(SCENES); };',
+      },
+      {
+        why: 'the sand waits until the page has settled',
+        find: 'else requestAnimationFrame(() => setTimeout(fetchSand, 0));',
+        put: 'else quietly(fetchSand);',
       },
     ],
     'js/main.js',
   );
-  return `${changed}\n${tail}`;
+  return `${head}\n${changed}\n${tail}`;
 }
 
-/** Links in answers stay on this site, and an essay is called by its own title, read from the post. */
-export function adaptLinks(text: string, titles: Record<string, string>, merged: Readonly<Record<string, string>>): string {
-  const changed = apply(
+/** The page says whether the AI is switched on. When it is not, nothing is asked of the server at all. */
+export function adaptAi(text: string): string {
+  return apply(
     text,
-    [{ why: 'links stay on this site', find: /export const SITE = '[^']*'/, put: "export const SITE = ''" }],
-    'js/links.js',
+    [
+      {
+        why: 'no request when the AI is off',
+        find: 'export async function status() {',
+        put: "export async function status() { if (document.querySelector('#ask').dataset.ai !== 'on') return { on: false, left: false };",
+      },
+    ],
+    'js/ai.js',
   );
-  return `${changed}
-const TITLES = ${JSON.stringify(titles)}, MERGED = ${JSON.stringify(merged)};
-for (const [id, link] of Object.entries(LINKS)) {
-  const [, slug] = link.url.match(/^\\/writing\\/(.+)$/) || [];
-  if (!slug) continue;
-  const now = MERGED[slug] ?? slug;
-  if (TITLES[now]) LINKS[id] = { label: TITLES[now], url: '/writing/' + now };
-  else delete LINKS[id];
-}
-`;
 }
 
 /** The services panel gets a glass of chai, which the engine can already build. */
@@ -96,19 +96,18 @@ export function frontWords(html: string, main: string) {
     if (!panels[id]) throw new Error(`sand-adapt: index.html has no panel "${id}"`);
   }
   for (const [id, [slug, name]] of Object.entries(WORK)) {
-    if (!panels[id]!.includes(`/work/${slug}`)) {
-      panels[id] += `<p><a class="more" href="/work/${slug}">More about ${name}</a></p>`;
-    }
+    const more = `<a class="case" href="/work/${slug}">More about ${name}</a>`;
+    const link = /<a class="case"[^>]*>[^<]*<\/a>/;
+    const panel = panels[id]!;
+    if (link.test(panel)) panels[id] = panel.replace(link, more);
+    else if (/<a class="out"[^>]*>[^<]*<\/a><\/p>/.test(panel)) panels[id] = panel.replace(/(<a class="out"[^>]*>[^<]*<\/a>)<\/p>/, `$1 ${more}</p>`);
+    else panels[id] = `${panel}<p>${more}</p>`;
   }
+  for (const id of Object.keys(panels)) panels[id] = panels[id]!.replaceAll('href="https://akaushik.org/', 'href="/');
   panels.work = panels
     .work!.replace('>rules and gates for coding agents<', '>my open-source rules and gates for coding agents<');
-  // No source for "most of them", so the sentence stays off the site until the sand drops it too.
-  panels.neev = panels.neev!.replace(/ ?India has roughly 63 million small businesses[^.]*\./, '');
-  const line = panels
-    .name!.replace(/<span class="vh">[\s\S]*?<\/span>/, '')
-    .match(/<(?:h1|p class="line")[^>]*>([\s\S]*?)<\/(?:h1|p)>/g)
-    ?.map((tag) => tag.replace(/<[^>]+>/g, '').trim())
-    .find((words) => words && words !== 'Abhishek Kaushik');
+  if (/63 million/.test(html)) throw new Error('sand-adapt: the sand says 63 million again, without its year and source');
+  const line = /<p class="lead">([^<]+)<\/p>/.exec(panels.name!)?.[1];
   if (!line) throw new Error('sand-adapt: index.html has no line under the name');
   const hello = /const hello = \(?id\)? => id === 'name' \? '((?:[^'\\]|\\.)+)'/.exec(main)?.[1];
   if (!hello) throw new Error('sand-adapt: main.js has no first words for the name');

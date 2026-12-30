@@ -3,7 +3,8 @@
 // Plain Request and Response, so the same file runs in Node and on Cloudflare Workers.
 import { ask, cost, worst, endpoint, ApiError } from './claude.js';
 import { SYSTEM, SCHEMA, KIND, SURE } from './prompt.js';
-import { SOURCES } from './sources.js';
+import { SOURCES, link } from './sources.js';
+import { readBody, TooBig } from './body.js';
 import { check, plainText, MAX } from '../js/recipe.js';
 
 export const ASK = { question: 240, turns: 3, body: 6000, ms: 30000, answer: 600 };
@@ -19,6 +20,7 @@ const digits = s => s.replace(/[०-९]/g, c => c.charCodeAt(0) - 0x966), count
 const RUDE = /\b(?:f+u+c+k\w*|motherf\w*|c+u+n+t+s?|n+i+g+g+\w+|f+a+g+g?o?t?s?|wh+o+r+e+s?|sluts?|madar?chod\w*|behenchod\w*|bhenchod\w*|chutiy\w*|bhosd\w*|randi)\b/iu;
 const THEIRS = /abhishek|kaushik|अभिषेक|कौशिक|vericite|effisite|clusterbid|curat\.money|onneev/i, INSIDE = /kubernetes|\bk8s\b|sandbox|orchestrat|\b(?:llm|gpt|gemini|claude|openai|anthropic|llama|aws|gcp|cloudflare|docker|redis|postgres\w*|latency|tokens?)\b|micro-?services?/i;
 
+const tidyType = s => s.replace(/\s*[—–]\s*(?=\p{L})/gu, ', ').replace(/(?<=[\p{L}\p{N}])'/gu, '’').replace(/"([^"]*)"/g, '“$1”');
 // Reads the reply as it grows. Kind and sources arrive first; words are let go only after they pass.
 export class Reader {
   constructor() { this.raw = ''; this.shown = ''; this.kind = null; this.cites = []; this.full = false; }
@@ -31,8 +33,8 @@ export class Reader {
   stop(kind) { this.kind = kind; this.cites = []; this.fixed = FIXED[kind]; }
   // what may be shown now: whole words, or whole sentences when it is about a real person's work
   pass(text, done) {
-    text = plainText(text + (done ? '' : '\u2060x'), 4000).replace(/ ?x$/, m => done ? m : ''); const cut = done ? text.length : this.kind === 'owner' ? Math.max(0, ...[...text.matchAll(/[.!?।](?=\s)/g)].map(m => m.index + 1)) : Math.max(0, text.lastIndexOf(' ')), ok = text.slice(0, Math.min(cut, ASK.answer));
-    if (RUDE.test(ok)) { this.stop('refuse'); return ''; }
+    text = plainText(text + (done ? '' : '\u2060x'), 4000).replace(/ ?x$/, m => done ? m : ''); const cut = done ? text.length : this.kind === 'owner' ? Math.max(0, ...[...text.matchAll(/[.!?।](?=\s)/g)].map(m => m.index + 1)) : Math.max(0, text.lastIndexOf(' ')), shown = text.slice(0, Math.min(cut, ASK.answer)); let ok = shown;
+    ok = tidyType(ok); if (RUDE.test(ok)) { this.stop('refuse'); return ''; }
     if (this.kind === 'owner') { const src = this.cites.map(id => SOURCES[id]).join(' '), have = new Set(counts(src)); if (this.cites.includes('bluehost') && INSIDE.test(ok)) { this.stop('private'); return ''; }
       const links = ok.match(/[\w.+-]+@[\w-]+\.\w+|\b[\w-]+(?:\.[\w-]+)*\.(?:com|ai|org|net|in|io|money|dev|co)\b/gi) || []; if (counts(ok).some(x => !have.has(x)) || links.some(l => !src.toLowerCase().includes(l.toLowerCase()))) { this.stop('missing'); return ''; } }
     else if (THEIRS.test(ok)) { this.stop('missing'); return ''; } // a claim about them with nothing behind it
@@ -68,28 +70,30 @@ export function createAsk({ ledger, key, origins, on = () => false, base, fetche
     const from = request.headers.get('origin'), ready = able && on() === true; if (!may.host(new URL(request.url).host) || request.headers.get('sec-fetch-site') === 'cross-site' || (from !== null && !may.origin(from)) || (request.method !== 'GET' && from === null)) return no('bad', 403);
     if (request.method === 'GET') { let left = false; try { left = ready && await ledger.open(worst(SYSTEM, SCHEMA, '')); } catch {} return Response.json({ on: ready, left }, { headers: H }); }
     if (request.method !== 'POST') return new Response(null, { status: 405, headers: { ...H, allow: 'GET, POST' } }); if (!ready) return no('off', 503);
-    if (!/^application\/json\b/.test(request.headers.get('content-type') || '') || +request.headers.get('content-length') > ASK.body) return no('bad', 400);
-    let content; try { const t = await request.text(); if (t.length > ASK.body) return no('bad', 413); content = tidy(JSON.parse(t)); } catch {} if (!content) return no('bad', 400);
+    if (!/^application\/json\b/.test(request.headers.get('content-type') || '')) return no('bad', 400);
+    let content; try { content = tidy(JSON.parse(await readBody(request.body, ASK.body))); } catch (e) { if (e instanceof TooBig) return no('bad', 413); } if (!content) return no('bad', 400);
     let ticket; try { ticket = await ledger.reserve(network(address), worst(SYSTEM, SCHEMA, content)); } catch (e) { log('ledger closed: ' + e.message); return no('off', 503); }
-    if (ticket.no) return ticket.no === 'burst' ? no('burst', 429, 'A little slower, please. Ask again in ' + ticket.wait + ' seconds.') : no(ticket.no, ticket.no === 'cap' ? 503 : 429);
+    if (ticket.no) return ticket.no === 'burst' ? no('burst', 429, 'A little slower, please. Ask again in ' + ticket.wait + ' seconds.') : no(ticket.no, ticket.no === 'cap' || ticket.no === 'busy' ? 503 : 429);
+    if (request.signal?.aborted) { await ledger.settle(ticket, 0, 'left').catch(() => {}); return no('bad', 400); } // gone before anything was asked: nothing was spent
 
     const stop = new AbortController(), t0 = now(), enc = new TextEncoder(); let out, left = false, ended = false, usd = NaN, kind = 'failed', first = 0;
-    const send = o => { if (left || ended) return; if (o.t === 'words') first ||= now() - t0; if (o.t === 'end') ledger.release(ticket).catch(() => {}); try { out.enqueue(enc.encode(JSON.stringify(o) + '\n')); if (o.t === 'end') { ended = true; out.close(); } } catch { left = true; } };
-    const end = (why, extra) => send({ t: 'end', kind: 'none', no: why, say: SAY[why], ...extra });
+    const send = o => { if (left || ended) return; if (o.t === 'words') first ||= now() - t0; try { out.enqueue(enc.encode(JSON.stringify(o) + '\n')); if (o.t === 'end') { ended = true; out.close(); } } catch { left = true; } };
+    let last_ = null; const end = why => { last_ ||= { t: 'end', kind: 'none', no: why, say: SAY[why] }; };
     const run = async () => {
       let timedOut = false; const clock = setTimeout(() => { timedOut = true; stop.abort(); }, ms), rd = new Reader(); let last = null;
-      const close = () => { if (rd.fixed && !ended) { send({ t: 'words', v: rd.fixed, all: true }); send({ t: 'end', kind: rd.kind, cites: [], recipe: null }); } };
-      const wrap = whole => { const f = rd.finish(whole); if (!f) return false; if (rd.fixed) { close(); return true; } if (f.more) send({ t: 'words', v: f.more }); send({ t: 'end', kind: rd.kind, sure: f.sure, why: f.why, cites: rd.cites, recipe: f.recipe }); return true; };
+      const close = () => { if (rd.fixed && !last_) { send({ t: 'words', v: rd.fixed, all: true }); last_ = { t: 'end', kind: rd.kind, cites: [], recipe: null }; } };
+      const wrap = whole => { const f = rd.finish(whole); if (!f) return false; if (rd.fixed) { close(); return true; } if (f.more) send({ t: 'words', v: f.more }); last_ = { t: 'end', kind: rd.kind, sure: f.sure, why: f.why, cites: rd.cites.map(link), recipe: f.recipe }; return true; };
       try {
         for await (const e of ask({ key: at.here ? 'stand-in' : key, base, system: SYSTEM, schema: SCHEMA, content, signal: stop.signal, fetcher })) { if (e.text) { const v = rd.add(e.text); if (v) send({ t: 'words', v }); close(); } else if ('stop' in e) last = e; }
         usd = cost(last?.usage); kind = rd.kind || 'failed';
-        if (ended) return; if (last?.stop === 'refusal') { rd.stop('refuse'); close(); kind = 'refuse'; } else if (last?.stop === 'end_turn' ? !wrap(true) : last?.stop === 'max_tokens' || !last?.stop ? !wrap(false) : true) { kind = 'failed'; end('broken'); }
+        if (last_) return; if (last?.stop === 'refusal') { rd.stop('refuse'); close(); kind = 'refuse'; } else if (last?.stop === 'end_turn' ? !wrap(true) : last?.stop === 'max_tokens' || !last?.stop ? !wrap(false) : true) { kind = 'failed'; end('broken'); }
       } catch (e) {
         if (e instanceof ApiError && !rd.raw) { usd = e.midway ? NaN : 0; if (![429, 529].includes(e.status) && e.status < 500) log(e.message); end([429, 529].includes(e.status) || e.status >= 500 ? 'busy' : 'off'); }
-        else if (left) kind = 'left'; else if (!wrap(false)) end(timedOut ? 'slow' : 'broken');
-      } finally { clearTimeout(clock); try { await ledger.settle(ticket, usd, kind); } catch (e) { log('ledger closed: ' + e.message); } log('ask ' + kind + ' first ' + first + ' ms, all ' + (now() - t0) + ' ms, ' + (Number.isFinite(usd) ? '$' + usd.toFixed(5) : 'cost unknown, counted as $' + ticket.usd.toFixed(5))); }
+        else if (left) kind = 'left'; else if (!timedOut && !rd.raw) { log('ask could not start: ' + e?.name); end('broken'); } else if (!wrap(false)) end(timedOut ? 'slow' : 'broken');
+      } finally { clearTimeout(clock); /* the bill first, the last line after it: the next question can never overtake it */ try { await ledger.settle(ticket, usd, kind); } catch (e) { log('ledger closed: ' + e.message); } log('ask ' + kind + ' first ' + first + ' ms, all ' + (now() - t0) + ' ms, ' + (Number.isFinite(usd) ? '$' + usd.toFixed(5) : 'cost unknown, counted as $' + ticket.usd.toFixed(5))); end('broken'); send(last_); }
     };
-    const stream = new ReadableStream({ start(c) { out = c; wait(run()); }, cancel() { if (!ended) { left = true; stop.abort(); ledger.release(ticket).catch(() => {}); } } });
+    request.signal?.addEventListener('abort', () => { if (!ended) { left = true; stop.abort(); } });
+    const stream = new ReadableStream({ start(c) { out = c; wait(run()); }, cancel() { if (!ended) { left = true; stop.abort(); } } });
     return new Response(stream, { headers: { ...H, 'content-type': 'application/x-ndjson', 'x-accel-buffering': 'no' } });
   };
 }

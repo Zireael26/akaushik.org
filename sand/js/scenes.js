@@ -113,9 +113,10 @@ export const scenes = ({ small, tall, calm }) => ({
       G[1].copy(B).multiply(mat([0, 1.68, mix(.22, -.30, f)], [mix(0, -PI * 1.08, f), 0, 0])); G[2].copy(B).multiply(mat([0, mix(-.12, 1.72, up) + Math.sin(nod * 14) * nod * .16, -.05], [0, 0, 0]));
     },
   },
+  recipe: { panel: 1, lift: 1, w: 10.6, h: 6.4, el: .3, az: -.24, ty: 1.9, sa: -1.25, se: .58, park: [3.6, 3.4],
+    pose(G, c) { // parts of an answer that move: a few safe motions, which wind down so a phone can rest
+      for (const m of c.moves || []) { const t = calm || c.dt > 1 ? 0 : c.t, on = ss(0, 1.2, t) * (1 - ss(24, 27, t)), run = t < 24 ? t - .6 * (1 - Math.exp(-t / .6)) : 23.4 + 1.5 * (1 - Math.exp(-(t - 24) / 1.5)), i = 'xyz'.indexOf(m.axis), a = m.how === 'turn' ? run * .9 : m.how === 'sway' ? Math.sin(t * 1.7) * .15 * on : m.how === 'open' ? (calm ? 1 : ss(.5, 2.4, t)) * 1.15 : 0, r = [0, 0, 0]; r[i] = a; at(G[m.group], [m.pivot[0], m.pivot[1] + (m.how === 'bob' ? (1 - Math.cos(t * 1.9)) * .13 * on : 0), m.pivot[2]], r).multiply(mat(m.pivot.map(v => -v))); }
+    },
+  },
   chai: { lift: 1, w: 9, h: 5, el: .42, az: -.2, ty: 1.1, sa: -1.3, se: .52, park: [-3, 2.2] },
 });
-export const SAY = {
-  neev: 'A loaded truck, for Neev.', vericite: 'A shelf with one page coming out, for VeriCite.', bluehost: 'A website being built out of a sentence, for Bluehost AI Builder.', curat: 'A balance scale, for curat.money. One side has an advert on it.', trellis: 'A gate, for Trellis.', effisite: 'A crane and a gate, for EffiSite.', clusterbid: 'Two racks and a gavel, for ClusterBid.',
-  about: 'A valley with a ball looking for its lowest point.', writing: 'A pencil. Pick a title and it writes it out.', contact: 'An envelope. Go on, open it.', studios: 'Seven pots, for seven small studios.', chai: 'Chai. No reason. It’s just good.', work: 'Seven things on a shelf. Pick one.', name: '', private: '',
-};

@@ -1,6 +1,6 @@
 ---
 title: "Building a WebGL sand website with AI models"
-dek: "About 920,000 grains, 5.9 ms a frame on a Mac Studio, and one ball that climbed an invisible wall. AI models wrote most of it. I directed."
+dek: "920,000 grains of sand, a ball that climbed an invisible wall, and what took a frame from 11.4 ms to 6.8."
 date: 2026-04-21
 updated: 2026-12-31
 work: vericite
@@ -8,66 +8,57 @@ work: vericite
 
 # Building a WebGL sand website with AI models
 
-> About 920,000 grains, 5.9 ms a frame on a Mac Studio, and one ball that climbed an invisible wall. AI models wrote most of it. I directed.
+The front page of this site is a heap of coloured sand that builds itself into whatever you ask about, drawn in the browser with WebGL2. AI models wrote nearly all of the code. I chose between their ideas, played with the results and said what was wrong. Two problems took the most fixing, a ball that floated and an engine with no time to spare, and most of this post is about those.
 
-The front page of this site is a pile of coloured sand that builds itself into whatever you ask about. It runs in the browser with WebGL2. The build I tested used about 920,000 grains on a computer and 262,000 at phone size, and it kept to 60 frames a second on my Mac Studio. AI models wrote most of the code. I chose the direction, played with it, said what was wrong, and decided what was good enough.
+The sand is there to make one point. When the page knows the answer to your question, the grains hold together as a solid thing. When it doesn't, the colour drains out and the shape collapses. That idea came with the prototype, from the model, and it suits the rest of my work, since [VeriCite](/work/vericite) in particular is about getting software to admit what it doesn't know.
 
-Unless I say otherwise, the speeds and sizes below come from a test build, measured on the night of 30 to 31 December 2026, on that Mac (M4 Max, 36 GB), in Chrome with no window. The live page may differ.
+## Six ideas, and the wrong one first
 
-The idea is one sentence: how firmly the sand holds shows how sure the page is. Ask about something it knows and you get a solid object. Ask about something it doesn't know and the colour drains out and the shape falls apart.
+I asked Claude Opus 5.6 and OpenAI's Astra 6.3 for three working pages each. The one I picked was a single long zoom that starts in an Indian market street, goes in through a shop counter and ends inside a small neural network that reads handwritten digits. It got serious work: seventeen modelled objects, baked light, and a network that reads 97.2% of 10,000 test digits correctly. The first version scrolled from end to end in 20 seconds without one late frame. Then the street was filled in, with neighbouring shops and scooters, and the commit message for that version says "too slow yet".
 
-## What we tried first
+By then I had gone back to the sand, which was one of the other five, and asked for that to be built properly.
 
-I asked two models, Claude Opus 5.6 and OpenAI's Astra 6.3, for three ideas each, as working pages. There was an account book you untie, a pool of paper fish, a metal instrument with five keys, and an order slip you pull. One was a single long zoom from an Indian market street down into a neural network. One was sand.
+## The ball that climbed
 
-I picked the zoom first. It got real work: 17 modelled objects for a shop counter, a light bake, and a small network that read 97.2% of 10,000 test digits correctly. At the shop counter it ran perfectly, with no late frames out of 1,201. Then we added the whole street, with neighbouring shops and scooters, and it dropped too many frames. The commit message for that version says "too slow yet".
+There is a steel ball that you push through the sand with your pointer. My name stands on the ground in two rows, KAUSHIK in front and ABHISHEK behind, so the natural thing to do is to push the ball straight up the screen through both. It ploughed through the front row and then lifted off the ground and hung in the air, with ABHISHEK untouched behind it.
 
-I went with the sand. The zoom is still in a folder.
+A pointer gives you two numbers and a scene needs three, so something has to decide how far away you are pointing. The prototype decided by pretending there was an upright sheet of glass through the middle of the scene and moving the ball to wherever the pointer touched the glass. As long as you stay near the front row, that looks right. Go further up the screen, and what you mean is "further back" while what the glass gives you is "higher up", so the ball rises.
 
-## The ball that climbed an invisible wall
+The new version casts a line from your eye through the pointer and sends the ball to the first sand it meets, or to the ground if it meets none. Seven thousand sample grains stand in for the whole shape when it does this, because testing all 920,000 for every movement of the mouse would be wasteful. In a few scenes the ball does have to reach something tall, and there it is lifted on a thin steel line, so that you can see what is holding it.
 
-There is a steel ball you can push through the sand. My name stands in two rows, one behind the other. I pushed the ball up through the front row and it wiped out KAUSHIK, as it should. Then it rose into the air and hung there, and ABHISHEK stood behind it, untouched.
+The model also wrote a test, which steps the clock by hand and drags a pretend pointer over every letter in the computer and phone layouts. Each letter has to lose some of its sand (they lose between 69% and 99%) and the centre of the ball must stay exactly one radius above the ground. The prototype would have failed that at the second row. Nobody had thought to write it until I had seen the ball float.
 
-The cause was a shortcut. A mouse pointer has two dimensions and the scene has three, so the code has to decide how deep you are pointing. It pretended there was one upright pane of glass through the middle of the scene and put the ball wherever the pointer touched it. Past the front row, "further up the screen" meant "higher up the glass". So the ball climbed.
+## Where the frame time went
 
-Now the ball goes to whatever is really under the pointer, either the first sand in your line of sight or the ground. Only scenes with tall things may lift it, and there it hangs from a thin steel line so that it doesn't float.
+At 60 frames a second there are 16.7 milliseconds for everything. On a Mac that was busy with other work, the prototype was using between 10 and 18 of them. It mostly kept up, but earlier attempts with more grains had dropped to 30 frames a second.
 
-A model also wrote a test for this. It moves a pointer over every letter, in the computer and phone layouts, and checks the ball's height and how much sand each letter loses. Every letter lost between 69% and 99% of its grains, and the ball never left the floor.
+Here are both engines on the same machine, a Mac Studio with an M4 Max, in headless Chrome at 1440 by 900 and double pixel density, with 921,600 grains. The figures are medians, timed until the graphics card had finished.
 
-## The version that was too slow
-
-The first sand page, measured earlier that day while the Mac was very busy, needed 10 to 18 milliseconds of work for a frame. At 60 frames a second you have 16.7. It mostly kept up, with nothing to spare, and earlier runs with more grains had fallen to 30 frames a second.
-
-| One full frame | First engine | Test build |
+| One full frame | Prototype | Test build |
 |---|---|---|
 | Name standing still | 8.3 ms | 5.9 ms |
 | Ball moving through the name | 9.1 ms | 5.8 ms |
-| Falling down and rebuilding | 9.4 ms | 5.3 ms |
+| Collapsing and rebuilding | 9.4 ms | 5.3 ms |
 | The Neev scene | 11.4 ms | 6.8 ms |
 
-These are middle values at 1440 by 900 with double pixel density, timed until the graphics card had finished. The Mac was a little less busy for the second column, so part of the gain may be luck.
+The code of the two engines shows where that came from. Drawing the sand you look at is only one of several jobs in a frame. The prototype also went through all the grains three more times: to build a height map, so that loose sand can pile up on other sand; to work out which grains have lost whatever was under them and should fall; and to draw the shadow. All three results are blurry by nature, and they come out much the same from half the grains, so the new engine uses half.
 
-Through 13 scene changes in that build, none of 3,590 frames came late. When nothing moves, it stops drawing.
+It also does them less often. The height map is rebuilt on every second frame. The check for unsupported grains runs only while the ball is breaking something and for a second and a half afterwards, since nothing can lose its footing at other times. Shadows are redrawn only when the sand or the sun has moved. Soft shadow edges take 14 samples per pixel where they took 16, and each grain's velocity is stored at half the precision.
 
-The first view of that build was 826 kB before compression, in 10 files. Two thirds of it is a cut-down copy of three.js. The live site adds a consent card and can load two visitor counters: Cloudflare's, and Google Analytics, which loads only if you say yes.
+These went in together and were measured together, so there is no separate figure for each, and the Mac was a little quieter for the second set of runs, which will account for some of the gain. In 13 changes of scene, none of 3,590 frames came late, and that the page stops drawing when nothing is moving.
 
-## How it understands a question
+That build's first view was 826 kB before compression, two thirds of it a cut-down three.js. The site around it adds a consent card and two visitor counters, Cloudflare's and, if you agree to it, Google's.
 
-That build used no AI for this. It has a list of words and whole questions in English, Hinglish and Hindi, and it allows for spelling mistakes, so "trcuk" finds the truck. It passes all 146 test phrases. The same model wrote the phrases and the list, so that proves it does what was intended and says little about what real visitors will type.
+## Understanding what you type
 
-## What is still weak
+There was no AI in this part of the build I measured. It has a list of words and whole questions in English, Hinglish and Hindi, and it is forgiving about spelling, so `trcuk` gets you the truck and `dookaan` the shop. All 146 test phrases pass, which sounds better than it is, given that the same model wrote the phrases and the list.
 
-- It has been tested in one browser on one Mac. Safari, Firefox, a real phone and a screen reader were not tested in that round.
-- On a slow computer it should draw fewer grains, and it waited too long to do so. With four million grains forced on, 9.7% of frames came late and it didn't step down.
-- The objects are shells. Break a book and it is hollow.
-- The grains don't bump into each other one by one. Piles come from a height map, so very close up they look a bit too tidy.
+## Who did what
 
-If your browser has no WebGL2, or you press "Text only", you get the same words as a plain page.
+The first complete sand build, with seventeen scenes, the ball fix and the faster engine, came about an hour after it was copied from the prototype, on one night at the end of December. It would be easy to conclude that my part didn't matter, but that prototype had been handed over with a ball that flew. The models are good at meeting a test and they had no test for "this looks wrong". They were also only allowed to say things about me that were on a short list of facts, because left alone they will fill a gap with something that sounds plausible.
 
-## What the AI did and what I did
+These are still open, going by the build's own review:
 
-The models wrote the engine, the shaders, the shapes, the tests and most of the words on the page. They also wrote the notes about what was weak, and most of the numbers above come from those notes. The first full sand build, from approved prototype to that review, took about an hour of clock time on the night of 30 December, on top of the evening spent on the other ideas.
-
-My part was smaller. I threw away five of the six directions. I found the ball bug by playing with the page, and the test for it came only after I complained. The models could make claims about me and my work only from a short list of facts, because a page about telling the truth can't have invented ones.
-
-An earlier version of this post, from April, was about the documents and checks behind the old site. The site still uses those checks, and they are described in [one rulebook for many coding agents](/writing/trellis). The idea that software should say when it isn't sure comes from my work on [VeriCite](/work/vericite). For a case where being unsure should hand the job to a person, see [AI for MSMEs](/writing/ai-for-msme).
+- It ran only in Chrome on that one Mac. Safari, Firefox, a real phone and a screen reader were all untested. (The phone layout uses 262,000 grains.)
+- A slow computer should get fewer grains sooner. Forced to run four million, it missed 9.7% of its frames and still didn't step down.
+- Everything is a shell, so if you break a book there is nothing inside.

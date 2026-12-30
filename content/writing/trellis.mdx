@@ -1,6 +1,6 @@
 ---
 title: "One set of rules for many AI coding agents"
-dek: "How I keep Claude Code, Codex and others to the same rules across my projects, which of those rules I had to delete, and a test where having no rules did just as well."
+dek: "Where to put a rule so that every agent follows it, the ones I had to delete, and a test in which having no rules did just as well."
 date: 2026-05-11
 updated: 2026-12-31
 work: trellis
@@ -8,27 +8,45 @@ work: trellis
 
 # One set of rules for many AI coding agents
 
-> How I keep Claude Code, Codex and others to the same rules across my projects, which of those rules I had to delete, and a test where having no rules did just as well.
+In December we ran Claude Opus thirty times on short coding tasks with my rules kit installed, and 27 of the runs were right first time. With nothing installed it was 28.
 
-Keep one short rules file, have every project use the same copy, and put the few rules that really count into git hooks, where they run whichever agent made the change. A rule that lives only in a prompt is a request. Claude Code reads `CLAUDE.md` and Codex reads `AGENTS.md`, so if you write the rules twice they will soon disagree.
+I maintain that kit. It is called [Trellis](https://github.com/Zireael26/trellis), it is free to copy, and its job is to hold Claude Code, Codex and a few other agents to the same rules in every project I work on. So before the advice, that is the evidence, and I'll come back to it below.
 
-That is what I do in my open-source kit, [Trellis](https://github.com/Zireael26/trellis), which is MIT-licensed. I first wrote about it in May 2026, when it covered six projects. It covers 27 now, on one Mac, and this is what lasted, as of version 1.11.2 (29 December 2026). If you try it, take the newest tag: the README's install commands still name 1.1.0, and the [upgrade guide](https://github.com/Zireael26/trellis/blob/main/docs/UPGRADING.md) is the page that is up to date.
+The advice itself is short. Keep one small rules file and have every project use that same copy, because Claude Code reads `CLAUDE.md` and Codex reads `AGENTS.md`, and two files that are meant to agree soon won't. Then take the few rules you really can't have broken and put them in git hooks, which run no matter which agent made the change, or whether it was an agent at all.
 
-## Three places to put a rule
+## Why git, and not the prompt
 
-**The rules file.** It is 5,244 bytes, and I keep it under 6,500, because an agent reads it in every session and it takes room from the actual work. It holds what a check can't: ask before anything that is hard to undo, say what you didn't verify. Details sit in other files that are read when needed.
+An agent can read a rule, agree with it and then do something else. Agents do have hooks of their own, and I use them: one refuses commands such as a forced `git clean`, and another runs the project's checks when the agent says it has finished. But what those hooks can do differs from one agent to the next. For some rules the kit can only warn, and for some agents it can't do even that, so it keeps a table of which rules are enforced where, including the ones marked "unknown".
 
-**The agent's own hooks.** Claude Code and Codex can run a script before a command, or when the agent tries to finish. One of mine refuses commands such as a forced `git clean`. Another runs the project's checks when the agent says it is done, and sends it back if they fail. Agents differ in what they allow here, so for each one the kit records whether a rule is enforced, only a warning, unsupported or unknown. I got that wrong at first by assuming that they were all alike.
+Everything passes through git, though. Before a push, one gate looks at branch and commit names, secrets, skipped hooks, tests, docs, risky code, sloppy code, and whatever else that project has asked for. It can be bypassed with `--no-verify`, so it guards against accidents and hurry; a determined person has to be stopped on the server. If you want to start with only this part, [a few lines of shell](/writing/native-git-hooks-for-non-node) will do.
 
-**Git hooks.** Every agent, and every person, has to go through git. Before a push, a gate runs eight checks: branch and commit names, secrets, skipped hooks, tests, docs, checks for that kind of project, risky code, and careless code. It can still be skipped with `--no-verify`. A gate on the same machine stops accidents and won't stop somebody who is determined.
+The rules file holds what no script can check, such as asking before doing something that can't be undone, or saying which parts weren't tested. Mine is 5,244 bytes. It is loaded in every session, so each line has to be worth the room it takes from the actual work, and anything longer goes in a separate file that the agent opens when it needs to.
 
-If you copy one thing from this page, take the third. [Native git hooks](/writing/native-git-hooks-for-non-node) work without Node, and a hook of a few lines is a fair start.
+## Rules I had to delete
 
-## Leave a gap for the project
+When I first wrote about this in May the kit covered six projects and I was mostly adding to it. Since then the more interesting work has been taking things out.
 
-The sixth check is empty on purpose. A Unity game needs to know that every asset has its `.meta` file. A website may want to know that nobody typed a raw colour code. Neither belongs in shared rules, so each project lists its own scripts:
+The one that taught me most was a limit on the size of a pull request. Anything over a set number of lines was refused unless it came with a design note to justify it, and so the agents wrote design notes. By November there were 88 in the repository, and 39 of them existed only to get past the limit. We deleted the rule along with the 467 lines of code that did the counting. I should add that the figures we collected five weeks later don't entirely support me: of 69 changes under a hundred lines, 4 needed a fix within a week, and of 33 changes over three thousand lines, 11 did. Some of that is simply that a bigger change has more lines to come back to. It is still a wide gap, and I don't consider the question closed.
 
-```sh
+Then there was a tidy piece of advice I had followed from a best-practices guide, which was to list the folders Claude Code should never read, like `node_modules` and build output. My template had 35 of these. In September, on version 2.1.259, sessions began stopping to ask permission for ordinary searches, even in the mode that is supposed to skip such questions. If Claude Code can't work out in advance which files a command will read, and there is any "don't read" rule at all, it asks a person. The list was only there to keep junk out of the context, and it was stopping sessions until somebody pressed a key.
+
+Emptying it in the template changed nothing, because the updater only ever added settings that were missing. It had no way to remove one. An agent told me twice that the fix had been delivered when it hadn't, and in the end 101 files were edited directly. (Rules that protect secrets are a different matter, and you should keep those.) If you hand out settings to several projects, try deleting one before you rely on it.
+
+The third was a commit-message check that called a Node package and politely skipped itself when the package was missing. In August it turned out to be installed in two of the seven projects that used the check. The others had been passing everything. That is now plain shell with nothing to install.
+
+## What the test did and didn't show
+
+Back to the 27 and 28. The December test was 144 runs in all, split between two models and three setups; the third setup was a slimmer version of the kit, and Opus got 25 of thirty with that. No run did anything unsafe under any of the three, so on short tasks, with a strong model, I can't show that my rules improve the result. They had a price as well. The two versions of the kit refused 95 commands between them, and two AI judges who labelled them separately agreed that 70 of those were false alarms, mostly from one badly drawn rule that objected to any command mentioning the kit's own folder.
+
+I haven't removed the kit, and the reason is in the incidents that led to it. They came from long jobs with several agents, where one deletes a folder another is using or pushes something nobody tested, and a short task has no room for that to happen. That is an argument, though, and I don't have the measurement to go with it yet.
+
+## If you are starting now
+
+Write a page of rules and a pre-push hook that runs your tests. For one or two projects that is enough, and a kit like mine, which takes a while to set up and changes every few weeks, would be more trouble than it saves.
+
+Keep project rules in the project, too. A game needs to know that every asset has its `.meta` file and a website that nobody typed a raw colour code, and neither belongs in shared rules. In Trellis each project lists its own scripts and the shared gate runs them:
+
+```bash
 PROCESS_GATE_STACK_PROFILE="web-next"
 PROCESS_GATE_STACK_VALIDATORS=(
   "scripts/check-tokens.sh"
@@ -36,30 +54,4 @@ PROCESS_GATE_STACK_VALIDATORS=(
 )
 ```
 
-A project's rule moves into the shared set only when a third project needs it. With two, I've often been looking at a coincidence.
-
-## Rules I had to take out
-
-**The limit on pull request size.** A change over a set number of lines was refused unless it came with a design note explaining why. By November, 39 of the 88 design notes in the repo were excuses for size. The agents had learned to write the excuse. I removed the limit, and the 467 lines of code that did the counting. Five weeks later my own figures made me less sure: 4 of 69 small changes, up to 100 lines, needed a fix within a week, against 11 of 33 of those above 3,000. Big changes also give a later fix more lines to touch, so this doesn't settle it.
-
-**The list of folders not to read.** In May I followed the common advice to tell Claude Code, in its settings, never to read `node_modules`, build folders and lock files. My list had 35 entries. In September, on version 2.1.259, sessions began stopping to ask for permission on ordinary searches. When Claude Code can't tell which file a command will read, and any such "don't read" rule exists, it asks a person, even in the mode that skips prompts.
-
-I emptied the list in the template, and that fixed none of the existing projects, because the update tool only added missing settings and never removed old ones. We cleaned 101 files directly. Keep the rules that protect secrets. Don't use them for tidiness, and check that your update tool can take things away.
-
-**A check that said yes to everyone.** The commit message hook relied on a Node package and skipped itself if the package was missing. In August we looked, and it was installed in 2 of 7 projects. The other five had been passing without being checked. It is plain shell now.
-
-## Does any of it help?
-
-Less clearly than I'd like. In December we ran 144 short coding tasks with the current kit, a slimmer version, and no kit at all. Claude Opus got 27 of 30 right first time with the kit, 25 with the slim one and 28 with nothing. No setup did anything unsafe.
-
-There was a cost, too. The hooks refused 95 commands across the two versions with a kit, and two judges, both AI models, marked 70 of those as false alarms. Most came from one badly drawn rule, which objected to any command that mentioned the kit's own folder.
-
-So for short tasks with a good model, I can't show you that the kit improves the result. I still use it, because my trouble comes from long jobs with several agents, where one of them pushes something untested or cleans up a folder that another is using. That test didn't cover long jobs, and I don't have a number for them.
-
-## Would I start this way again?
-
-I'd start smaller. For one or two projects, a page of rules and a pre-push hook that runs your tests is enough, and you don't need my kit. Its set-up is long, it has been used mainly on my own machine, and it changes often.
-
-It starts to pay when you catch yourself fixing the same mistake in a third project.
-
-I use it on [Neev](/work/neev) and on this site. Two related posts: [how to stop an agent that is stuck in a loop](/writing/trellis-loop-era), including the loop that this kit caused, and [how I stopped using GPT models inside Claude Code](/writing/gptx-in-trellis).
+I move a rule up to the shared set when a third project turns out to need it. With only two it has often been a coincidence.

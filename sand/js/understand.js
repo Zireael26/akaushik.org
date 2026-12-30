@@ -1,4 +1,4 @@
-// How the matter understands: plain local logic, no model, no network.
+// How the page understands on its own: plain local logic, no model, no network. What it is not sure of may go to the AI (wantsAI).
 // First a few whole questions people really ask, then single words from a small lexicon (English, Hinglish, Hindi).
 // Typos and loose spellings are measured, and every answer carries a confidence.
 const L = (s) => s.trim().split(/\s*,\s*/).map(w => { const [t, k] = w.split(':'); return [t, k ? +k : 1]; });
@@ -40,7 +40,7 @@ const ASKED = [
   [RX('how old (?:is|are) YOU'), { kind: 'record', topic: 'age', word: 'how old' }],
   [RX('(?:what|anything).*(?:written|wrote|write about)'), { kind: 'shape', id: 'writing' }],
   // the page itself
-  [RX('(?:are|r) (?:you|u|this) (?:an? )?(?:real |human|ai\\b|bot|robot|chatgpt|gpt|claude|llm)|(?:is|kya) (?:this|it|ye|yeh) (?:an? )?(?:ai|chatgpt|gpt|chatbot|bot)|chatgpt|(?:how|kaise) (?:does|do|ye|yeh|is) (?:this|it|the sand|page|site|kaam).*|how (?:is|was) this (?:made|built)|who made this|which model'), { kind: 'word', text: 'JUST SAND', why: 'sand' }],
+  [RX('(?:are|r) (?:you|u|this) (?:an? )?(?:real |human|ai\\b|bot|robot|chatgpt|gpt|claude|llm)|(?:is|kya) (?:this|it|ye|yeh) (?:an? )?(?:ai|chatgpt|gpt|chatbot|bot)|^chatgpt$|(?:how|kaise) (?:does|do|ye|yeh|is) (?:this|it|the sand|page|site|kaam).*|how (?:is|was) this (?:made|built)|who made this|which model'), { kind: 'word', text: 'JUST SAND', why: 'sand' }],
   [RX('^(?:thanks?|thank you|thx|ty|shukriya|dhanyavaad|dhanyawad|धन्यवाद|शुक्रिया)(?: .*)?$'), { kind: 'word', text: 'WELCOME', why: 'thanks' }],
   [RX('^(?:bye|goodbye|see you|alvida|tata|phir milenge|अलविदा)(?: .*)?$'), { kind: 'word', text: 'COME BACK', why: 'bye' }],
   [RX('^(?:wow|nice|cool|awesome|amazing|beautiful|love (?:it|this)|great|good job|mast|badhiya|zabardast|kya baat(?: hai)?|वाह|मस्त)(?: .{0,14})?$'), { kind: 'word', text: 'THANK YOU', why: 'praise' }],
@@ -51,9 +51,21 @@ const ASKED = [
   [RX('(?:can|could|will|would) YOU (?:help|build|make|do|work|fix|automate)|help (?:me|my|us|our)|(?:meri|mere|mera|hamari|hamare|my|our)\\b.*(?:madad|help|dukaa?n|shop|store|business|company|factory|karobar|dhandha)|(?:madad|help) (?:chahiye|karo|karoge|kar do|kar sakte)|ai for (?:my|our|a|small)|(?:small|my|our) business|मेरी दुकान|मदद'), { kind: 'help' }],
   [RX('(?:hire|contract|recruit) (?:YOU|him|her|them)|(?:want|need|like) to (?:hire|talk|meet|work with|contact|write to|call)|(?:how|kaise) (?:can|do|to|kar\\w*)?.*(?:contact|reach|sampark|baat)|get in touch|say hi to'), { kind: 'shape', id: 'contact' }],
   // who and what
-  [RX('^(?:who|kaun|kon|कौन)(?: (?:is|are|r|hai|hain|ho|हैं|है|हो))?(?: (?:YOU|this|behind this|ye|yeh))?(?: (?:hai|hain|ho|हैं|है|हो))?$|^(?:YOU) (?:kaun|kon|कौन)(?: .*)?$|(?:tell me|batao|bataye|bataiye).*(?:about|bare|baare).*|about (?:YOU|yourself|urself)|(?:apne|aapke|tumhare|अपने|आपके) (?:baa?re|बारे).*|introduce|your (?:story|background)|where (?:are|r|do|does|is) YOU.*|(?:kahan|kaha|कहाँ|कहां) (?:se|rehte|rahte|ke|से).*'), { kind: 'shape', id: 'about' }],
+  [RX('^(?:who|kaun|kon|कौन)(?: (?:is|are|r|hai|hain|ho|हैं|है|हो))?(?: (?:YOU|this|behind this|ye|yeh))?(?: (?:hai|hain|ho|हैं|है|हो))?$|^(?:YOU) (?:kaun|kon|कौन)(?: .*)?$|(?:tell me|batao|bataye|bataiye).*(?:about|bare|baare) (?:mein )?(?:YOU|yourself|urself|him|them)\\b.*|about (?:YOU|yourself|urself)|(?:apne|aapke|tumhare|अपने|आपके) (?:baa?re|बारे).*|introduce|your (?:story|background)|where (?:are|r|do|does|is) YOU.*|(?:kahan|kaha|कहाँ|कहां) (?:se|rehte|rahte|ke|से).*'), { kind: 'shape', id: 'about' }],
   [RX('what (?:do|does|did|can|are|is|have|has) YOU\\b.*|what u do|(?:kya|kia|क्या) (?:kaam |काम )?(?:karte|karta|karti|करते|करता|करती).*|(?:show|dikhao|see).*(?:your|ur|the|apna|aapka|all).*(?:work|kaam|projects?|stuff|portfolio)|(?:apna|aapka|अपना|आपका) (?:kaam|काम).*|services?|what have YOU (?:built|made|done)'), { kind: 'shape', id: 'work' }],
 ];
+
+// Is this one for the AI? Yes when nothing here fits, or when a word fits but the question is about something else.
+const KNOWN = new Set([...Object.values(LEX).flat().map(([t]) => t), ...NOT_ON_RECORD.flatMap(([, l]) => l), ...'abhishek kaushik number numbers period much many old use using used kitna kitne loge lagega lagenge charge hourly monthly total something anything everyone work works working built build done doing free hire hiring time start open looking real human bot page site sand internally inside help apna apne apni dikhao baare bare batao likha lagte लगेगा लगेंगे लगता अपना अपने अपनी names name list details show share private personal secret confidential services service thing things stuff all more'.split(' ')]);
+const TOYOU = /(?:^| )(?:you|your|yours|u|ur|he|his|him|she|her|they|their|them|aap\S*|tum\S*|abhishek\S*|kaushik\S*|आप\S*|तुम\S*|अभिषेक)(?= |$)/, TRADE = /shop|store|duka|business|company|compan|factory|karobar|dhandha|team|office|school|clinic|hospital|दुकान/, MORE = /^(?:and|but|why|so|then|what about|how about|aur|lekin|par|kyu\w*|toh?)\b|(?:^| )(?:it|that|this|iska|uska|isme|usme|iske|uske)(?= |$)/;
+export function wantsAI(raw, r, talking = false) {
+  if (['empty', 'care'].includes(r.kind)) return false; if (r.kind === 'unknown') return true;
+  const w = raw.normalize('NFC').toLowerCase().replace(/[’']s?/g, '').replace(/[^\p{L}\p{M}\p{N}@.&-]+/gu, ' ').trim().split(' '), all = w.join(' '), odd = w.filter(x => !STOP.has(x) && !GREET.has(x) && !KNOWN.has(x) && !KNOWN.has(stem(x)));
+  if (talking && w.length > 1 && MORE.test(all) && !(r.kind === 'shape' && r.asked)) return r.kind !== 'private' || r.why !== 'people';
+  if (r.kind === 'word') return r.why === 'sand' && w.length > 6 && odd.length > 1; if (r.kind === 'help') return !TRADE.test(all) && odd.some(x => !/^(?:help|make|fix|automate|need|want|karo\w*|sakte|madad|मदद)$/.test(x));
+  if (r.kind === 'record' || r.kind === 'private' || r.asked) return odd.length > 0 && (!TOYOU.test(all) || (odd.length > 2 && w.length > 7)) && !(r.kind === 'private' && r.why !== 'said');
+  if (!r.sure) return w.length > 2; if (w.length > 4 && /^(?:how|why|when|does|do|can|is|will|kya|kyu\w*|kaise|क्या|क्यों|कैसे)$/.test(w[0])) return true; return r.left.length > 1 || (r.left.length > 0 && w.length > 4);
+}
 
 export function distance(a, b) { // Damerau-Levenshtein, so swapped letters count once
   const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]); for (let j = 0; j <= n; j++) d[0][j] = j;
@@ -77,14 +89,18 @@ function closest(use) {
   let best = null; for (const w of use) { if (w.length < 4 || /[^a-z]/.test(w)) continue; for (const [id, lex] of Object.entries(LEX)) for (const [t, k] of lex) { if (k < .7 || t.length < 4 || /[^a-z]/.test(t)) continue; const d = distance(sound(w), sound(t)) / Math.max(w.length, t.length); if (d < .34 && w[0] === t[0] && (!best || d < best.d)) best = { d, id, word: t, from: w }; } } return best;
 }
 
+// somebody in trouble gets an answer at once, from the page itself
+const CARE = /\b(?:kill|hurt|harm|cut|hang)(?:ing)? my ?self\b|\bsuicid(?:e|al)\b(?! squad)|\bend(?:ing)? my (?:own )?life\b|\b(?:want|wanna|going) (?:to )?die\b|\bself ?-?harm|\b(?:marna|mar jana|marr? jaana) (?:chaht|chaah)|\bjeena nah?i+n? chaht|\bkhud ?kushi|\ba+tma ?hatya|आत्महत्या|खुदकुशी|मरना चाह|जीना नहीं चाह/;
+
 export function understand(raw) {
-  const text = raw.normalize('NFC').trim(), low = text.toLowerCase().replace(/[’']/g, ''); if (!text) return { kind: 'empty' };
+  const text = raw.normalize('NFC').trim(), low = text.toLowerCase().replace(/[’']/g, ''); if (!text) return { kind: 'empty' }; if (CARE.test(low)) return { kind: 'care' };
   const s = sum(low); if (s !== null) return { kind: 'word', text: s, conf: 1, why: 'sum' };
   const quoted = text.match(/^["“'](.+)["”']$/) || text.match(/^(?:write|spell|say|likho|लिखो)\s+["“']?(.{1,40}?)["”']?$/i); if (quoted && !/^(essays?|blogs?|articles?|something|to (you|me|abhishek))$/i.test(quoted[1])) return { kind: 'word', text: quoted[1], conf: 1, why: 'spell' };
   const nm = text.match(/^(?:hi[,!. ]+|hello[,!. ]+|hey[,!. ]+|namaste[,!. ]+)?(?:my name is|my names|i am called|im called|mera naam|call me|मेरा नाम)\s+([\p{L}\p{M}]+)(?:\s+(?:hai|है))?[.! ]*$/iu); if (nm) return { kind: 'word', text: nm[1], conf: 1, why: 'you' };
   const words = low.replace(/[^\p{L}\p{M}\p{N}@.&-]+/gu, ' ').split(' ').map(w => w.replace(/^[.-]+|[.-]+$/g, '')).filter(Boolean);
   if (words.length <= 3 && GREET.has(words[0]) && words.slice(1).every(w => STOP.has(w) || GREET.has(w) || w === 'there')) return { kind: 'word', text: /[ऀ-ॿ]/.test(words[0]) || /^nam|^pra/.test(words[0]) ? 'नमस्ते' : words[0], conf: 1, why: 'greet' };
   while (words.length > 1 && GREET.has(words[0])) words.shift();
+  if (words.length > 1 && words.includes('about') && words.some(w => w !== 'about' && !STOP.has(w))) words.splice(words.indexOf('about'), 1); // "tell me about neev" is about Neev
   const joined = ' ' + words.join(' ') + ' ', plain = joined.trim();
   for (const [rx, r] of ASKED) if (rx.test(plain)) { if (r.kind === 'shape') return { conf: 1, sure: true, left: [], via: [], asked: true, ...r }; if (r.kind === 'word') return { conf: 1, ...r }; return { ...r }; }
   const content = words.filter(w => !STOP.has(w)), use = content.length ? content : words.filter(w => w === 'who');

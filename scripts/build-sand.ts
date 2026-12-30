@@ -12,8 +12,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { build, transform, type Plugin } from 'esbuild';
-import { MERGED_POSTS } from '../lib/redirects';
-import { adaptLinks, adaptMain, adaptWorker, frontWords, sandCss } from './sand-adapt';
+import { adaptAi, adaptMain, adaptWorker, frontWords, sandCss } from './sand-adapt';
 
 const ROOT = join(import.meta.dirname, '..');
 const SAND = join(ROOT, 'sand');
@@ -24,23 +23,19 @@ const read = (...parts: string[]) => readFileSync(join(ROOT, ...parts), 'utf8');
 const short = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex').slice(0, 10);
 const TARGET = ['es2022', 'chrome111', 'safari16.4', 'firefox113'];
 
-const titles = Object.fromEntries(
-  readdirSync(join(ROOT, 'content', 'writing'))
-    .filter((name) => name.endsWith('.mdx') && !name.startsWith('_'))
-    .map((name) => [name.slice(0, -4), /^title:\s*["']?(.*?)["']?\s*$/m.exec(read('content', 'writing', name))?.[1] ?? '']),
-);
-
 async function bundleSand(): Promise<string> {
   const adapt: Plugin = {
     name: 'site-changes',
     setup(b) {
-      b.onLoad({ filter: /sand\/js\/(main|worker|links)\.js$/ }, ({ path }) => {
+      b.onLoad({ filter: /sand\/js\/(main|worker|ai)\.js$/ }, ({ path }) => {
         const text = readFileSync(path, 'utf8');
-        const contents = path.endsWith('main.js')
-          ? adaptMain(text, read('client', 'sand-tail.js'))
-          : path.endsWith('links.js')
-            ? adaptLinks(text, titles, MERGED_POSTS)
-            : adaptWorker(text);
+        const name = path.split('/').at(-1);
+        const contents =
+          name === 'main.js'
+            ? adaptMain(text, read('client', 'sand-head.js'), read('client', 'sand-tail.js'))
+            : name === 'ai.js'
+              ? adaptAi(text)
+              : adaptWorker(text);
         return { contents, loader: 'js' };
       });
     },
@@ -110,9 +105,8 @@ const assets = {
   FONT: font,
   SAND_MAIN: `${sand}/js/main.js`,
   VISIT_JS: await bundleClient('visit'),
-  FRONT_JS: await bundleClient('front'),
   /** Runs before anything is drawn, so the first picture already has its final layout. */
-  FRONT_FIRST: await inline(read('client', 'front-first.js')),
+  FRONT_FIRST: await inline(read('sand', 'js', 'first.js')),
   FRONT_LAST: await inline(read('client', 'front-last.js')),
   PAGE_CSS: await css(read('styles', 'base.css').replace('FONT_URL', font) + read('styles', 'pages.css')),
   FRONT_CSS: await css(

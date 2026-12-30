@@ -53,6 +53,7 @@ thead th{border-bottom:3px solid var(--ink)}
 .services>p,.contact>p{font-size:1.15rem;line-height:1.55;margin:.9rem 0 0}
 .services dl{margin:1.7rem 0 0}.services dl div+div{margin-top:1.5rem}.services dt{font-weight:680;font-size:1.22rem}.services dd{margin:.25rem 0 0;font-size:1.13rem;line-height:1.55}
 .contact .mail a{font-weight:640;font-size:1.5rem}.contact ul{list-style:none;padding:0;margin:.8rem 0 0}.contact li a{min-height:44px;display:inline-flex;align-items:center;font-weight:560}
+main.about~footer.site .mail{display:none}
 .lost{--col:65rem;padding-top:0}.lost .sand{margin-bottom:-.5rem}
 .docs h2{margin-top:3.2rem}.docs h3{margin-top:2.2rem;overflow-wrap:anywhere}.docs h4{margin:1.3rem 0 0;font-weight:640;font-size:1.05rem}.docs p{margin:.6rem 0 0;overflow-wrap:break-word}
 .docs dl{margin:.6rem 0 0;display:grid;grid-template-columns:minmax(6rem,13rem) 1fr;gap:.45rem 1.2rem}.docs dt{font-weight:560;overflow-wrap:anywhere}.docs dd{margin:0;min-width:0;overflow-wrap:anywhere}

@@ -1,6 +1,6 @@
 ---
 title: "Zero errors in the log, but it was broken"
-dek: "Three faults from my own tools in July 2026, where a check told the truth and I read more into it than it said."
+dek: "Why a streaming API can fail inside a 200 OK, and how to count it."
 date: 2026-07-26
 updated: 2026-12-31
 work: trellis
@@ -8,17 +8,7 @@ work: trellis
 
 # Zero errors in the log, but it was broken
 
-> Three faults from my own tools in July 2026, where a check told the truth and I read more into it than it said.
-
-A log can say "0 errors" while people are losing answers, because the counter only knows the kinds of failure somebody told it to count. Before you trust the number, find the line of code that adds one to it. In my case it counted bad status codes and dropped connections, and my failures arrived inside replies that began with 200 OK.
-
-That was one of three faults I found in my own tooling within a few days in July 2026. In each, a check was correct and I took it to mean something bigger.
-
-## 102 requests and no errors
-
-I had a small router on my Mac that passed requests from coding agents to two AI providers. Agents began losing replies halfway. The router's page said 102 requests, 0 errors.
-
-AI providers send a long reply as a stream. The status, 200 OK, goes out first, and the text follows in pieces. If the provider fails after that, it can't take the 200 back, so it puts an error message in the stream:
+If your log shows no errors while users are losing answers, and you stream responses, check what happens to a failure that arrives after the 200. The status line goes out before the first word of the reply, so a provider that breaks halfway can only put the bad news in the stream:
 
 ```text
 HTTP/1.1 200 OK
@@ -31,48 +21,13 @@ event: error
 data: {"error": {"type": "api_error"}}
 ```
 
-My router raised its error count in two cases: a status of 400 or more, or a broken socket. This was neither. Worse, the agent saw the error and hung up, and the router then recorded that the *agent* had cancelled. The provider failed and the log blamed the customer.
+In July I had a small proxy between my coding agents and two AI providers, and its status page read "102 requests, 0 errors" while agents were losing replies in the middle. It counted an error for a status of 400 or above, or for a broken socket, and this is neither. It also got the blame backwards: on seeing the error the agent hung up, as it should, and the proxy recorded that the *client* had aborted.
 
-The fix was to read the stream for an error event, count it as the provider's failure, and stop a later hang-up from overwriting that. It has a trap of its own. A model that is explaining streams may well write the words "event: error" in its answer. So the check looks for them only where the protocol would put them, at the start of a line. We tested five cases, including that one.
+The repair is to look for the error event as the bytes go past, count it against the provider, and keep a later hang-up from overwriting it. Two details in that are easy to get wrong.
 
-If you run anything that streams, count at least these separately: finished, failed before the first byte, failed in the middle, and cancelled by the client.
+1. A model that is explaining server-sent events will write the words `event: error` in a perfectly good answer. Inside the JSON its line breaks are escaped, so match the marker only at the start of a real line.
+2. The marker can be split across two network chunks. Ours kept the last 24 bytes of each chunk and searched across the join.
 
-## A clean folder with someone in it: checking with lsof
+We tested it against a fake provider with five streams: an error followed by a normal end, an error followed by a hang-up, a clean reply, a marker cut in half, and a reply that only talks about errors. With four counters instead of one (finished, failed before the first byte, failed midway, cancelled by the client) the status page would have shown the fault by itself.
 
-I also have a clean-up script. Coding agents work in separate copies of a repository, called worktrees, and those fill the disk. The script lists a copy for deletion if nothing in it is unsaved and its work has been merged or pushed.
-
-On 26 July its trial run offered to delete a 1.0 GB copy while a program was still running inside it. Git had answered correctly: nothing would be lost for good. Nobody had asked whether the folder was in use.
-
-We had been warned. A design note from ten days earlier described this risk. For the automatic nightly run it settled for "already merged" as a sign that nobody was inside, and it left out a check for running programs as slow and fiddly. A manual run could still pick a copy that was pushed and not merged, and this was one. When we did write the check, it took 0.21 seconds.
-
-```sh
-lsof -a -d cwd -F pn 2>/dev/null | grep -E "^n/path/to/worktree(/|$)"
-```
-
-That prints the folder, once for each program working in it or below it. Drop the `grep` to see the process numbers as well. The ending in brackets matters: without it, the pattern for `worktree` also matches `worktree-2`. The command only sees programs you are allowed to inspect, so if `lsof` is missing or fails, treat the folder as busy. The script now checks once when it makes the list and again just before each deletion, because someone can walk in between the two.
-
-It was a trial run, so nothing was lost that time.
-
-## A backup that would have hidden the fault
-
-When one of the two providers went down, the agents using it stopped. The tempting repair was to have the router quietly send their requests to the other provider. Nobody would notice.
-
-That was the trouble with it. The two providers were two subscriptions with separate limits. A silent switch would use up the second one, and the first sign would be a rate limit in some other piece of work, hours later, with nothing to connect them.
-
-I know because a version of it had already happened by accident. Four agents that should have used one provider were running on the other, because a setting given at the start overrode their own. Their work was fine. They also caused every rate limit I hit on that account that day.
-
-So the router now reports that a provider is down, and whoever asked decides what to do next. I later removed the router altogether, for [reasons I've written up](/writing/gptx-in-trellis).
-
-## What I check now
-
-For any number on a status page, I ask three things and write the answers next to it.
-
-1. What exactly makes this number go up?
-2. What can go wrong without it moving?
-3. When it does move, who gets the blame, and is that right?
-
-The second question finds the most. For the router the answer was "anything after the first byte", and it would have taken a minute to work out.
-
-These are small stories from one person's machine, and I didn't measure how many replies were lost before the fix. I can't, since the counter that should have told me was the broken part.
-
-[VeriCite](/work/vericite) starts from the same worry: a system should say when it doesn't know. For a check that failed in the other direction and refused everything, read [what to do when an agent is stuck in a loop](/writing/trellis-loop-era).
+Nobody knows how many replies were lost before that, since the only thing counting them was the proxy. The proxy itself has since been [taken out](/writing/gptx-in-trellis), for this and other reasons.

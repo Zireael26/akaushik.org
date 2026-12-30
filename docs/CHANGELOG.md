@@ -6,6 +6,10 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Added
 
+- 2026-12-31: `POST /api/ask` in the Worker (`worker/ask.ts`), for questions the
+  sand cannot answer by itself. It is off until `ASK_AI_ENABLED` is `"true"`.
+  A Durable Object keeps the day's budget and a limit for each visitor (ADR-0026).
+- 2026-12-31: Browser tests for the new pages, with and without scripts and WebGL.
 - 2026-12-31: A new site (ADR-0026). The front page is a scene of coloured sand
   that visitors can push and question. Every word on it is in the first HTML.
 - 2026-12-31: Pages for `/work`, `/writing`, `/about`, Trellis and EffiSite.

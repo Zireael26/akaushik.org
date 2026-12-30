@@ -1,60 +1,67 @@
-import * as T from '../lib/three-lite.js';
-import { Matter } from './engine.js';
-import { understand, LABEL } from './understand.js';
-import { scenes, SAY, kit, clamp, ss, mix } from './scenes.js';
-import { rgb } from './shapes.js';
+// The page. Words, links and answers work on their own; the sand is fetched after them, tried out on this device, and faded in.
+import { understand, wantsAI, LABEL } from './understand.js';
+import { SAY } from './say.js';
+import { askAI, status } from './ai.js';
 
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, qs = new URLSearchParams(location.search);
-const small = Math.min(innerWidth, innerHeight) < 600 || (matchMedia('(pointer: coarse)').matches && innerWidth < 1100);
-const SCENES = scenes({ small, tall: innerWidth < innerHeight, calm }), live = () => document.body.className === 'live';
+const qs = new URLSearchParams(location.search), live = () => document.body.className === 'live', coarse = matchMedia('(pointer: coarse)').matches, form = () => ({ small: Math.min(innerWidth, innerHeight) < 600 || (coarse && innerWidth < 1100), tall: innerWidth < innerHeight });
+let calm = matchMedia('(prefers-reduced-motion: reduce)').matches, SCENES = null, sand = null; // sand: the 3D modules, once they are here
+const known = id => !!LABEL[id] || id === 'private';
 
 // ---------- the matter, and the worker that shapes it ----------
 let M, worker, jobs = new Map(), jid = 0; const cache = new Map();
-const fresh = s => { s.tar.dispose(); s.kol.dispose(); };
+let keep = 5; const fresh = s => { s.tar.dispose(); s.kol.dispose(); };
 function make(shape, args) {
   const key = shape + JSON.stringify(args || 0); if (cache.has(key)) { const p = cache.get(key); cache.delete(key); cache.set(key, p); return p; }
   const p = new Promise((ok, no) => { const id = ++jid; jobs.set(id, { ok, no }); worker.postMessage({ id, shape, args, n: M.n }); }); cache.set(key, p); p.catch(() => cache.delete(key));
-  if (cache.size > 5) { const [k, old] = [...cache][0]; cache.delete(k); old.then(s => { if (M.u.tTar.value !== s.tar && st.next?.d !== s) fresh(s); else cache.set(k, old); }).catch(() => {}); }
+  if (cache.size > keep) { const [k, old] = [...cache][0]; cache.delete(k); old.then(s => { if (M.u.tTar.value !== s.tar && st.next?.d !== s) fresh(s); else cache.set(k, old); }).catch(() => {}); }
   return p;
 }
 const st = { id: null, phase: 'wait', t: 0, step: 0, s: {}, live: 0, since: 0, age: 0, next: null, token: 0, conf: 1, dt: 0, hot: -1 };
-const ctx = () => kit({ s: st.s, step: st.step, tint: M.tints, dt: st.dt, t: st.live, since: st.since, age: st.age, hot: st.hot, hue: st.hue, slot: st.d?.slot, at: st.d?.at, pen: st.d?.pen });
+const ctx = () => sand.kit({ s: st.s, step: st.step, tint: M.tints, dt: st.dt, t: st.live, since: st.since, age: st.age, hot: st.hot, hue: st.hue, slot: st.d?.slot, at: st.d?.at, pen: st.d?.pen, moves: st.d?.moves });
 
 function frame(sc, extra = {}) {
-  const asp = innerWidth / innerHeight, nar = innerWidth <= 760, tan = Math.tan(12 * Math.PI / 180), aw = nar ? (sc.panel ? 1.0 : .95) : sc.panel ? .60 : .92, ah = nar ? (sc.panel ? .42 : .62) : .64;
+  const asp = M.w / M.h, nar = innerWidth <= 760, tan = Math.tan(12 * Math.PI / 180), aw = nar ? (sc.panel ? 1.0 : .95) : sc.panel ? .60 : .92, ah = nar ? (sc.panel ? .42 : .62) : .64;
   const dist = Math.max(sc.w / (2 * tan * asp * aw), sc.h / (2 * tan * ah)) * (extra.zoom ?? 1);
   Object.assign(M.goal, { az: sc.az, el: sc.el, dist, tx: extra.tx ?? 0, ty: sc.ty, tz: 0, ox: !nar && sc.panel ? .33 : 0, oy: nar ? (sc.panel ? .47 : .27) : sc.panel ? .13 : .25, sa: sc.sa, se: sc.se });
   if (!extra.zoom) fences(sc, nar);
 }
 // the words are part of the ground: loose sand stops short of them
 function fences(sc, nar) {
-  const W = innerWidth, H = innerHeight, box = e => e?.getBoundingClientRect(), g = M.goal, inside = [g.tx, g.tz]; let top = box($('#read')).top;
-  if (st.id === 'name') top = Math.min(top, box($('#p-name h1')).top); else if (nar && sc.panel) top = box($('main')).top;
+  const W = M.w, H = M.h, box = e => e?.getBoundingClientRect(), g = M.goal, inside = [g.tx, g.tz]; let top = box($('#read')).top;
+  if (st.id === 'name') top = Math.min(top, box($('#p-name .lead')).top); else if (nar && sc.panel) top = box($('main')).top;
   M.fence(0, [0, top - 12], [W, top - 12], inside);
   if (!nar && sc.panel) { const x = Math.min(W * .46, box($('main')).right + 6); M.fence(1, [x, H * .42], [x, H * .8], inside); } else M.u.uF1.value.set(-1, 0, 40);
 }
-async function go(id, { args, conf = 1, ash = false, say, step = 0 } = {}) {
-  const sc = SCENES[id], tk = ++st.token, first = !st.id; st.id = id; st.hot = -1; kick(); panel(sc.panel || id === 'name' ? id : null);
-  if (say != null) read(say);
-  const data = make(id, args || sc.args);
-  st.phase = first ? 'first' : 'tear'; M.u.uAsh.value = ash ? 1 : 0; st.t = 0; st.ash = ash; st.next = null; if (!touching) home(sc);
+const PANELS = { recipe: 'ai', word: null, unknown: null, record: null, chai: null };
+// open a scene. The words change at once; the sand follows when it can. opts.quiet: the answer's own call, so do not stop the answer
+async function go(id, opts = {}) {
+  const { args, conf = 1, ash = false, say, step = 0 } = opts, thought = st.think; if (!opts.quiet) hush(); st.id = id; st.opts = opts; st.think = false; st.hot = -1; panel(id in PANELS ? PANELS[id] : id); if (say != null) read(say); const tk = ++st.token;
+  if (!M) { st.step = step; return steps(); } if (Q.sink) lower();
+  let sc = SCENES[id]; const first = !st.drawn; st.drawn = true; kick(); const data = make(id, args || sc.args);
+  st.phase = first ? 'first' : 'tear'; M.u.uAsh.value = ash ? 1 : 0; st.t = 0; st.ash = ash; st.next = null; if (thought && !first) st.t = .4; if (!touching) home(sc);
   if (calm || first) frame(sc); else st.turn = sc;
-  let d; try { d = await data; } catch (e) { console.error(e); return; } if (tk !== st.token) return;
+  let d; try { d = await data; } catch (e) { if (tk === st.token) console.error(e); return; } if (tk !== st.token) return;
+  if (d.size) sc = SCENES[id] = sized(sc, d); // built to order: frame it by what came out
+  if (d.size) { if (calm || first) frame(sc); else if (st.turn) st.turn = sc; else frame(sc); }
   st.next = { d, conf, sc, id, step }; kick(); if (calm) { swap(); settle(); }
 }
+const sized = (sc, { size: [w, h, d] }) => ({ ...sc, w: Math.max(4.6, w * 1.12 + 1.2), h: Math.max(3.6, h * 1.22 + 1.1), ty: h * .45, park: [Math.min(4.4, w / 2 + .9), d / 2 + 1.7] });
+// waiting for an answer: whatever stood here comes loose and circles
+function think() { st.token++; st.id = 'recipe'; st.opts = {}; st.hot = -1; panel('ai'); if (!M) return; SCENES.recipe = SCENES.recipe0; const sc = SCENES.recipe; st.think = true; if (calm) return; st.drawn = true; st.phase = 'tear'; st.t = 0; st.next = null; st.ash = false; M.u.uAsh.value = 0; if (!touching) home(sc); st.turn = sc; kick(); }
 function swap() {
   const { d, conf, sc, step } = st.next; st.d = d; M.u.uAsh.value = 0; M.lift = !!sc.lift; M.setTargets(d); M.conf = st.conf = conf; M.u.uRel.value = 2; M.u.uWave.value = 0; st.phase = 'build'; st.t = st.live = st.since = st.age = 0; M.u.uBed.value.set(sc.w * (sc.panel ? .44 : .5), 3.3); st.step = step; st.s = {}; st.opened = false; $$('[data-pot]').forEach(b => b.setAttribute('aria-pressed', false)); $$('[data-title]').forEach((b, i) => b.setAttribute('aria-pressed', !i)); st.sc = sc; st.next = null; steps(); st.dt = 9;
   if (sc.pose) { sc.pose(M.groups, ctx()); M.groups.forEach((g, i) => M.groupsPrev[i].copy(g)); M.track(0); M.setPick(d.pick); }
 }
 // same scene, new words on it: grains already in place simply walk to their new ones
 async function rewrite(args) {
-  const tk = ++st.token, d = await make(st.id, args); if (tk !== st.token) return; if (st.phase !== 'live') { st.next = { d, conf: 1, sc: SCENES[st.id], id: st.id, step: 0 }; if (st.phase !== 'tear') swap(); if (calm) settle(); return; }
+  if (!M) return; const tk = ++st.token, d = await make(st.id, args); if (tk !== st.token) return; if (st.phase !== 'live') { st.next = { d, conf: 1, sc: SCENES[st.id], id: st.id, step: 0 }; if (st.phase !== 'tear') swap(); if (calm) settle(); return; }
   const was = M.groups.map(g => g.clone()); st.d = d; M.setTargets(d, true); M.groups.forEach((g, i) => { g.copy(was[i]); M.groupsPrev[i].copy(was[i]); }); st.age = 0; kick(); M.wake(4); if (calm) settle();
 }
 const GONE = ['All of it, gone. It comes back the way it was built: foundations first.', 'Flat again. Watch the bottom layer go first.', 'You are good at this. Up it comes.']; let gone = 0;
 function direct(dt) {
-  st.t += dt; const u = M.u; st.dt = dt; if (st.phase !== 'tear') { st.since += dt; st.age += dt; }
+  st.t += dt; const u = M.u; st.dt = dt; u.uThink.value += ((st.think ? ss(.3, 1.3, st.t) : 0) - u.uThink.value) * (1 - Math.exp(-dt * 7)); if (st.phase !== 'tear') { st.since += dt; st.age += dt; }
   if (st.turn && st.t > .38) { frame(st.turn); st.turn = null; }
   if (st.phase === 'first' && st.next && st.t > 1.15) swap();
   if (st.phase === 'tear') { u.uRel.value = 1.05 - ss(0, .85, st.t) * 1.1; if (st.next && st.t > (st.ash ? 1.5 : .72)) swap(); }
@@ -71,9 +78,9 @@ function direct(dt) {
 
 // ---------- words on the page ----------
 const read = t => { $('#read').textContent = t; };
-function panel(id) { $$('article').forEach(a => { const on = a.id === 'p-' + id; a.classList.toggle('on', on); a.inert = live() && !on; a.scrollTop = 0; }); $$('nav a').forEach(a => { const on = a.hash === '#' + id; on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); if (on && innerWidth <= 760) a.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }); }); document.body.dataset.scene = id || 'free'; fit(); }
+function panel(id) { $$('article').forEach(a => { const on = a.id === 'p-' + id; a.classList.toggle('on', on); a.inert = live() && !on; if (on && a.scrollTop) a.scrollTop = 0; }); $$('nav a').forEach(a => { const on = a.hash === '#' + id; on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); if (on && innerWidth <= 760) a.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }); }); document.body.dataset.scene = id || 'free'; fit(); }
 function steps() { const a = $('article.on'); if (!a) return; $$('[data-step]', a).forEach(b => b.setAttribute('aria-pressed', +b.dataset.step === st.step)); $$('[data-for]', a).forEach(p => p.classList.toggle('on', p.dataset.for.split(' ').includes(String(st.step)))); fit(); }
-function step(k) { st.step = k; st.since = 0; steps(); kick(); M.wake(2); if (calm) settle(); }
+function step(k) { st.step = k; st.since = 0; steps(); if (!M) return; kick(); M.wake(2); if (calm) settle(); }
 function ask(list) { const c = $('#choice'); c.replaceChildren(...list.map(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { ask([]); f(); }; return b; })); c.hidden = !list.length; }
 const lines = t => { const w = t.toUpperCase().split(/\s+/), o = ['']; for (const x of w) { if (o.at(-1) && (o.at(-1) + ' ' + x).length > 9) o.push(x); else o[o.length - 1] = (o.at(-1) + ' ' + x).trim(); } return o.slice(0, 3).map(s => s.slice(0, 16)); };
 const setHash = h => { if (location.hash !== h) history.pushState(null, '', h); };
@@ -84,9 +91,38 @@ const TOPIC = { price: 'There is no price on this page, so I won’t make one up
 const PRIVATE = { said: 'That is private, so the sheet stays on.', people: 'Other people’s details are theirs. The sheet stays on.', bluehost: 'What it does, I can tell you. How it works inside is not mine to tell.' };
 
 function answer(raw) {
-  const q = raw.trim(), r = understand(q); ask([]);
+  const q = raw.trim(), r = understand(q); ask([]); if (r.kind !== 'empty' && wantsAI(q, r, talk.length > 0)) return outside(q, r); return local(q, r);
+}
+// ---------- the AI: only for what this page cannot answer, and only after a yes ----------
+let talk = [], agreed = false, call = null;
+const hush = () => { call?.abort(); call = null; }, note = (q, r, t) => { local(q, r); read($('#read').textContent + ' ' + t); };
+async function outside(q, r) {
+  hush(); const me = call = new AbortController(), s = await status(); if (call !== me) return; call = null;
+  if (!s.on) return local(q, r); if (!s.left) return note(q, r, 'I would ask the AI, but it has used up its budget for today.');
+  if (agreed) return outsideNow(q, r); read('I don’t know that one. I can ask Claude, an AI run by Anthropic. Your question, and the last few you asked it, would leave this page. This site keeps no copy.');
+  ask([['Ask the AI', () => { agreed = true; outsideNow(q, r); }], ['Keep it here', () => local(q, r)]]);
+}
+const SUREST = { sure: 'It says it is sure', fairly: 'It says it is fairly sure', doubtful: 'It says this is a guess' };
+async function outsideNow(q, r) {
+  hush(); const me = call = new AbortController(), p = $('#p-ai'), said = $('.said', p), rest = $('.rest', p); $('h2', p).textContent = q; said.textContent = ''; said.setAttribute('aria-busy', 'true'); rest.hidden = true; $('.how', p).textContent = $('.from', p).textContent = ''; setHash('#ask'); think(); read('Asking the AI.'); let words = '';
+  const e = await askAI(q, talk, me.signal, (v, all) => { if (call !== me) return; words = all ? v : words + v; said.textContent = words; if (words) read('An AI is answering.'); }); if (call !== me) return; call = null; said.setAttribute('aria-busy', 'false'); const quiet = true, ground = { ash: true, conf: .93, quiet };
+  if (e.kind === 'none') { go('unknown', { ...ground, say: e.say }); return ask([['Ask again', () => outsideNow(q, r)]]); }
+  if (e.kind === 'care' || e.kind === 'refuse') { rest.hidden = e.kind === 'care'; read(''); return go('recipe', { args: build(STONES), quiet }); }
+  if (e.kind === 'private') { setHash('#private'); go('private', { say: words, quiet }); return ask([['Show me the work', () => visit('work')]]); }
+  if (e.kind === 'missing') { setHash('#unknown'); go('record', { ...ground, say: words }); return ask([WRITE]); }
+  talk = [...talk, { asked: q, answered: words }].slice(-3); $('#q').placeholder = 'Ask about that, or anything else';
+  if (e.kind === 'unknown') { setHash('#unknown'); return go('unknown', { ...ground, say: words + ' (An AI wrote this.)' }); }
+  $('.how', p).textContent = SUREST[e.sure] + (e.why ? ': ' + e.why.replace(/[.\s]+$/, '') + '.' : '.') + ' That is its own estimate.'; rest.hidden = false;
+  const from = (Array.isArray(e.cites) ? e.cites : []).filter(c => typeof c?.label === 'string' && /^(?:#[a-z]+|(?:https:\/\/akaushik\.org)?\/writing\/[a-z0-9-]+)$/.test(c.url)); if (from.length) $('.from', p).append('From: ', ...from.flatMap((c, i) => { const a = document.createElement('a'); a.href = c.url; a.textContent = c.label; return i ? [', ', a] : [a]; })); fit();
+  read(e.sure === 'doubtful' ? 'It is a guess, so it won’t hold together.' : ''); go('recipe', { args: build(e.recipe || STONES), conf: { sure: 1, fairly: .92 }[e.sure] ?? .5, quiet });
+}
+const build = rec => ({ rec, small: form().small }), STONES = { ground: 'bone', parts: [{ kind: 'ball', size: [3.6, 1.3, 2.6], at: [0, .6, 0], color: 'slate' }, { kind: 'ball', size: [2.4, 1, 1.8], at: [.15, 1.65, 0], color: 'ash' }, { kind: 'ball', size: [1.4, .8, 1.1], at: [-.1, 2.45, 0], color: 'sky' }], moves: [] };
+const CARE = 'I am sorry it is this heavy. I am only a page of sand, and you deserve a person. If you are in danger, call your local emergency number now. If not, call a helpline near you, or someone you trust, and tell them what you told me.';
+
+function local(q, r) {
+  if (r.kind === 'care') { $('#p-ai h2').textContent = 'Please talk to someone now'; $('#p-ai .said').textContent = CARE; $('#p-ai .rest').hidden = true; setHash('#ask'); return go('recipe', { args: build(STONES), say: '' }); }
   if (r.kind === 'empty') return $('#q').focus();
-  if (r.kind === 'word') { setHash('#say'); return go('word', { args: { lines: lines(r.text) }, say: { sum: q.replace(/=.*$/, '') + ' is ' + r.text + '. Worked out just now, not looked up.', spell: 'Spelled as you asked.', you: 'Hello, ' + r.text + '. Nothing you type leaves this page.', greet: 'Hello to you too. Try “truck”, “kitaab” or something I can’t know.', sand: 'No AI model in here. A word list, a check for typos and a score for how sure it is, all on this page.', thanks: 'Any time.', bye: 'The sand will be here.', praise: 'That is kind. Now knock it over.' }[r.why] }); }
+  if (r.kind === 'word') { setHash('#say'); return go('word', { args: { lines: lines(r.text) }, say: { sum: q.replace(/=.*$/, '') + ' is ' + r.text + '. Worked out just now, not looked up.', spell: 'Spelled as you asked.', you: 'Hello, ' + r.text + '. That name stayed on this page.', greet: 'Hello to you too. Try “truck”, “kitaab” or something I can’t know.', sand: 'What I know by heart is a word list, a check for typos and a score for how sure I am, all on this page. No AI in that. If I ever want to ask an AI, I will tell you first.', thanks: 'Any time.', bye: 'The sand will be here.', praise: 'That is kind. Now knock it over.' }[r.why] }); }
   if (r.kind === 'private') { setHash('#private'); go('private', { say: PRIVATE[r.why] }); return ask([r.why === 'bluehost' ? ['What it does', () => visit('bluehost')] : ['Show me the work', () => visit('work')]]); }
   if (r.kind === 'help') { visit('contact', 'Quite possibly. Say what your business does on paper today, and you will get a plain answer.'); return ask([['See Neev, made for distributors', () => visit('neev')]]); }
   if (r.kind === 'record') { setHash('#unknown'); go('record', { ash: true, conf: .93, say: TOPIC[r.topic] || 'I understood “' + r.word + '”, but nothing on this site answers it. So I won’t guess.' }); if (r.to) ask([WRITE]); return; }
@@ -117,18 +153,22 @@ function hear(dt) {
 
 // ---------- time ----------
 let last = 0, raf = 0, touching = false, idle = 0, moved = false, still = 0; const fps = window.__fps = [], keys = new Set();
-// if this machine is slower, ask a little less of it, smoothly; when it has kept up for a while, ask for more again
-const Q = { q: 1, want: 1, late: 0, good: 0, patience: 6, seen: 0 };
+// Keep time. beat: how often this screen shows a picture. every: paint on each one, or each second one if that is all it can hold evenly.
+// Late frames are counted over the last 45. Five are enough to ask for less; asking for more again takes patience, and more of it each time it fails.
+const Q = { q: 1, want: 1, beat: 16.7, every: 1, late: [], good: 0, patience: 8, skip: 0, floor: 0, sink: false, seen: 0 };
 function pace(raw) {
-  if (qs.has('fixed') || raw > .25) return; if (++Q.seen < 50) return; const late = raw > 1 / 46 && window.__work; Q.late = Q.late * .97 + (late ? .03 : 0); Q.good = late ? 0 : Q.good + raw;
-  if (Q.late > .3) { Q.want = Math.max(0, Q.want - .14); Q.late = .08; if (Q.up) { Q.patience = Math.min(120, Q.patience * 2); Q.up = false; } }
-  else if (Q.good > Q.patience && Q.want < 1) { Q.want = Math.min(1, Q.want + .07); Q.good = 0; Q.up = true; }
-  if (Math.abs(Q.want - Q.q) > .001) { const s = Math.min(.45 * raw, Math.abs(Q.want - Q.q)); Q.q += Math.sign(Q.want - Q.q) * s; M.setQuality(Q.q); }
+  if (qs.has('fixed') || raw > .4) return; if (++Q.seen < 12) return; const due = Q.beat * Q.every, late = raw * 1000 > due * 1.5 + 1.5 && window.__work ? 1 : 0; Q.late.push(late); if (Q.late.length > 45) Q.late.shift(); Q.good = late ? 0 : Q.good + raw; const n = Q.late.reduce((a, b) => a + b, 0);
+  if (n >= 5) { const bad = n / Q.late.length; Q.late = []; Q.seen = 0; if (Q.up) { Q.patience = Math.min(240, Q.patience * 2.5); Q.up = false; } if (Q.want > 0) Q.want = Math.max(0, Q.want - (bad > .3 ? .34 : .17)); else if (++Q.floor > 1) { Q.floor = 0; if (Q.beat * Q.every < 17.5) { Q.every *= 2; Q.want = .5; } else Q.sink = true; } }
+  else if (Q.good > Q.patience && Q.want < 1) { Q.want = Math.min(1, Q.want + .08); Q.good = 0; Q.up = true; }
+  if (Math.abs(Q.want - Q.q) > .001) { const s = Math.min((Q.want < Q.q ? 1.6 : .3) * raw, Math.abs(Q.want - Q.q)); Q.q += Math.sign(Q.want - Q.q) * s; M.setQuality(Q.q); }
 }
+// already at the lowest detail and still late: the next scene is built from fewer grains
+function lower() { Q.sink = false; if (Q.level > 0) { Q.level--; M.level(LEVELS[Q.level]); cache.clear(); Q.q = Q.want = .7; M.setQuality(.7); st.drawn = false; } else if (!calm) still_(); }
+function still_() { calm = true; M.calm = true; M.u.uCalm.value = 1; M.ballOn = false; cancelAnimationFrame(raf); raf = 0; }
 function settle() { for (let i = 0; i < 6; i++) { st.dt = 9; const x = st.sc?.pose?.(M.groups, ctx()); if (x) frame(st.sc, x); } M.u.uWave.value = 2; for (let i = 0; i < 3; i++) { M.snapCam(); M.camera(0); M.step(1 / 60); } M.render(); } // reduced motion: one finished picture
-function kick() { still = 0; if (!raf && M && live() && !calm && !document.hidden && !qs.has('manual')) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+function kick() { still = 0; if (!raf && M && live() && !calm && !document.hidden && !qs.has('manual')) { last = performance.now(); Q.skip = 0; raf = requestAnimationFrame(tick); } }
 function tick(now) {
-  const raw = (now - last) / 1000; last = now; raf = 0; if (!live() || document.hidden) return; if (still < 90) raf = requestAnimationFrame(tick); // nothing has moved for a while: stop altogether until something does
+  if (++Q.skip < Q.every) { raf = requestAnimationFrame(tick); return; } Q.skip = 0; const raw = (now - last) / 1000; last = now; raf = 0; if (!live() || document.hidden) return; if (still < 90) raf = requestAnimationFrame(tick); // nothing has moved for a while: stop altogether until something does
   if (raw > .5) return; fps.push(raw * 1000); if (fps.length > 600) fps.shift(); pace(raw); work(Math.min(raw, 1 / 30), true);
 }
 function work(dt, paint) {
@@ -162,34 +202,50 @@ function hands(cv) {
 }
 // a tap on a thing on the shelf opens it; a tap on a pot turns it
 function tap(x, y) { const at = st.d?.at; if (!at || st.phase !== 'live') return; const h = M.reach(x, y); if (!h.on) return; let b = -1, d = 1.3; at.forEach(([X, Z], i) => { const q = Math.hypot(h.x - X, (h.z - Z) * .6); if (q < d) { d = q; b = i; } }); if (b < 0) return; if (st.id === 'work') visit($$('#p-work .list a')[b].hash.slice(1)); else if (st.id === 'studios') pot(b); }
-function pot(i) { st.hot = st.hot === i ? -1 : i; $$('#p-studios button').forEach((b, k) => b.setAttribute('aria-pressed', k === st.hot)); kick(); M.wake(3); if (calm) settle(); }
+function pot(i) { st.hot = st.hot === i ? -1 : i; $$('#p-studios button').forEach((b, k) => b.setAttribute('aria-pressed', k === st.hot)); if (!M) return; kick(); M.wake(3); if (calm) settle(); }
 
-function matter() {
-  M = new Matter($('#matter'), { size: +qs.get('grains') || (small ? 512 : (navigator.hardwareConcurrency || 8) < 8 ? 760 : 960), dpr: 2, taps: small ? 9 : 14, shadow: small ? 1536 : 3072, calm }); if (!calm) hands($('#matter'));
+// ---------- the sand arrives ----------
+// grains along one side, sharpest pixels, soft-shadow taps, shadow size. The device's own timing picks one, not its name.
+const LEVELS = [[256, 1.25, 6, 1024], [384, 1.5, 8, 1024], [512, 2, 9, 1536], [640, 2, 11, 2048], [800, 2, 13, 3072], [960, 2, 14, 3072]].map(([size, dpr, taps, shadow]) => ({ size, dpr, taps, shadow }));
+const beat = () => new Promise(ok => { const g = []; let l = 0; const f = t => { if (l) g.push(t - l); l = t; g.length < 14 ? requestAnimationFrame(f) : ok(clamp(g.sort((a, b) => a - b)[6], 6.5, 34)); }; requestAnimationFrame(f); });
+// A few dozen real frames on a canvas nobody can see yet, at three sizes. They give the cost per grain and per pixel, and so the most this device can carry with room to spare.
+async function trial() {
+  const px = d => innerWidth * innerHeight * Math.min(d, devicePixelRatio || 1) ** 2, D = Math.min(2, devicePixelRatio || 1), at = async (size, dpr, n) => { M.level({ size, dpr, taps: 9, shadow: 1024 }); await M.clock(2); let t = 1e4; for (let i = 0; i < 3; i++) t = Math.min(t, await M.clock(n)); return t; }; // the best of three: a busy moment can only add
+  M.level({ size: 256, dpr: D / 2, taps: 9, shadow: 1024 }); const cold = await M.clock(1); const warm = cold > 60 ? await M.clock(1) : 0; if (warm > 450) return { level: -2, note: 'too slow for pictures', t: [cold, warm] }; if (warm > 70) return { level: -1, note: 'one picture at a time', t: [cold, warm] };
+  const a = await at(256, D / 2, 4), b = await at(256, D, 4), c = await at(512, D, 4), grain = Math.max(0, c - b) / (512 ** 2 - 256 ** 2), pixel = Math.max(0, b - a) / Math.max(1, px(D) - px(D / 2)), base = Math.max(.3, a - grain * 256 ** 2 - pixel * px(D / 2)), cost = L => base + grain * L.size ** 2 + pixel * px(L.dpr) * (1 + (L.taps - 9) * .02);
+  const mem = navigator.deviceMemory || (form().small ? 4 : 8), cap = Math.min(form().small ? 2 : 5, mem <= 2 ? 1 : mem <= 4 ? 2 : 5), best = ms => { for (let i = cap; i >= 0; i--) if (cost(LEVELS[i]) <= ms) return i; return -1; }, two = Math.max(1, Math.round(16.7 / Q.beat));
+  let level = best(Q.beat * .62), every = 1; if (level < cap && two > 1) { const l = best(Q.beat * two * .62); if (l > level + 1 || level < 1) { level = l; every = two; } } if (level < 0 && Q.beat * every * 2 < 36) { every *= 2; level = best(Q.beat * every * .7); }
+  return { level, every, t: [a, b, c].map(x => +x.toFixed(2)), cost: level < 0 ? null : +cost(LEVELS[level]).toFixed(2), note: level < 0 ? 'one picture at a time' : '' };
+}
+async function matter(level) {
+  const rest = () => new Promise(r => setTimeout(r)); await rest(); const cv = $('#matter'), context = sand.card(cv); if (!context) throw new Error('no graphics card to draw with'); await rest(); const m = new sand.Matter(cv, { calm, context }); await rest(); await m.compile(); M = m; m.keep = qs.has('debug'); try {
+    let r = level; if (r === undefined) { if (+qs.get('grains')) r = { level: 5, every: 1, own: { ...LEVELS[5], size: +qs.get('grains') } }; else if (qs.has('manual') || qs.has('fixed')) r = { level: form().small ? 2 : 5, every: 1 }; else if (qs.has('level')) r = { level: +qs.get('level'), every: 1 }; else if (calm) { const t = (m.level({ ...LEVELS[0], dpr: 1 }), await m.clock(1), await m.clock(1)); r = { level: t > 450 ? -2 : t > 60 ? 0 : form().small ? 2 : t > 12 ? 3 : 5, every: 1, t: [t] }; } else r = await trial(); }
+    if (r.level === -2) throw new Error('this device is too slow for the sand'); if (r.level === -1) still_(); Q.tried = r; Q.level = Math.max(0, r.level); Q.every = r.every || 1; m.level(r.own || LEVELS[Q.level]); keep = m.size > 700 ? 5 : m.size > 400 ? 4 : 2;
+  } catch (e) { M = null; m.dispose(); throw e; }
 }
 // the graphics card can drop everything at any moment. Start again on a clean canvas, in the same scene.
 let lost = 0;
 function revive() {
-  if (++lost > 3) return plain(true, true); cancelAnimationFrame(raf); raf = 0; const old = $('#matter'), cv = old.cloneNode(false), was = st.id, args = st.id === 'word' ? st.args : undefined; const m = M; old.replaceWith(cv); try { m.dispose(); } catch {} cache.clear();
-  setTimeout(() => { try { matter(); } catch (e) { return plain(true, true); } st.id = null; st.sc = null; st.d = null; st.token++; Q.q = Q.want = 1; go(was === 'word' ? 'name' : was || 'name', { args, say: 'The graphics card let go for a moment. Building again.' }); setTimeout(() => { lost = 0; }, 60000); }, 250);
+  if (!M || ++lost > 3) return plain(true, true); cancelAnimationFrame(raf); raf = 0; const old = $('#matter'), cv = old.cloneNode(false), m = M; M = null; cv.classList.remove('on'); old.replaceWith(cv); try { m.dispose(); } catch {} cache.clear();
+  setTimeout(async () => { try { await matter({ level: Q.level, every: Q.every }); } catch (e) { return plain(true, true); } hands(cv); st.sc = null; st.d = null; st.drawn = false; Q.q = Q.want = 1; raise({ say: 'The graphics card let go for a moment. Building again.' }); setTimeout(() => { lost = 0; }, 60000); }, 250);
 }
-function boot() {
-  matter(); worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-  worker.onmessage = ({ data: d }) => { const j = jobs.get(d.id); jobs.delete(d.id); if (d.error) return j.no(new Error(d.error)); j.ok({ ...d, tar: M.dt(d.tar, T.FloatType), kol: M.dt(d.kol, T.UnsignedByteType) }); };
-  worker.onerror = e => { console.error('shape worker', e.message); plain(true, true); };
-  document.body.className = 'live';
-  addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !calm) { M.par.x = e.clientX / innerWidth * 2 - 1; M.par.y = e.clientY / innerHeight * 2 - 1; kick(); } if (e.target.id !== 'matter' && touching && e.pointerType === 'mouse') release(); });
-  document.addEventListener('pointerleave', () => touching && release()); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { M.resize(); if (st.sc || st.id) frame(SCENES[st.id]); if (calm) settle(); else kick(); }, 60); });
+// show the scene the visitor is already reading about
+function raise(more) { $('#matter').classList.add('on'); if (st.think) return think(); go(st.id || 'name', { ...st.opts, ...more, quiet: true }); }
+async function boot() {
+  const [e, s, sh, b] = await Promise.all([import('./engine.js'), import('./scenes.js'), import('./shapes.js'), calm ? 16.7 : beat()]); Q.beat = b; sand = { Matter: e.Matter, card: e.card, scenes: s.scenes, kit: s.kit, rgb: sh.rgb }; const cast = () => { SCENES = sand.scenes({ ...form(), calm }); SCENES.recipe0 = SCENES.recipe; }; cast(); let shape = JSON.stringify(form());
+  await matter(); if (!calm) hands($('#matter')); cast(); worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+  worker.onmessage = async ({ data: d }) => { const j = jobs.get(d.id); jobs.delete(d.id); if (d.error) return j.no(new Error(d.error)); try { j.ok(await M.load(d)); } catch (e) { j.no(e); } }; worker.onerror = e => { console.error('shape worker', e.message); plain(true, true); };
+  addEventListener('pointermove', e => { if (!M) return; if (e.pointerType === 'mouse' && !calm) { M.par.x = e.clientX / innerWidth * 2 - 1; M.par.y = e.clientY / innerHeight * 2 - 1; kick(); } if (e.target.id !== 'matter' && touching && e.pointerType === 'mouse') release(); }, { passive: true });
+  document.addEventListener('pointerleave', () => touching && release()); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!M || !M.resize()) return; const now = JSON.stringify(form()); if (now !== shape) { shape = now; cast(); go(st.id, { ...st.opts, quiet: true }); } else frame(st.sc || SCENES[st.id]); if (calm) settle(); else kick(); }, 90); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; keys.clear(); } else kick(); snd?.c[document.hidden ? 'suspend' : 'resume'](); });
-  const h = location.hash.slice(1), id = SCENES[h] && LABEL[h] ? h : 'name'; go(id, { say: hello(id) });
-  if (matchMedia('(pointer: fine)').matches && id === 'name') $('#q').focus({ preventScroll: true });
+  if (live()) raise({}); else st.late = true;
 }
 // the panel ends where the dock begins, and scrolls only if it has to
 const fit = () => { document.body.style.setProperty('--dock', Math.round(innerHeight - $('#dock').getBoundingClientRect().top) + 'px'); const a = $('article.on'); $$('article.tall').forEach(x => x !== a && x.classList.remove('tall')); if (a && live() && a.id !== 'p-name') a.classList.toggle('tall', innerWidth > 760 && a.scrollHeight > a.clientHeight + 6); };
 { const ro = new ResizeObserver(fit); ro.observe($('#dock')); ro.observe($('main')); }
 const hello = id => id === 'name' ? 'This sand works the same way. Push it, or ask it for a truck, tarazu, or something it can’t know.' : SAY[id];
-function route() { const h = location.hash.slice(1) || 'home', id = h === 'home' ? 'name' : h; if (id === st.id || !SCENES[id] || !LABEL[id] || !M || !live()) return; ask([]); $('#q').value = id === 'name' ? '' : LABEL[id]; go(id, { say: hello(id) }); }
-function plain(on, broken) { document.body.className = on ? 'plain' + (broken ? ' nogl' : '') : 'live'; $$('article').forEach(a => a.inert = !on && !a.classList.contains('on')); $$('article button:not([data-copy])').forEach(b => b.disabled = on); $('#plain').textContent = on ? 'Back to the sand' : 'Text only'; $('#plain').setAttribute('aria-pressed', on); cancelAnimationFrame(raf); raf = 0; if (!on) { M.dirty = true; if (calm) settle(); else kick(); route(); } scrollTo(0, 0); }
+function route() { const h = location.hash.slice(1) || 'home', id = h === 'home' ? 'name' : h; if (id === st.id || !known(id) || !live()) return; ask([]); $('#q').value = id === 'name' ? '' : LABEL[id]; go(id, { say: hello(id) }); }
+function plain(on, broken) { document.body.className = on ? 'plain' + (broken ? ' nogl' : '') : 'live'; $$('article').forEach(a => a.inert = !on && !a.classList.contains('on')); $$('article button:not([data-copy])').forEach(b => b.disabled = on); $('#plain').textContent = on ? 'Back to the sand' : 'Text only'; $('#plain').setAttribute('aria-pressed', on); cancelAnimationFrame(raf); raf = 0; if (!on) { if (M) { if (st.late) { st.late = false; raise({}); } M.dirty = true; if (calm) settle(); else kick(); } route(); } scrollTo(0, 0); }
 
 $('#ask').addEventListener('submit', e => { e.preventDefault(); answer($('#q').value); if (matchMedia('(pointer: coarse)').matches) $('#q').blur(); else $('#q').select(); });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Escape') { $('#q').value = ''; location.hash = '#home'; } });
@@ -198,14 +254,22 @@ document.addEventListener('click', e => {
   if (a && a.hash !== '#q') { e.preventDefault(); if (live()) { setHash(a.hash); route(); } else $('#p-' + (a.hash === '#home' ? 'name' : a.hash.slice(1)))?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); }
   if (!b) return; const t = b.dataset;
   if (t.step) step(+t.step);
-  if (t.hue) { st.hue = rgb[t.hue]; $$('[data-hue]').forEach(x => x.setAttribute('aria-pressed', x === b)); kick(); M.wake(2); if (calm) settle(); }
+  if (t.hue) { st.hue = sand?.rgb[t.hue]; $$('[data-hue]').forEach(x => x.setAttribute('aria-pressed', x === b)); if (!M) return; kick(); M.wake(2); if (calm) settle(); }
   if (t.pot) pot(+t.pot);
   if (t.title) { $$('[data-title]').forEach(x => x.setAttribute('aria-pressed', x === b)); rewrite({ title: t.title }); }
-  if (t.copy) navigator.clipboard?.writeText(t.copy).then(() => read('Copied: ' + t.copy), () => read('Copying is blocked here. The address is ' + t.copy)).finally(() => { st.s.nod = 1; if (!st.step) step(1); kick(); M.wake(2); });
+  if (t.copy) navigator.clipboard?.writeText(t.copy).then(() => read('Copied: ' + t.copy), () => read('Copying is blocked here. The address is ' + t.copy)).finally(() => { st.s.nod = 1; if (!st.step) step(1); if (M) { kick(); M.wake(2); } });
 });
 // pointing at a line of the list lifts the matching thing off the shelf
 for (const [on, off] of [['pointerover', 'pointerout'], ['focusin', 'focusout']]) { $('#p-work').addEventListener(on, e => { const i = $$('#p-work .list a').indexOf(e.target.closest('a')); if (i >= 0 && st.id === 'work') { st.hot = i; kick(); M.wake(2); if (calm) settle(); } }); $('#p-work').addEventListener(off, () => { if (st.id === 'work') { st.hot = -1; kick(); M.wake(1.5); if (calm) settle(); } }); }
 addEventListener('popstate', route); addEventListener('hashchange', route);
 $('#sound').onclick = sound; $('#plain').onclick = () => plain(live());
-if (qs.has('debug')) window.dbg = { st, scenes: Object.keys(SCENES).filter(k => k !== 'name' && k !== 'word'), get M() { return M; }, go, step, pot, rewrite, answer, Q, get snd() { return snd; }, frame: (n = 1, dt = 1 / 60, draw = true) => { for (let i = 0; i < n; i++) work(dt, draw && i === n - 1); } };
-try { boot(); } catch (e) { console.warn('No live matter here, showing the text instead.', e.message); plain(true, true); }
+if (qs.has('debug')) window.dbg = { st, get scenes() { return Object.keys(SCENES).filter(k => !['name', 'word', 'recipe', 'recipe0'].includes(k)); }, get M() { return M; }, go, step, pot, rewrite, answer, think, Q, LEVELS, get snd() { return snd; }, get calm() { return calm; }, frame: (n = 1, dt = 1 / 60, draw = true) => { for (let i = 0; i < n; i++) work(dt, draw && i === n - 1); } };
+
+// ---------- first the words, then the sand ----------
+{ const h = location.hash.slice(1), id = known(h) ? h : 'name'; st.id = id; if (live() && id !== 'name') { panel(id); read(hello(id)); } else if (live()) $$('article:not(.on)').forEach(a => { a.inert = true; }); if (matchMedia('(pointer: fine)').matches && id === 'name' && live()) $('#q').focus({ preventScroll: true }); }
+const fetchSand = () => boot().catch(e => { console.warn('No sand here, the words stay.', e.message); plain(true, true); });
+if (live()) {
+  const saver = navigator.connection?.saveData || matchMedia('(prefers-reduced-data: reduce)').matches;
+  if (saver && !qs.has('debug')) { read('Your phone is saving data, so I have not loaded the sand. Everything else works.'); ask([['Load the sand (about 1 MB)', () => { read('Fetching the sand.'); fetchSand(); }]]); }
+  else requestAnimationFrame(() => setTimeout(fetchSand, 0)); // after the first picture of the page
+} else plain(true, true);

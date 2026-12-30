@@ -1,106 +1,49 @@
 ---
-title: "AI agent stuck in a loop? Set three limits"
-dek: "Cap the rounds, the rounds without progress, and the money. Here are the numbers I use, and the loop of my own that all three missed."
+title: "AI agent stuck in a loop? Cap whatever says no"
+dek: "A check of mine refused to let agents finish 2,382 times in three days. The three limits I use, and the one that was missing."
 date: 2026-07-08
 updated: 2026-12-31
 work: trellis
 ---
 
-# AI agent stuck in a loop? Set three limits
+# AI agent stuck in a loop? Cap whatever says no
 
-> Cap the rounds, the rounds without progress, and the money. Here are the numbers I use, and the loop of my own that all three missed.
+Between 15 and 17 December, a check in my own tooling refused to let Codex sessions finish 2,382 times. There were 19 sessions, and one of them was turned back more than 1,800 times.
 
-Give the agent three limits before it starts, and stop at whichever comes first: how many rounds it may run, how many rounds may pass with nothing changing, and how much it may spend. Then put the limit in code, outside the agent, because a stuck agent is a poor judge of whether it is stuck. My defaults are 100 rounds, 3 rounds without progress and 1,000 US dollars, and for "fix it, check it, fix it again" work I allow only 3 rounds.
+If you have an agent doing this now, kill the session, then find whatever keeps telling it "no, try again" and put a counter on it. That may be a stop hook, a reviewer, a failing test or a retry inside your own product. Limits on the agent's run help too, and mine are further down, but they didn't help here.
 
-## The three limits
+## What was refusing them
 
-| Limit | My default | What it catches |
+The check is a stop hook. It runs when the agent says it is done, and if something is wrong it says so and sends the agent back to work, which is exactly what you want when a test is failing. None of these refusals was about a test. In 2,188 of them the hook was complaining that two installed parts of my own tooling had different versions, and in the other 194 that it couldn't open a folder. An agent working on somebody's feature can't repair either of those, so it did the only thing available: it tried to finish, was refused, and tried again.
+
+I already had a rule for loops at the time. Every unattended job had to declare three ceilings, and the policy itself says that nothing in it interrupts a running agent. But nobody had thought of the hook as a loop, so no job had declared a ceiling for it.
+
+Release 1.8.0 of the kit, which is called [Trellis](https://github.com/Zireael26/trellis), dealt with the version mismatch, and the audit a week later found no loop since. It didn't deal with the gap underneath. When the *work* is at fault, the hook gives way on its own: a second refusal in a row over the same files lets the agent stop, marks the work as unverified, and leaves the push to be refused later. When the *tooling* is at fault, there is still no such exit in 1.11.2 for Codex or Claude Code sessions. Claude Code would eventually step in with a limit of its own; for Codex I know of nothing that would.
+
+If you write one of these hooks, count the infrastructure errors in the same counter as the real ones, or better, let the agent stop at the first and tell a person, because no amount of trying will fix a missing folder.
+
+## The same gap in a product
+
+There was a cousin of this waiting in VeriCite, our product for asking questions about documents. When the search results looked weak, the code would split the question and search again. If the splitting step failed, it handed back the original question, which would have brought back the same weak results, and so on until the framework gave up. The feature was switched off in production, and an audit in June caught it from the code, so no reader ever met it.
+
+The fix is one retry, and the important part is that a *failed* retry uses it up. A counter that only moves on success never reaches its limit in the one case you need it.
+
+## The limits I set on a run
+
+| Limit | Default | Comment |
 |---|---|---|
-| Rounds | 100 | A loop that never ends |
-| Rounds with no progress | 3 | A loop that is busy and getting nowhere |
-| Money | $1,000 a run | A loop that is getting somewhere at a silly price |
+| Rounds | 100 | a backstop; most jobs should set far less |
+| Rounds with no progress | 3 | needs a signal that a script can read |
+| Money | $1,000 | also a backstop: my nightly planning job has $60 |
+| Attempts at one failing check | 3 | then stop and write down what was tried |
 
-Start much lower than my first and third numbers. They are fallbacks for long unattended jobs, and a job should set its own. My nightly planning job has a ceiling of $60.
+The second is the useful one, provided you choose the signal before the run and don't ask the agent for its opinion: a new commit, a changed file, a shorter to-do list. The fourth is there because by the third failed patch the agent is normally wrong about the cause, and a fourth on the same theory is more code to undo. Three is a default I have never compared with two or five. The [whole policy](https://github.com/Zireael26/trellis/blob/main/core-rules/loop-safety.md) is public.
 
-In config it looks like this:
+## If it is Claude Code that is stuck
 
-```json
-{
-  "loop_safety": {
-    "max_iterations": 100,
-    "no_progress_iterations": 3,
-    "budget_ceiling_usd": 1000
-  }
-}
-```
+Claude Code has a few brakes built in, as of late December:
 
-The full policy, with these numbers, is in [loop-safety.md](https://github.com/Zireael26/trellis/blob/main/core-rules/loop-safety.md) in my open-source kit, [Trellis](https://github.com/Zireael26/trellis).
-
-## How do you measure progress?
-
-Pick one thing a script can check, and pick it before the run:
-
-- a new commit, for a job that ships changes
-- a file that changed, for an editing job
-- a shorter to-do list, for a queue
-- a new finding, for an audit
-
-Don't ask the agent whether it is making progress. It will usually say yes.
-
-If two rounds pass and the signal hasn't moved, the third is the last. The agent then writes down which limit it hit, the last thing that worked, what it spent and what is still open. It doesn't carry on by itself after that.
-
-## Why only three rounds for fixes?
-
-When a check has failed three times, the agent is normally wrong about the cause, and a fourth patch on the same theory adds more code to undo. So after three it stops and lists what it tried and which guesses turned out false.
-
-Review loops need the cap for another reason. An AI reviewer can nearly always find one more thing. Mine stops early once a round has no serious finding, and the small ones get written down for later.
-
-Three is a choice. I haven't tested it against two or five.
-
-## The loop my limits missed
-
-Between 15 and 17 December 2026, a check in my own kit refused to let Codex sessions finish 2,382 times, across 19 sessions. One session was refused more than 1,800 times.
-
-The check runs when an agent says it is done. If something is wrong, it says no and gives a reason, and the agent goes back to work. That is fine when the reason is a failing test. Here is what the reasons were:
-
-- 2,188 said that two installed parts of my own tooling were different versions.
-- 194 said that a folder could not be opened.
-
-None of them was about the code, and the agent couldn't fix either from where it stood. So it tried to finish, was refused, and tried again.
-
-All three limits existed at the time. None applied, because nobody had called this a loop. It was a check. My policy file even admits the weakness: it is a rule that jobs declare and follow, and nothing in it interrupts a running agent.
-
-The mismatched versions were fixed in release 1.8.0, and I know of no such loop since. I did not measure what it cost in tokens, so I can't give you a figure.
-
-The missing cap is still missing. For ordinary failures my check already gives way: the second refusal in a row on the same files lets the agent stop, and the work is marked as unverified. Faults in the tooling were left out of that rule. I read the code again on 31 December 2026, at version 1.11.3, and a tooling fault still refuses a Codex or Claude Code session every time. Claude Code has its own limit, described below. For Codex, my check has none.
-
-What I took from it: anything that can say "no, try again" is a loop, and needs its own cap. If the reason is about the tooling, tell a person and let the agent stop.
-
-## A loop waiting inside a product
-
-This one never ran. An audit in June 2026 found it by reading the code of VeriCite, which answers questions from an institution's own documents, and the feature was switched off in production.
-
-When search results looked weak, the code would split the question up and search again. If the splitting step had failed, it would have handed back the same question, got the same weak results, and gone round until the framework's own limit killed the request.
-
-The fix was a counter with a default of one retry. It counts failed attempts as well as good ones, and after that the product answers with what it has.
-
-Counting the failures is the part that is easy to miss. If a failed round doesn't add to the count, the cap never arrives.
-
-## If Claude Code is stuck in a loop
-
-Claude Code has some limits of its own:
-
-- After stop hooks have continued a turn eight times in a row, Claude Code [ends the turn anyway](https://code.claude.com/docs/en/hooks). The count resets whenever Claude calls a tool, so an agent that does something useless between refusals can keep going. `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` raises the eight.
-- Your hook receives `stop_hook_active`, which is true when the agent is already continuing because of a stop hook. Read it.
-- For [`/goal`](https://code.claude.com/docs/en/goal), the docs suggest putting the limit in the goal, such as "or stop after 20 turns".
-- In print mode there are [`--max-turns` and `--max-budget-usd`](https://code.claude.com/docs/en/cli-reference).
-
-I checked these on 31 December 2026. They change often.
-
-## What these limits don't do
-
-They bound the damage. They don't make the agent right, and an agent can make real progress on the wrong task for a hundred rounds. The money limit is also an estimate, since some tools leave out what their helper agents spent.
-
-I have no count of runs these limits have saved. What I have is a clear record of one place where they were missing.
-
-If the agent stuck in the loop is Codex, [what broke when I ran it inside Claude Code](/writing/gptx-in-trellis) may help. The rest of the rules are in [one rulebook for many coding agents](/writing/trellis), and there is more about the product above at [/work/vericite](/work/vericite).
+- It [ends the turn anyway](https://code.claude.com/docs/en/hooks) after a stop hook has blocked eight times in a row. The count goes back to zero whenever the agent calls a tool, so one that does some pointless thing between refusals can go on much longer. `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` changes the eight.
+- Your hook is told, through `stop_hook_active`, that the agent is only still running because a stop hook sent it back. Check that before you block again.
+- For [`/goal`](https://code.claude.com/docs/en/goal), write the limit into the goal itself: "or stop after 20 turns".
+- In print mode, use [`--max-turns` and `--max-budget-usd`](https://code.claude.com/docs/en/cli-reference).

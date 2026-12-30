@@ -10,6 +10,6 @@ let sheet; function reuse(s, n) {
   return { ...s, tar, kol };
 }
 self.onmessage = async e => {
-  const { id, shape, args, n } = e.data; await fonts; if (args && /[\u0900-\u097f]/.test(args.lines?.join('') || '')) await needDeva();
+  const { id, shape, args, n } = e.data; await fonts; if (args && /[\u0900-\u097f]/.test(JSON.stringify(args))) await needDeva();
   try { let s = SHAPES[shape](n, args || {}); if (shape === 'writing') s = reuse(s, n); delete s.tag; self.postMessage({ id, ...s, slot: SHAPES.slot }, [s.tar.buffer, s.kol.buffer, s.pick.buffer]); } catch (err) { self.postMessage({ id, error: String(err?.stack || err) }); }
 };

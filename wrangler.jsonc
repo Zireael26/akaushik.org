@@ -47,8 +47,19 @@
     }
   ],
 
-  // Everything Next prerendered — including all 20 satori OG cards, which are
-  // generated at build time in Node and never rendered inside the Worker.
+  // The AI behind the front page's question box (worker/ask.ts). OFF until ASK_AI_ENABLED is
+  // exactly "true"; to stop it at once, set it to anything else and deploy, or change the variable
+  // in the dashboard. ANTHROPIC_API_KEY is a secret on each Worker and is never written here.
+  // ASK_DAILY_USD is what all visitors together may spend in one UTC day.
+  //
+  // AskLedger is a SQLite-backed Durable Object with one instance. Each Worker has its own, so
+  // preview and production never share a budget. Bindings and vars are not inherited, so every
+  // env repeats them; the migration is inherited.
+  "vars": { "ASK_AI_ENABLED": "false", "ASK_ORIGINS": "https://akaushik.org", "ASK_DAILY_USD": "3" },
+  "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }] },
+  "migrations": [{ "tag": "ask-ledger-v1", "new_sqlite_classes": ["AskLedger"] }],
+
+  // The pictures, the fonts, the hashed scripts and what Next prerendered.
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
@@ -67,6 +78,8 @@
       "routes": [{ "pattern": "beta.akaushik.org", "custom_domain": true }],
       "triggers": { "crons": ["17 4 * * *"] },
       "kv_namespaces": [{ "binding": "STATS_KV", "id": "d161daaa970f4223abbde07120038654" }],
+      "vars": { "ASK_AI_ENABLED": "false", "ASK_ORIGINS": "https://beta.akaushik.org", "ASK_DAILY_USD": "1" },
+      "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }] },
       "ratelimits": [
         {
           "name": "MCP_RATE_LIMITER",
@@ -109,6 +122,8 @@
       ],
       "triggers": { "crons": ["17 4 * * *"] },
       "kv_namespaces": [{ "binding": "STATS_KV", "id": "70cd5d23d1cb419ea822c5a5738a253c" }],
+      "vars": { "ASK_AI_ENABLED": "false", "ASK_ORIGINS": "https://akaushik.org", "ASK_DAILY_USD": "3" },
+      "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }] },
       "ratelimits": [
         {
           "name": "MCP_RATE_LIMITER",

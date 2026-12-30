@@ -17,8 +17,9 @@ export function worst(system, schema, content) { const b = s => new TextEncoder(
 export function endpoint(base = 'https://api.anthropic.com') { const u = new URL(base), here = ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname); if (!here && u.origin !== 'https://api.anthropic.com') throw new Error('that address is not allowed for the AI service'); return { url: u.origin + '/v1/messages', here }; }
 
 export async function* ask({ key, base, system, schema, content, signal, fetcher = fetch }) {
-  const { url } = endpoint(base), res = await fetcher(url, { method: 'POST', redirect: 'error', signal, headers: { 'content-type': 'application/json', 'anthropic-version': '2026-10-21', 'x-api-key': key }, body: body(system, schema, content) });
-  if (!res.ok || !res.body) { let type = ''; try { type = String((await res.json())?.error?.type || '').replace(/[^a-z_]/g, '').slice(0, 40); } catch {} throw new ApiError(res.status, type); }
+  const { url } = endpoint(base), res = await fetcher(url, { method: 'POST', redirect: 'manual', signal, headers: { 'content-type': 'application/json', 'anthropic-version': '2026-10-21', 'x-api-key': key }, body: body(system, schema, content) });
+  if (!res.ok || !res.body) // a redirect is a failure too: the key never follows one (Workers has no redirect: 'error')
+    { let type = ''; try { type = String((await res.json())?.error?.type || '').replace(/[^a-z_]/g, '').slice(0, 40); } catch {} throw new ApiError(res.status, type); }
   const rd = res.body.getReader(), dec = new TextDecoder(); let buf = '', size = 0, usage = null, whole = false, stop = null;
   try {
     for (;;) {

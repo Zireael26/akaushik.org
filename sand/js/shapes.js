@@ -1,5 +1,6 @@
 // Everything the matter can build. Each shape is a set of coloured points with normals, made from geometry in code.
 import * as T from '../lib/three-lite.js';
+import { clean, layout } from './recipe.js';
 
 const lin = h => [1, 3, 5].map(i => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2));
 export const INK = { marigold: '#f5a50a', vermilion: '#e23a1c', indigo: '#23408f', leaf: '#1d8a52', bone: '#f4ead2', coal: '#2b2a2c', pink: '#ef5f86', ash: '#b4b5b1', slate: '#63676a', wood: '#8a4a22', sky: '#6db4d6', brick: '#c2502c' };
@@ -99,6 +100,12 @@ const slope = (x, z) => { const e = 1e-3; return [(loss(x + e, z) - loss(x - e, 
 export function descent(rate, keep, n) { let x = -2.75, z = -1.75, vx = 0, vz = 0; const P = [[x, z]]; for (let i = 0; i < n; i++) { const [gx, gz] = slope(x, z); vx = vx * keep - gx * rate; vz = vz * keep - gz * rate; x += vx; z += vz; P.push([x, z]); } return P; }
 // three ways down the same valley: small steps arrive, steps that are too big never settle, momentum rolls through the bumps
 export const WAYS = [descent(.2, 0, 60), descent(3.4, 0, 24), descent(.006, .955, 260)];
+
+// a round tube through points, bent smoothly
+function tube(P, r) {
+  const at = t => { const n = P.length - 1, s = Math.min(n - 1e-6, Math.max(0, t * n)), i = s | 0, u = s - i, [a, b, c, d] = [P[Math.max(0, i - 1)], P[i], P[i + 1], P[Math.min(n, i + 2)]]; return V(...[0, 1, 2].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u * u + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u * u * u))); };
+  return (u, v) => { const p = at(u), t = at(Math.min(1, u + .01)).sub(at(Math.max(0, u - .01))); if (t.length() < 1e-6) t.set(0, 1, 0); t.normalize(); const side = Math.abs(t.y) > .9 ? V(1, 0, 0) : V(0, 1, 0), a = V().crossVectors(t, side).normalize(), b = V().crossVectors(t, a), k = v * Math.PI * 2, c = Math.cos(k) * r, s = -Math.sin(k) * r; return [p.x + a.x * c + b.x * s, p.y + a.y * c + b.y * s, p.z + a.z * c + b.z * s]; };
+}
 
 export const SHAPES = {
   name(n, a) { const b = a.tall ? rows(new Build(), ['ABHI', 'SHEK', 'KAUS', 'HIK'], { max: 6.6, hmax: 1.8, z: .62 }) : rows(new Build(), ['ABHISHEK', 'KAUSHIK'], { max: 12.4, hmax: 1.95, z: .7 }); return b.finish(n, .88, 'marigold'); },
@@ -229,6 +236,17 @@ export const SHAPES = {
     { const s = []; for (let i = 0; i < 26; i++) { const y0 = -i * .075, w = 5.3 * (1 - i / 26); s.push(w); b.box(w, .085, .1, { p: [0, y0 - .04, 0], c: i > 23 ? 'indigo' : 'bone', g: 1, d: 1.3, b: .02 }); } } for (const s of [-1, 1]) b.box(3.28, .09, .13, { p: [s * 1.32, -.96, 0], r: [0, 0, s * .634], c: 'indigo', g: 1, d: 2 }); b.cyl(.44, .47, .16, { p: [0, -1.72, .08], r: [Math.PI / 2, 0, 0], c: 'vermilion', g: 1, d: 2.4 }); b.text('A', { h: .4, z: .08, p: [0, -1.92, .18], c: 'bone', g: 1, d: 5, back: 0, floor: false });
     b.box(4.9, 3.0, .08, { p: [0, 0, 0], c: 'marigold', g: 2, d: 1.2, b: .03 }); b.text('HELLO@', { h: .58, z: .1, p: [0, .62, .06], c: 'coal', g: 2, d: 3, back: 0, floor: false }); b.text('AKAUSHIK.ORG', { h: .38, z: .1, p: [0, -.12, .06], c: 'indigo', g: 2, d: 3.4, back: 0, floor: false, st: 'normal' });
     return b.finish(n, .9, 'bone', .035);
+  },
+  // whatever an answer asks for, from a checked and laid out recipe
+  recipe(n, { rec, small }) {
+    const t = new Build(), l = layout(clean(rec), s => { t.lastWidth = 0; t.text(s, { h: 1 }); return t.lastWidth || .5; }, { least: small ? .34 : .2 }), b = new Build();
+    for (const p of l.parts) {
+      const [x, y, z] = p.size, o = { p: p.at, r: p.turn, c: p.color, g: p.group };
+      if (p.kind === 'box') b.box(x, y, z, o); else if (p.kind === 'slab') b.box(x, y, z, { ...o, b: Math.min(x, y, z) * .48 }); else if (p.kind === 'ball') b.ball(.5, { ...o, s: p.size }); else if (p.kind === 'cylinder') b.cyl((z || x) / 2, x / 2, y, o); else if (p.kind === 'cone') b.cyl(.02, x / 2, y, o); else if (p.kind === 'ring') b.geo(new T.TorusGeometry(x / 2, Math.min(y, x) / 2, 14, 56), o);
+      else if (p.kind === 'lathe') b.lathe(p.points, { ...o, flip: false }); else if (p.kind === 'tube') b.param(tube(p.points, x / 2), p.points.length * 8, 12, o);
+      else if (p.kind === 'text') { const m = M(p.at, p.turn).multiply(M([0, -y / 2, 0])); b.base = m; b.text(p.text, { h: y, z, c: p.color, g: p.group, d: small ? 5 : 3, back: .05 }); b.base = new T.Matrix4(); }
+    }
+    return { ...b.finish(n, .88, l.ground, .035), size: l.size, moves: l.moves };
   },
   studios(n) {
     const b = new Build(), at = [], C = ['vermilion', 'marigold', 'leaf', 'indigo', 'pink', 'sky', 'brick']; C.forEach((c, i) => { const x = (i - 3) * 1.5, s = [.62, .78, .56, .82, .6, .74, .66][i], z = Math.abs(i - 3) * -.28 + (i % 2) * .45, k = i % 3; const P = k === 0 ? [[.001, 0], [.55, .02], [.9, .5], [.95, 1], [.6, 1.6], [.42, 1.8], [.55, 2], [.45, 2.02], [.3, 1.8], [.001, 1.75]] : k === 1 ? [[.001, 0], [.6, .02], [.8, .9], [.95, 1.7], [1.02, 1.72], [.95, 1.9], [.82, 1.88], [.75, 1.6], [.001, 1.5]] : [[.001, 0], [.7, .03], [1, .6], [.8, 1.25], [.34, 1.7], [.32, 2.4], [.46, 2.55], [.38, 2.57], [.22, 2.4], [.001, 2.3]]; b.lathe(P.map(p => [p[0] * s, p[1] * s]), { c, g: i + 1 }); b.cyl(s * .97, s * .97, .1 * s, { p: [0, s * (k === 0 ? .95 : k === 1 ? 1.35 : .62), 0], c: 'bone', g: i + 1, d: 1.4 }); at.push([x, z, s * [2, 1.9, 2.57][k]]); });

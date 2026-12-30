@@ -4,14 +4,12 @@ header{padding:calc(var(--pad)*.7 + env(safe-area-inset-top)) var(--right) 0 var
 article p:has(>.more){margin-top:1rem}
 .list strong{font-weight:640;font-size:1.16rem}
 .titles a{text-decoration-color:transparent}.titles a:is(:hover,:focus-visible){text-decoration-color:var(--mark)}
-.line{font-weight:740;font-stretch:112%;letter-spacing:-.022em;line-height:1.06;text-wrap:balance}
 .steps p:empty{display:none}
 
 /* one plain document */
 .plain h1{font-size:clamp(2.9rem,11vw,8rem);line-height:.9;max-width:none;margin-left:-.045em}
 .plain h1 span{display:block}
 .plain main>h1{margin-bottom:calc(1.2rem - clamp(3rem,7vw,5.5rem))}
-.plain .line{font-size:clamp(1.4rem,2.6vw,2.1rem);max-width:24ch;margin-top:1.1rem}
 .plain .titles li{max-width:40rem}
 .plain main{padding:var(--pad) var(--right) var(--pad) var(--left);margin:0}
 .plain article p{max-width:34rem}
@@ -19,11 +17,10 @@ article p:has(>.more){margin-top:1rem}
 
 /* the live world: the same words, one panel at a time */
 .live nav.site,.live footer.site{display:none}
-.live .line{font-size:clamp(1.55rem,2.5vw,2.3rem);max-width:none}
 /* the name in type holds the place until the name in sand stands */
-.live h1{position:fixed;inset:0;height:62dvh;display:grid;place-content:center;text-align:center;pointer-events:none;font-size:min(12.6vw,25dvh);line-height:.86;font-weight:760;color:var(--indigo);letter-spacing:-.03em;transition:opacity .35s}
+.live h1{position:fixed;inset:0;width:auto;height:62dvh;overflow:visible;clip-path:none;white-space:normal;display:grid;place-content:center;text-align:center;pointer-events:none;font-size:min(12.6vw,25dvh);line-height:.86;font-weight:760;color:var(--indigo);letter-spacing:-.03em;transition:opacity .35s}
 .live h1 span{display:block}
-[data-sand=on] .live h1{opacity:0}
+.live #matter.on~main>h1{opacity:0}
 .live main:not(:has(#p-name.on))>h1{display:none}
 @media (orientation:portrait){.live h1{height:56dvh;font-size:min(18.5vw,12dvh)}}
 .live main{left:var(--left)}

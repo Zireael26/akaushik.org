@@ -1,0 +1,110 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+const WORK = ['Neev', 'VeriCite', 'Bluehost AI Builder', 'curat.money', 'Trellis', 'EffiSite', 'ClusterBid'];
+const noGl = () => {
+  Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined });
+};
+
+/** What a person can read, one line of text at a time, without the switch that differs by design. */
+const words = (page: Page) =>
+  page.locator('main').evaluate((main) => (main as HTMLElement).innerText.replace(/\s+/g, ' ').trim());
+
+test.describe('without scripts', () => {
+  test.use({ javaScriptEnabled: false });
+  test('the front page has every word, heading and link', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('h1')).toHaveText(/Abhishek\s+Kaushik/);
+    await expect(page.locator('h1')).toBeVisible();
+    for (const name of WORK) await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    for (const name of ['Work', 'Writing', 'About', 'Contact']) await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    await expect(page.locator('main a[href^="/work/"]')).toHaveCount(7);
+    expect(await page.locator('main a[href^="/writing/"]').count()).toBeGreaterThanOrEqual(5);
+    await expect(page.locator('main a[href="mailto:hello@akaushik.org"]').first()).toBeVisible();
+  });
+});
+
+test('no WebGL, and no scripts, give the same words', async ({ browser, baseURL }) => {
+  const read = async (options: { javaScriptEnabled: boolean }) => {
+    const context = await browser.newContext({ baseURL, ...options });
+    const page = await context.newPage();
+    if (options.javaScriptEnabled) await page.addInitScript(noGl);
+    await page.goto('/');
+    await page.waitForLoadState('load');
+    const text = await words(page);
+    await context.close();
+    return text;
+  };
+  expect(await read({ javaScriptEnabled: true })).toBe(await read({ javaScriptEnabled: false }));
+});
+
+test('without WebGL it is one plain page that passes axe', async ({ page, browserName }) => {
+  await page.addInitScript(noGl);
+  await page.goto('/');
+  await expect(page.locator('body')).toHaveClass(/plain/);
+  await expect(page.getByRole('heading', { name: 'ClusterBid', exact: true })).toBeVisible();
+  if (browserName !== 'chromium') return;
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+});
+
+test('with the AI switched off, the page says nothing about one and asks the server nothing', async ({ page, request }) => {
+  expect(await (await request.get('/')).text()).not.toMatch(/Claude, an AI|Ask the AI/);
+  const asked: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/api/')) asked.push(r.url());
+  });
+  await page.goto('/');
+  await expect(page.locator('body')).toHaveClass(/live|plain/);
+  if ((await page.locator('body').getAttribute('class')) !== 'live') return;
+  await page.locator('#q').fill('why is the sky blue at noon');
+  await page.locator('#q').press('Enter');
+  await expect(page.locator('#read')).toContainText('Nothing I know matches');
+  expect(asked).toEqual([]);
+});
+
+test.describe('the sand', () => {
+  // A small software-drawn run costs minutes on the other projects and shows nothing new.
+  test.skip(({ browserName, viewport }) => browserName !== 'chromium' || viewport?.width !== 1440);
+
+  test('arrives after the words, with no complaint from the security policy', async ({ page }) => {
+    test.slow();
+    const complaints: string[] = [];
+    page.on('console', (m) => {
+      if (m.type() === 'error') complaints.push(m.text());
+    });
+    await page.goto('/');
+    await expect(page.locator('h1')).toBeVisible();
+    // the engine either stands, or finds the device too slow and leaves the plain page
+    await expect(page.locator('#matter.on, body.nogl').first()).toBeAttached({ timeout: 60_000 });
+    const [engine, loaded] = await page.evaluate(() => [
+      performance.getEntriesByType('resource').find((entry) => entry.name.includes('/js/engine'))?.startTime ?? 0,
+      (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming).loadEventStart,
+    ]);
+    expect(engine).toBeGreaterThanOrEqual(loaded!);
+    expect(complaints.filter((text) => /content security|refused/i.test(text))).toEqual([]);
+  });
+
+  test('the question box and the list work from the keyboard, before the sand is there', async ({ page }) => {
+    await page.route(/engine/, (route) => route.abort());
+    await page.goto('/#work');
+    await expect(page.locator('#p-work')).toHaveClass(/on/);
+    await page.goto('/');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.skip')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#q')).toBeFocused();
+    await page.keyboard.type('truck');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/#neev$/);
+  });
+
+  test('with reduced motion it makes one still picture', async ({ page }) => {
+    test.slow();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/?debug');
+    await expect(page.locator('#matter.on, body.nogl').first()).toBeAttached({ timeout: 60_000 });
+    if (await page.locator('body.nogl').count()) return;
+    expect(await page.evaluate(() => (window as unknown as { dbg: { calm: boolean } }).dbg.calm)).toBe(true);
+  });
+});

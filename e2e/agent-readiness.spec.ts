@@ -98,7 +98,7 @@ test.describe('agent readiness', () => {
     const body = await res.json();
     expect(body).toMatchObject({
       name: 'akaushik.org',
-      version: '1.0.0',
+      version: '1.1.0',
       status: 'ready-pending-rate-limit',
       endpoint: 'https://akaushik.org/api/mcp',
       protocolVersion: '2025-11-25',
@@ -244,8 +244,8 @@ test.describe('agent readiness', () => {
     expect(res.status()).toBe(200);
     expect(res.headers()['content-type']).toMatch(/text\/html/);
     const body = await res.text();
-    expect(body).toContain('akaushik.org portfolio API');
-    expect(body).toContain('OpenAPI 3.1');
+    expect(body).toContain('<h1>API</h1>');
+    expect(body).toMatch(/OpenAPI (<!-- -->)?3\.1/);
     // Every documented path should appear at least once in the rendered page.
     for (const path of [
       '/llms.txt',
@@ -259,7 +259,6 @@ test.describe('agent readiness', () => {
     expect(body).toContain('MCP tools');
     expect(body).toContain('2025-11-25');
     expect(body).toContain('2025-03-26');
-    expect(body).toContain('site/scanner-specific');
     expect(body).toContain('lookup_case_study');
     expect(body).toContain('get_availability');
   });

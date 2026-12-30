@@ -12,14 +12,17 @@
  * fonttools (`pip install fonttools brotli`); without it the committed subset is kept.
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeEssays } from './sand-essays.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const OUT = join(ROOT, 'sand');
-const PARTS = ['index.html', 'style.css', 'js', 'lib', 'fonts', 'server'];
+// This repository is public, so the list is short and exact: never the whole folder.
+const SERVER = ['ask.js', 'body.js', 'claude.js', 'essays.js', 'ledger.js', 'prompt.js', 'sources.js'].map((name) => `server/${name}`);
+const PARTS = ['index.html', 'style.css', 'js', 'lib', 'fonts', 'make-essays.mjs', ...SERVER];
 
 const [from, ref = 'HEAD'] = process.argv.slice(2);
 if (!from) {
@@ -54,6 +57,14 @@ cpSync(stage, OUT, { recursive: true });
 rmSync(stage, { recursive: true, force: true });
 writeFileSync(join(OUT, 'SOURCE.json'), `${JSON.stringify({ commit }, null, 2)}\n`);
 console.log(`sand: copied ${commit}`);
+
+// Links in answers stay on whichever host serves the page.
+const sources = join(OUT, 'server', 'sources.js');
+const before = readFileSync(sources, 'utf8');
+const after = before.replace(/export const SITE = '[^']*'/, () => "export const SITE = ''");
+if (after === before && !before.includes("SITE = ''")) throw new Error('server/sources.js no longer has SITE');
+writeFileSync(sources, after);
+writeEssays();
 
 // The page font: Latin, the marks used in prose, the rupee and a few arrows.
 const FONT = join(ROOT, 'styles', 'anek-page.woff2');

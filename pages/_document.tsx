@@ -1,7 +1,7 @@
 import { Head, Html, Main, NextScript, type DocumentProps } from 'next/document';
 
 /**
- * The front page starts as "plain", one readable document. client/front-first.js turns it into the
+ * The front page starts as "plain", one readable document. A script (sand/js/first.js) turns it into the
  * live world before the first picture, when there is a script and a graphics card to do it with.
  */
 export default function Document({ __NEXT_DATA__ }: DocumentProps) {

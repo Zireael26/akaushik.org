@@ -9,9 +9,10 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23f5a50a' d='M3 27 16 5l13 22z'/%3E%3Cpath fill='%2323408f' d='M3 27l4-7h18l4 7z'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<link rel="modulepreload" href="js/main.js"><link rel="modulepreload" href="js/engine.js"><link rel="modulepreload" href="js/scenes.js"><link rel="modulepreload" href="js/shapes.js"><link rel="modulepreload" href="js/understand.js"><link rel="modulepreload" href="lib/three-lite.js">
+<link rel="modulepreload" href="js/main.js"><link rel="modulepreload" href="js/understand.js"><link rel="modulepreload" href="js/say.js"><link rel="modulepreload" href="js/ai.js">
 </head>
 <body class="plain" data-scene="name">
+<script src="js/first.js"></script>
 <a class="skip" href="#q">Skip to the question box</a>
 <canvas id="matter" tabindex="0" role="img" aria-label="A scene made of coloured sand, with a steel ball. The arrow keys roll the ball."></canvas>
 
@@ -21,8 +22,9 @@
 </header>
 
 <main id="main">
-  <article id="p-name">
-    <h1><span class="vh">Abhishek Kaushik. </span>I build AI that tells you what it knows, and says so when it doesn’t.</h1>
+  <article id="p-name" class="on">
+    <h1>Abhishek Kaushik</h1>
+    <p class="lead">I build AI that tells you what it knows, and says so when it doesn’t.</p>
   </article>
 
   <article id="p-work">
@@ -51,8 +53,8 @@
       <p data-for="1">Two come off before it leaves. The truck goes out with ten.</p>
       <p data-for="2">Two are still owed. Neev keeps that number in view.</p>
     </div>
-    <p class="small">An example order, not customer data. India has roughly 63 million small businesses, most of them running on WhatsApp, paper ledgers and Tally.</p>
-    <p><a class="out" href="https://onneev.com">onneev.com</a></p>
+    <p class="small">An example order, not customer data.</p>
+    <p><a class="out" href="https://onneev.com">onneev.com</a> <a class="case" href="https://akaushik.org/work/neev">Case study</a></p>
   </article>
 
   <article id="p-vericite">
@@ -65,7 +67,7 @@
       <p data-for="1">The answer comes back with its page, so anyone can check it.</p>
       <p data-for="2">If no page holds the answer, you get told that. No guess.</p>
     </div>
-    <p><a class="out" href="https://vericite.ai">vericite.ai</a></p>
+    <p><a class="out" href="https://vericite.ai">vericite.ai</a> <a class="case" href="https://akaushik.org/work/vericite">Case study</a></p>
   </article>
 
   <article id="p-bluehost">
@@ -80,7 +82,7 @@
       <p data-for="2" class="hues"><button type="button" data-hue="leaf" aria-pressed="true"><i style="background:#1d8a52"></i>Green</button><button type="button" data-hue="indigo" aria-pressed="false"><i style="background:#23408f"></i>Blue</button><button type="button" data-hue="pink" aria-pressed="false"><i style="background:#ef5f86"></i>Pink</button></p>
     </div>
     <p class="small">Underneath: an agents framework that runs the builder and other agents, a shared AI gateway, and a credit system.</p>
-    <p><a class="out" href="https://www.bluehost.com/ai-builder">bluehost.com/ai-builder</a></p>
+    <p><a class="out" href="https://www.bluehost.com/ai-builder">bluehost.com/ai-builder</a> <a class="case" href="https://akaushik.org/work/bluehost-agents">Case study</a></p>
   </article>
 
   <article id="p-curat">
@@ -93,6 +95,7 @@
       <p data-for="1">Take it off. Every card gets the same three weights: sources, custody, countries.</p>
       <p data-for="2">When something isn’t known, it stays on the scale, in grey.</p>
     </div>
+    <p><a class="out" href="https://curat.money">curat.money</a> <a class="case" href="https://akaushik.org/work/curat-money">Case study</a></p>
   </article>
 
   <article id="p-trellis">
@@ -132,7 +135,7 @@
       <p data-for="2">Sold. Four boards cross over.</p>
     </div>
     <p class="small">An illustration, not a real deal. ClusterBid is early.</p>
-    <p><a class="out" href="https://clusterbid.com">clusterbid.com</a></p>
+    <p><a class="out" href="https://clusterbid.com">clusterbid.com</a> <a class="case" href="https://akaushik.org/work/clusterbid">Case study</a></p>
   </article>
 
   <article id="p-about">
@@ -151,8 +154,8 @@
   <article id="p-writing">
     <h2>Writing</h2>
     <p>Pick a title and the sand writes it out.</p>
-    <ul class="titles"><li><button type="button" data-title="AI for MSMEs" aria-pressed="true">AI for MSMEs</button></li><li><button type="button" data-title="Building micrograd and makemore" aria-pressed="false">Building micrograd and makemore</button></li><li><button type="button" data-title="Detection is not continuity" aria-pressed="false">Detection is not continuity</button></li><li><button type="button" data-title="Renaming six projects on the same day" aria-pressed="false">Renaming six projects on the same day</button></li><li><button type="button" data-title="Trellis" aria-pressed="false">Trellis</button></li><li><button type="button" data-title="From Fastembed to TEI" aria-pressed="false">From Fastembed to TEI</button></li></ul>
-    <p>Read them at <a class="out" href="https://akaushik.org">akaushik.org</a></p>
+    <ul class="titles essays"><!-- essays --><li><button type="button" data-title="Why git -C changed the wrong repo in a hook" aria-pressed="true">Why git -C changed the wrong repo in a hook</button> <a href="/writing/git-c-git-dir-hooks" aria-label="Read: Why git -C changed the wrong repo in a hook">Read</a></li><li><button type="button" data-title="Python regex breaks Hindi words: how to fix it" aria-pressed="false">Python regex breaks Hindi words: how to fix it</button> <a href="/writing/python-regex-hindi" aria-label="Read: Python regex breaks Hindi words: how to fix it">Read</a></li><li><button type="button" data-title="Trellis 1.0: keeping the process when the coding agent changes" aria-pressed="false">Trellis 1.0: keeping the process when the coding agent changes</button> <a href="/writing/trellis-1-0-stable" aria-label="Read: Trellis 1.0: keeping the process when the coding agent changes">Read</a></li><li><button type="button" data-title="Using Codex in Claude Code: what broke" aria-pressed="false">Using Codex in Claude Code: what broke</button> <a href="/writing/gptx-in-trellis" aria-label="Read: Using Codex in Claude Code: what broke">Read</a></li><li><button type="button" data-title="Zero errors in the log, but it was broken" aria-pressed="false">Zero errors in the log, but it was broken</button> <a href="/writing/detection-is-not-continuity" aria-label="Read: Zero errors in the log, but it was broken">Read</a></li><li><button type="button" data-title="AI agent stuck in a loop? Cap whatever says no" aria-pressed="false">AI agent stuck in a loop? Cap whatever says no</button> <a href="/writing/trellis-loop-era" aria-label="Read: AI agent stuck in a loop? Cap whatever says no">Read</a></li><!-- /essays --></ul>
+    <p><a class="out" href="https://akaushik.org/writing">All writing</a></p>
   </article>
 
   <article id="p-contact">
@@ -169,6 +172,12 @@
     <ul class="titles"><li><button type="button" data-pot="0" aria-pressed="false">Dime Signature</button></li><li><button type="button" data-pot="1" aria-pressed="false">Factor of Awe</button></li><li><button type="button" data-pot="2" aria-pressed="false">Halo Slip</button></li><li><button type="button" data-pot="3" aria-pressed="false">Hello Wafer</button></li><li><button type="button" data-pot="4" aria-pressed="false">Monsoon &amp; Mast</button></li><li><button type="button" data-pot="5" aria-pressed="false">Pebble Pockets</button></li><li><button type="button" data-pot="6" aria-pressed="false">Peer Reps</button></li></ul>
   </article>
 
+  <article id="p-ai">
+    <h2></h2>
+    <p class="said" aria-live="polite"></p>
+    <div class="rest" hidden><p class="how small"></p><p class="from"></p><p class="small">Written just now by Claude, an AI. It can be wrong.</p></div>
+  </article>
+
   <article id="p-private">
     <h2>Private</h2>
     <p>I know what you are asking. It isn’t mine to show, so the sheet stays on.</p>
@@ -177,11 +186,11 @@
 </main>
 
 <div id="dock">
-  <p id="read" role="status" aria-live="polite"></p>
+  <p id="read" role="status" aria-live="polite">This sand works the same way. Push it, or ask it for a truck, tarazu, or something it can’t know.</p>
   <div id="choice" hidden></div>
   <form id="ask" autocomplete="off">
     <label for="q" class="vh">Ask the sand anything</label>
-    <input id="q" name="q" maxlength="80" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Ask the sand anything">
+    <input id="q" name="q" maxlength="200" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Ask the sand anything">
     <button type="submit">Ask</button>
   </form>
   <nav aria-label="Everything it can build">

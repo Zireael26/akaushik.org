@@ -78,7 +78,7 @@ export function PageHead({ meta, css = PAGE_CSS, graphs = [] }: { meta: Meta; cs
 export function VisitScripts({ nonce }: { nonce: string }) {
   return (
     <>
-      <script nonce={nonce} src={VISIT_JS} data-id={ANALYTICS_ID} data-local={process.env.VISIT_CARD_LOCAL} defer />
+      <script nonce={nonce} src={VISIT_JS} data-id={ANALYTICS_ID} data-local={process.env.VISIT_CARD_LOCAL || undefined} defer />
       {CF_BEACON_TOKEN ? (
         <script
           nonce={nonce}

@@ -42,7 +42,9 @@ const STILLS = {
   'micrograd-makemore': { scene: 'about', step: 0, n: 200, az: -.75, alt: 'A striped sand valley with a dotted path of small steps going down it' },
   'native-git-hooks-for-non-node': { shape: 'hook', w: 8.4, h: 6.6, ty: 2.5, el: .22, az: -.3, alt: 'A large red hook made of sand on a wooden base' },
   'renaming-projects': { shape: 'labels', w: 9.6, h: 4.4, ty: .9, el: .42, az: -.14, alt: 'Six coloured name labels in sand. One says old and five say new' },
-  'trellis-1-0-stable': { scene: 'word', args: { lines: ['1.0'] }, w: 9.4, h: 4.4, alt: 'The number 1.0 in striped sand' },
+  'trellis-1-0-stable': { scene: 'word', args: { lines: ['1.0'] }, w: 11.6, h: 4.6, alt: 'The number 1.0 in striped sand' },
+  'git-c-git-dir-hooks': { shape: 'signpost', w: 10, h: 6.2, ty: 2.5, el: .2, az: -.1, alt: 'A sand signpost with two arms pointing opposite ways: this repo, that repo' },
+  'python-regex-hindi': { scene: 'word', args: { lines: ['हिन्दी'] }, w: 10, h: 4.6, alt: 'The word Hindi, written in Devanagari in striped sand' },
   'trellis-loop-era': { shape: 'brakes', w: 8, h: 5.4, ty: 1.8, el: .26, az: -.42, alt: 'A blue and yellow sand wheel held still by a red stop on each side' },
 };
 const VIEW = { lift: 1, w: 9, h: 5.4, el: .36, az: -.3, ty: 1.5, sa: -1.25, se: .6, park: [3, 3.6] };
@@ -77,7 +79,9 @@ const server = createServer((request, response) => {
   if (path === '/js/worker.js') body = `${body.toString().replace("import { SHAPES }", 'import { Build, SHAPES, mat }')}\n${readFileSync(join(ROOT, 'client', 'still-shapes.js'))}`;
   if (path === '/js/main.js') {
     const scenes = Object.fromEntries(extra.map(([, still]) => [still.shape, { ...VIEW, ...pick(still) }]));
-    body = `${body}\nObject.assign(SCENES, ${JSON.stringify(scenes)});\n`;
+    const place = 'SCENES.recipe0 = SCENES.recipe;';
+    if (!body.includes(place)) throw new Error('js/main.js has changed: no place to add the still shapes');
+    body = body.toString().replace(place, () => `${place} Object.assign(SCENES, ${JSON.stringify(scenes)});`);
   }
   return response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(body);
 });
@@ -90,8 +94,36 @@ const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gp
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 2 });
 page.on('pageerror', (error) => console.error('page:', error.message));
 await page.goto(`http://127.0.0.1:${server.address().port}/?debug&manual&fixed`);
-await page.waitForFunction(() => window.dbg?.st.next);
+await page.waitForFunction(() => window.dbg?.M && window.dbg.st.next, null, { timeout: 60000 });
 await page.addStyleTag({ content: 'header,main,#dock,.skip{opacity:0!important}' });
+
+/**
+ * The floor in a scene is a little lighter near the camera and darker far away. On a page that
+ * shows as a faint box around the picture. The left edge is always empty floor, so each row is
+ * scaled until that edge has the page's own colour; objects and shadows keep their contrast.
+ */
+const GROUND = [0xe4, 0xe8, 0xe8];
+async function even(png) {
+  const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const edge = Math.round(width * 0.03);
+  const rows = GROUND.map((_, c) =>
+    Array.from({ length: height }, (_, y) => {
+      const row = Array.from({ length: edge }, (_, x) => data[(y * width + x) * 3 + c]).sort((a, b) => a - b);
+      return row[edge >> 1];
+    }),
+  );
+  const soft = rows.map((row) => row.map((_, y) => {
+    const near = row.slice(Math.max(0, y - 24), y + 25);
+    return near.reduce((sum, v) => sum + v, 0) / near.length;
+  }));
+  for (let y = 0; y < height; y += 1)
+    for (let c = 0; c < 3; c += 1) {
+      const scale = GROUND[c] / soft[c][y];
+      for (let i = y * width * 3 + c, n = 0; n < width; n += 1, i += 3) data[i] = Math.min(255, Math.round(data[i] * scale));
+    }
+  return sharp(data, { raw: { width, height, channels: 3 } }).png({ compressionLevel: 1 }).toBuffer();
+}
 
 mkdirSync(OUT, { recursive: true });
 for (const id of todo) {
@@ -128,7 +160,7 @@ for (const id of todo) {
     },
     { name: shape ?? scene, step, n, args, ash, view },
   );
-  const shot = await page.screenshot({ type: 'png' });
+  const shot = await even(await page.screenshot({ type: 'png' }));
   let bytes = [];
   for (const width of [480, 960, 1600]) {
     const info = await sharp(shot).resize(width, width / 1.6).webp({ quality: width === 1600 ? 58 : 64, effort: 6, smartSubsample: true }).toFile(join(OUT, `${id}-${width}.webp`));

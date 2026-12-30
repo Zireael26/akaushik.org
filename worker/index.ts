@@ -18,6 +18,7 @@
  * the generated one.
  */
 import { isContractPath, mergeContractHeaders, planRequest, wwwRedirect } from '../lib/agent-proxy';
+import { answerAsk, isAskPath, type AskEnv } from './ask';
 import { runStatsRefresh, type StatsCronEnv } from '../lib/stats-source';
 
 // Typed by `worker/open-next.d.ts`, which stands in when the generated file is
@@ -27,6 +28,9 @@ import openNext from '../.open-next/worker.js';
 // Re-exports OpenNext's Durable Object classes; Wrangler resolves them against
 // the entry module, which is this file now rather than the generated one.
 export * from '../.open-next/worker.js';
+
+// The day's AI budget: one Durable Object, bound as ASK_LEDGER in wrangler.jsonc.
+export { AskLedger } from './ask';
 
 /**
  * `env` and `ctx` are passed straight through and never inspected, so they are
@@ -50,6 +54,8 @@ async function fetchHandler(request: Request, env: unknown, ctx: unknown): Promi
   if (redirect) {
     return new Response(null, { status: 308, headers: { location: redirect } });
   }
+
+  if (isAskPath(pathname)) return answerAsk(request, env as AskEnv, ctx as ExecutionContext);
 
   if (!isContractPath(pathname)) {
     if (

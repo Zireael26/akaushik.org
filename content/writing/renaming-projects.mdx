@@ -33,7 +33,7 @@ Lesson, said plainly: if you have a single source of truth that something automa
 
 The friendly parts first. GitHub repo renames are transparent. GitHub keeps a redirect from the old URL forever, existing clones keep working, and `.git/config` auto-rewrites the remote URL on the next fetch. I had braced for pain there and got none.
 
-The on-disk directory rename was where the day got expensive. Every absolute path written into a `CLAUDE.md`, every IDE workspace file, every shell alias, every `cd /Users/abhishek/projects/personal/<old>` muscle-memory broke at once.
+The on-disk directory rename was where the day got expensive. Every absolute path written into a `CLAUDE.md`, every IDE workspace file, every shell alias, every `cd ~/projects/personal/<old>` muscle-memory broke at once.
 
 Three categories of breakage I didn't see coming:
 

@@ -40,7 +40,7 @@ const SIM = COMMON + /* glsl */ `
 layout(location=0) out vec4 oP; layout(location=1) out vec4 oV; layout(location=2) out vec4 oC;
 uniform sampler2D tP,tV,tC,tTar,tKol,tH,tS;
 uniform mat4 uG[8]; uniform mat4 uGp[8]; uniform vec4 uTint[8];
-uniform float uDt,uTime,uWave,uRel,uConf,uR,uVol,uTop,uCalm,uAsh,uBreak,uHold,uGather; uniform vec2 uBed; uniform vec3 uF0,uF1; uniform int uW; uniform vec4 uBall; uniform vec3 uBallV; uniform vec4 uBurst;
+uniform float uDt,uTime,uWave,uRel,uConf,uR,uVol,uTop,uCalm,uAsh,uBreak,uHold,uGather,uThink; uniform vec2 uBed; uniform vec3 uF0,uF1; uniform int uW; uniform vec4 uBall; uniform vec3 uBallV; uniform vec4 uBurst;
 const float DOM=24.;
 float H(vec2 xz){return textureLod(tH,xz/DOM+.5,0.).r*uVol;}
 void main(){
@@ -79,6 +79,10 @@ void main(){
       if(length(des-p)<.07) st=2.;
       lock=smoothstep(.8,.1,length(des-p));
     }
+  } else if(uThink>.02&&r.y<.94*uThink){
+    // thinking: loose sand goes round in a slow open bowl, faster near the middle
+    float R=.5+2.7*sqrt(r.x),a=atan(p.z,p.x)+.35,y=.12+1.9*pow(R/3.2,2.)*(.55+.6*r.z)+.16*sin(a*3.-uTime*1.3+r.z*2.);
+    vec3 o=vec3(cos(a)*R,y,sin(a)*R*.8),d=o-p; v=mix(v,d/(length(d)+1e-4)*min(length(d)*5.,3.6-.55*R+2.*step(R+1.2,length(p.xz))),1.-exp(-dt*3.5)); p+=v*dt;
   } else {
     if(p.y>fl+.03){ v.y-=17.*dt; v*=exp(-dt*.35); p+=v*dt; if(p.y<fl){p.y=fl; v.xz*=.45; v.y=abs(v.y)>2.5?abs(v.y)*.12*r.z:0.;} }
     else {
@@ -239,6 +243,13 @@ void main(){vec3 n=normalize(vN),v=normalize(vW-uEye);float s=sunlight(vW+n*.05,
   c+=room(reflect(v,n),s)*fr+uSunC*pow(max(0.,dot(n,h)),900.)*3.*s;
   o=vec4(c,1.);}`;
 
+// a loose, layered heap in the air: positions and colours first, then a set of targets that asks for nothing
+const SEED_F = COMMON + /* glsl */ `
+layout(location=0) out vec4 x; layout(location=1) out vec4 y; layout(location=2) out vec4 z; uniform int uW; uniform float uSeed;
+void main(){float id=gl_FragCoord.x-.5+(gl_FragCoord.y-.5)*float(uW);vec3 r=h31(id+77.),s=h31(id*1.9+5.);float u=r.x,a=r.y*6.283,l=sqrt(r.z),w=1.+.16*sin(a*3.+1.)+.1*sin(a*7.),q=u+(s.x-.5)*.04;
+  vec3 h=q<.4?vec3(.017,.051,.28):q<.47?vec3(.9,.82,.65):q<.72?vec3(.76,.042,.012):vec3(.91,.38,.003);
+  if(uSeed>.5){x=vec4(0.);y=vec4(h,1.);z=vec4(0.);} else {x=vec4(cos(a)*l*5.2*w*(1.-u*.45),.2+u*9.,sin(a)*l*1.9*w*(1.-u*.45)+.2,0.);y=vec4(0.);z=vec4(h,0.);}
+}`;
 const AO_F = COMMON + /* glsl */ `
 in vec2 vUv; layout(location=0) out vec4 o; uniform sampler2D tD; uniform mat4 uPI,uProj; uniform vec2 uRes; uniform float uRs; uniform vec3 uCamR,uCamU,uCamF;
 vec3 vp(vec2 u){float d=texture(tD,clamp(u,vec2(.001),vec2(.999))*uRs).r;vec4 c=uPI*vec4(u*2.-1.,d*2.-1.,1.);return c.xyz/c.w;}
@@ -257,37 +268,33 @@ vec3 tone(vec3 x){x*=uExp;float m=max(x.r,max(x.g,x.b));float t=m<.72?m:.72+.28*
 void main(){vec3 c=texture(tI,min(vUv,vec2(.9993))*uRs).rgb;float a=mix(1.,A(vUv),uAo);c*=vec3(a)+(1.-a)*c*.25;
   c=tone(c);c=pow(max(c,0.),vec3(1./2.2));c+=(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5)/255.;o=vec4(c,1.);}`;
 
+// asking for the graphics card is slow by itself, so it is a step of its own
+export const card = canvas => { const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: true, stencil: false, failIfMajorPerformanceCaveat: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' }), i = gl?.getExtension('WEBGL_debug_renderer_info'); return gl && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(i ? i.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) ? null : gl; }; // drawn by the processor, it would freeze the page
 export class Matter {
-  constructor(canvas, { size = 640, dpr = 2, taps = 14, shadow = 2048, calm = false }) {
-    const R = this.r = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });
+  constructor(canvas, { calm = false, context } = {}) {
+    const R = this.r = new T.WebGLRenderer({ canvas, context, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });
     const gl = R.getContext();
     if (!gl.getExtension('EXT_color_buffer_float') ) throw new Error('float targets unavailable');
     gl.getExtension('EXT_float_blend'); gl.getExtension('OES_texture_float_linear');
-    R.autoClear = false; R.toneMapping = T.NoToneMapping; R.outputColorSpace = T.LinearSRGBColorSpace;
-    this.size = size; this.n = size * size; this.dpr = dpr; this.calm = calm;
-    this.grain = .0215 * Math.sqrt(409600 / this.n); this.time = 0; this.conf = 1; this.top = 3;
-    const vol = Math.pow(this.grain * 1.75, 3) / (DOMAIN / HRES) ** 2;
+    R.autoClear = false; R.sortObjects = false; R.toneMapping = T.NoToneMapping; R.outputColorSpace = T.LinearSRGBColorSpace;
+    this.calm = calm; this.time = 0; this.conf = 1; this.top = 3; this.canvas = canvas;
     this.fs = new T.Mesh(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)));
     this.fs.frustumCulled = false; this.fsScene = new T.Scene(); this.fsScene.add(this.fs); this.dummy = new T.PerspectiveCamera();
-    const rt = (w, h, o) => new T.WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: T.NearestFilter, magFilter: T.NearestFilter, type: T.FloatType, format: T.RGBAFormat, generateMipmaps: false, ...o });
-    this.sA = rt(size, size, { count: 3 }); this.sB = rt(size, size, { count: 3 }); for (const s of [this.sA, this.sB]) s.textures[1].type = s.textures[2].type = T.HalfFloatType;
+    const rt = this.rt = (w, h, o) => new T.WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: T.NearestFilter, magFilter: T.NearestFilter, type: T.FloatType, format: T.RGBAFormat, generateMipmaps: false, ...o });
     const lin = { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter };
     this.hA = rt(HRES, HRES, { ...lin, count: 2 }); this.hB = rt(HRES, HRES, { ...lin, count: 2 });
     this.sup = rt(SRES, SRES, { ...lin, minFilter: T.NearestFilter, magFilter: T.NearestFilter });
     this.env = rt(ENV, ENV, { ...lin, count: 2, depthBuffer: true });
-    this.shadow = rt(shadow, shadow, { type: T.UnsignedByteType, depthBuffer: true, depthTexture: new T.DepthTexture(shadow, shadow, T.UnsignedIntType) });
-    const dt = (a, type) => { const t = new T.DataTexture(a, size, size, T.RGBAFormat, type); t.minFilter = t.magFilter = T.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
-    this.dt = dt;
     this.groups = Array.from({ length: GROUPS }, () => new T.Matrix4()); this.groupsPrev = this.groups.map(m => m.clone());
     this.tints = Array.from({ length: GROUPS }, () => new T.Vector4(0, 0, 0, 0));
     const u = this.u = {
-      tP: { value: null }, tV: { value: null }, tC: { value: null }, tTar: { value: null }, tKol: { value: null }, tH: { value: this.hA.textures[0] }, tCol: { value: this.hA.textures[1] }, tS: { value: this.sup.texture }, tShadow: { value: this.shadow.depthTexture },
-      uG: { value: this.groups }, uGp: { value: this.groupsPrev }, uTint: { value: this.tints }, uDt: { value: 1 / 60 }, uTime: { value: 0 }, uWave: { value: 0 }, uRel: { value: 2 }, uConf: { value: 1 }, uR: { value: this.grain }, uVol: { value: vol }, uTop: { value: 3 }, uAsh: { value: 0 }, uBreak: { value: 0 }, uGather: { value: 0 }, uHold: { value: 0 }, uBed: { value: new T.Vector2(6, 3.4) }, uFrac: { value: 1 }, uN: { value: this.n }, uRs: { value: 1 }, uEnv: { value: ENV }, tEnv: { value: this.env.textures[0] }, tEnvD: { value: this.env.textures[1] }, uF0: { value: new T.Vector3(0, 1, 9) }, uF1: { value: new T.Vector3(-1, 0, 13) }, uCalm: { value: calm ? 1 : 0 },
-      uW: { value: size }, uBall: { value: new T.Vector4(0, 1, 0, 0) }, uBallV: { value: new T.Vector3() }, uBurst: { value: new T.Vector4() }, uPt: { value: 3.2 }, uTaps: { value: taps },
-      uView: { value: new T.Matrix4() }, uProj: { value: new T.Matrix4() }, uPI: { value: new T.Matrix4() }, uLight: { value: new T.Matrix4() }, uSoft: { value: .085 }, uPx: { value: 1 }, uLpx: { value: shadow / 26 },
+      tP: { value: null }, tV: { value: null }, tC: { value: null }, tTar: { value: null }, tKol: { value: null }, tH: { value: this.hA.textures[0] }, tCol: { value: this.hA.textures[1] }, tS: { value: this.sup.texture }, tShadow: { value: null },
+      uG: { value: this.groups }, uGp: { value: this.groupsPrev }, uTint: { value: this.tints }, uDt: { value: 1 / 60 }, uTime: { value: 0 }, uWave: { value: 0 }, uRel: { value: 2 }, uConf: { value: 1 }, uR: { value: 1 }, uVol: { value: 1 }, uTop: { value: 3 }, uAsh: { value: 0 }, uBreak: { value: 0 }, uGather: { value: 0 }, uHold: { value: 0 }, uBed: { value: new T.Vector2(6, 3.4) }, uFrac: { value: 1 }, uN: { value: 1 }, uRs: { value: 1 }, uEnv: { value: ENV }, tEnv: { value: this.env.textures[0] }, tEnvD: { value: this.env.textures[1] }, uF0: { value: new T.Vector3(0, 1, 9) }, uF1: { value: new T.Vector3(-1, 0, 13) }, uCalm: { value: calm ? 1 : 0 }, uSeed: { value: 0 }, uThink: { value: 0 },
+      uW: { value: 1 }, uBall: { value: new T.Vector4(0, 1, 0, 0) }, uBallV: { value: new T.Vector3() }, uBurst: { value: new T.Vector4() }, uPt: { value: 3.2 }, uTaps: { value: 9 },
+      uView: { value: new T.Matrix4() }, uProj: { value: new T.Matrix4() }, uPI: { value: new T.Matrix4() }, uLight: { value: new T.Matrix4() }, uSoft: { value: .085 }, uPx: { value: 1 }, uLpx: { value: 1 },
       uSun: { value: new T.Vector3(-.74, .56, .42).normalize() }, uEye: { value: new T.Vector3() }, uCamR: { value: new T.Vector3() }, uCamU: { value: new T.Vector3() }, uCamF: { value: new T.Vector3() },
       uSunC: { value: new T.Vector3(1.62, 1.50, 1.30) }, uSkyC: { value: new T.Vector3(.40, .47, .56) }, uGndC: { value: new T.Vector3(.30, .29, .27) }, uGround: { value: new T.Vector3(.70, .725, .73) }, uFar: { value: new T.Vector3(.83, .86, .87) },
-      uSpin: { value: null }, uKd: { value: (409600 / this.n) }, uRes: { value: new T.Vector2() }, uExp: { value: .93 }, uAo: { value: .95 }, tD: { value: null }, tI: { value: null }, tA: { value: null }, t0: { value: null }, t1: { value: null }, uD: { value: new T.Vector2() },
+      uSpin: { value: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]) }, uKd: { value: 1 }, uRes: { value: new T.Vector2() }, uExp: { value: .93 }, uAo: { value: .95 }, tD: { value: null }, tI: { value: null }, tA: { value: null }, t0: { value: null }, t1: { value: null }, uD: { value: new T.Vector2() },
     };
     const mat = (v, f, o = {}) => new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: v, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false, blending: T.NoBlending, ...o });
     const add = { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendEquation: T.AddEquation };
@@ -298,8 +305,7 @@ export class Matter {
       env: mat(ENV_V, ENV_F, { depthTest: true, depthWrite: true }), cord: mat(MESH_V, CORD_F, { depthTest: true, depthWrite: true }),
       ground: mat(MESH_V, GROUND_F, { depthTest: true, depthWrite: true }), ball: mat(MESH_V, BALL_F, { depthTest: true, depthWrite: true }), lmesh: mat(LIGHTV, GSH_F.replace('vec2 q=gl_PointCoord*2.-1.;if(dot(q,q)>1.)discard;', ''), { depthTest: true, depthWrite: true }),
     };
-    const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(new Uint8Array(this.n * 3), 3)); pg.setDrawRange(0, this.n);
-    this.pts = new T.Points(pg, this.m.grain); this.pts.frustumCulled = false; this.ptScene = new T.Scene(); this.ptScene.add(this.pts);
+    this.m.seed = mat(FSQ, SEED_F); this.pts = new T.Points(new T.BufferGeometry(), this.m.grain); this.pts.frustumCulled = false; this.ptScene = new T.Scene(); this.ptScene.add(this.pts);
     this.scene = new T.Scene();
     this.ground = new T.Mesh(new T.PlaneGeometry(160, 160).rotateX(-Math.PI / 2), this.m.ground); this.ground.frustumCulled = false;
     this.ball = new T.Mesh(new T.SphereGeometry(1, 72, 48), this.m.ball); this.ball.frustumCulled = false; this.ballScene = new T.Scene(); this.ballScene.add(this.ball);
@@ -308,33 +314,51 @@ export class Matter {
     this.spin = new T.Quaternion(); this.ballPos = new T.Vector3(6.5, .55, 3); this.ballVel = new T.Vector3(); this.ballTarget = new T.Vector3(6.5, .55, 3); this.ballR = .55; this.ballOn = !calm; this.held = false;
     this.cam = new T.PerspectiveCamera(24, 1, 1, 160); this.view = { az: 0, el: .5, dist: 24, tx: 0, ty: 1, tz: 0, ox: 0, oy: 0, sa: -1.12, se: .52 }; this.goal = { ...this.view };
     const L = new T.OrthographicCamera(-13, 13, 13, -13, 1, 50), s = u.uSun.value; L.position.set(1 + s.x * 25, s.y * 25, s.z * 25); L.lookAt(1, 0, 0); L.updateMatrixWorld(); this.sunCam = L; this.setSun(this.view.sa, this.view.se);
-    this.par = { x: 0, y: 0 }; this.px = this.py = 0; this.quality = 1; this.count = this.n; this.frame = 0; this.broke = -99; this.active = 0; this.seed(); this.resize();
+    this.par = { x: 0, y: 0 }; this.px = this.py = 0; this.quality = 1; this.frame = 0; this.broke = -99; this.active = 0;
   }
-  seed() { // the first grains hang above the ground, already falling
-    const n = this.n, p = new Float32Array(n * 4), c = new Float32Array(n * 4), z = new Float32Array(n * 4), k = new Uint8Array(n * 4);
-    for (let i = 0; i < n; i++) {
-      const u = Math.random(), a = Math.random() * 6.283, r = Math.sqrt(Math.random());
-      const wob = 1 + .16 * Math.sin(a * 3 + 1) + .1 * Math.sin(a * 7); p[i * 4] = Math.cos(a) * r * 5.2 * wob * (1 - u * .45); p[i * 4 + 1] = .2 + u * 9; p[i * 4 + 2] = Math.sin(a) * r * 1.9 * wob * (1 - u * .45) + .2; p[i * 4 + 3] = 0;
-      const q = u + (Math.random() - .5) * .04, h = q < .4 ? [.017, .051, .28] : q < .47 ? [.9, .82, .65] : q < .72 ? [.76, .042, .012] : [.91, .38, .003]; c.set(h, i * 4); k[i * 4] = h[0] * 255; k[i * 4 + 1] = h[1] * 255; k[i * 4 + 2] = h[2] * 255; k[i * 4 + 3] = 255;
+  // how much of everything: grains, pixels, shadow. The programs stay, so changing it costs no compiling.
+  level({ size, dpr, taps, shadow }) {
+    const u = this.u, dead = [this.sA, this.sB, this.none, this.shadow]; this.size = size; this.n = size * size; this.dpr = dpr; this.grain = .0215 * Math.sqrt(409600 / this.n);
+    this.sA = this.rt(size, size, { count: 3 }); this.sB = this.rt(size, size, { count: 3 }); for (const s of [this.sA, this.sB]) s.textures[1].type = s.textures[2].type = T.HalfFloatType;
+    this.none = this.rt(size, size, { count: 2 }); this.none.textures[1].type = T.UnsignedByteType; this.shadow = this.rt(shadow, shadow, { type: T.UnsignedByteType, depthBuffer: true, depthTexture: new T.DepthTexture(shadow, shadow, T.UnsignedIntType) });
+    u.tShadow.value = this.shadow.depthTexture; u.uR.value = this.grain; u.uVol.value = Math.pow(this.grain * 1.75, 3) / (DOMAIN / HRES) ** 2; u.uN.value = this.n; u.uW.value = size; u.uLpx.value = shadow / 26; u.uKd.value = 409600 / this.n; u.uTaps.value = taps;
+    this.pts.geometry.dispose(); const pg = this.pts.geometry = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(new Uint8Array(this.n * 3), 3)); pg.setDrawRange(0, this.n);
+    this.count = this.n; this.stale = true; this.frame = 0; for (const d of dead) { d?.depthTexture?.dispose(); d?.dispose(); } this.seed(); this.resize(true); this.setQuality(this.quality);
+  }
+  // the first grains hang above the ground, already falling. Drawn by the graphics card, so nothing waits for it.
+  seed() { const u = this.u; u.uSeed.value = 0; this.pass(this.m.seed, this.sA); u.uSeed.value = 1; this.pass(this.m.seed, this.none); this.setTargets({ tar: this.none.textures[0], kol: this.none.textures[1], top: 1 }); }
+  // compile everything before it is needed, one program at a time, so the page can still answer a tap in between
+  async compile() {
+    const rest = () => new Promise(r => setTimeout(r)), g = this.fs.geometry, all = Object.values(this.m), one = m => { const s = new T.Scene(), o = new T.Mesh(g, m); o.frustumCulled = false; s.add(o); return s; }, scenes = all.map(one), tiny = this.rt(1, 1, { type: T.HalfFloatType });
+    for (const s of scenes) { this.r.compile(s, this.dummy); await rest(); } for (const s of scenes) await this.r.compileAsync(s, this.dummy); await rest(); for (const s of scenes) { this.r.setRenderTarget(tiny); this.r.render(s, this.dummy); await rest(); } tiny.dispose(); this.r.setRenderTarget(null);
+  }
+  // Real frames, timed until the graphics card says it has finished them. Nothing waits: it asks again between other work.
+  async clock(frames) {
+    const gl = this.r.getContext(), ch = new MessageChannel(), tick = () => new Promise(r => { ch.port1.onmessage = r; ch.port2.postMessage(0); }), t0 = performance.now();
+    for (let i = 0; i < frames; i++) { if (i) await tick(); this.step(1 / 60); this.stale = true; await tick(); this.render(); } const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+    for (;;) { await tick(); const s = gl.clientWaitSync(f, 0, 0); if (s === gl.ALREADY_SIGNALED || s === gl.CONDITION_SATISFIED) break; if (s === gl.WAIT_FAILED || gl.isContextLost()) { gl.deleteSync(f); return 1e4; } if (performance.now() - t0 > 4000) break; } gl.deleteSync(f); ch.port1.close(); return (performance.now() - t0) / frames;
+  }
+  // a finished shape goes to the graphics card a strip at a time, so no single frame pays for all of it
+  async load(d) {
+    const N = this.size, gl = this.r.getContext(), S = this.r.state, out = { ...d }; if (d.tar.length !== N * N * 4) throw new Error('made for another size');
+    for (const [k, type] of [['tar', T.FloatType], ['kol', T.UnsignedByteType]]) {
+      const t = new T.DataTexture(null, N, N, T.RGBAFormat, type); t.minFilter = t.magFilter = T.NearestFilter; t.generateMipmaps = false; t.source.dataReady = false; t.needsUpdate = true; this.r.initTexture(t); const H = this.r.properties.get(t).__webglTexture, strip = Math.ceil(N / Math.max(1, Math.ceil(d[k].byteLength / 2.4e6)));
+      for (let y = 0; y < N; y += strip) { const h = Math.min(strip, N - y); S.bindTexture(gl.TEXTURE_2D, H); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, N, h, gl.RGBA, type === T.FloatType ? gl.FLOAT : gl.UNSIGNED_BYTE, d[k], y * N * 4); S.unbindTexture(); if (y + h < N) await new Promise(r => setTimeout(r, 6)); }
+      if (this.keep) t.userData = { data: d[k] }; out[k] = t; // kept only for the tests
     }
-    const f = this.dt(z, T.FloatType); this.copy(this.dt(p, T.FloatType), f, this.dt(c, T.FloatType));
-    this.empty = { tar: this.dt(new Float32Array(n * 4), T.FloatType), kol: this.dt(k, T.UnsignedByteType), top: 1 };
-    this.setTargets(this.empty);
-  }
-  copy(a, b, c) {
-    const m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: FSQ, fragmentShader: COMMON + 'uniform sampler2D a,b,c;layout(location=0) out vec4 x;layout(location=1) out vec4 y;layout(location=2) out vec4 z;void main(){ivec2 i=ivec2(gl_FragCoord.xy);x=texelFetch(a,i,0);y=texelFetch(b,i,0);z=texelFetch(c,i,0);}', uniforms: { a: { value: a }, b: { value: b }, c: { value: c } }, depthTest: false, depthWrite: false, blending: T.NoBlending });
-    this.pass(m, this.sA); a.dispose(); b.dispose(); c.dispose(); m.dispose();
+    return out;
   }
   setTargets(s, keep) { this.u.tTar.value = s.tar; this.u.tKol.value = s.kol; this.u.uTop.value = s.top; if (s.pick) this.setPick(s.pick); this.marks = s.marks; if (!keep) this.groups.forEach((g, i) => { g.identity(); this.groupsPrev[i].identity(); this.tints[i].set(0, 0, 0, 0); }); }
   pass(m, target) { this.fs.material = m; this.r.setRenderTarget(target); this.r.render(this.fsScene, this.dummy); }
   points(m, target, clear, n = this.n) { this.pts.geometry.setDrawRange(0, n); this.pts.material = m; this.r.setRenderTarget(target); if (clear) this.r.clear(true, true, false); this.r.render(this.ptScene, this.dummy); }
-  resize() {
-    const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, this.dpr); this.w = w; this.h = h;
+  // A phone's address bar comes and goes: a small change of height alone is not worth new buffers.
+  resize(force) {
+    const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; if (!force && w === this.w && Math.abs(h - this.h) < (matchMedia('(pointer: coarse)').matches ? this.h * .22 : 1)) return false; const d = Math.min(devicePixelRatio || 1, this.dpr); this.w = w; this.h = h;
     this.r.setPixelRatio(d); this.r.setSize(w, h, false); const W = Math.round(w * d), H = Math.round(h * d);
-    this.main?.dispose(); this.aoT?.dispose();
+    this.main?.depthTexture.dispose(); this.main?.dispose(); this.aoT?.dispose();
     this.main = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: true, depthTexture: new T.DepthTexture(W, H, T.UnsignedIntType) });
     this.aoT = new T.WebGLRenderTarget(W >> 1, H >> 1, { type: T.UnsignedByteType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false });
-    this.cam.aspect = w / h; this.W = W; this.H = H; this.fit(); this.dirty = true;
+    this.cam.aspect = w / h; this.W = W; this.H = H; this.fit(); this.dirty = true; return true;
   }
   setSun(a, e) { const L = this.sunCam, s = this.u.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); L.position.copy(s).multiplyScalar(26); L.lookAt(0, 0, 0); L.updateMatrixWorld(); this.u.uLight.value.multiplyMatrices(L.projectionMatrix, L.matrixWorldInverse); }
   // quality is one number from 0 to 1. Grains go first, a sliver at a time, and the ones left grow to cover; then pixels.

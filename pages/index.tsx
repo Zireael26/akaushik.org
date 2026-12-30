@@ -4,7 +4,7 @@ import { getWriting } from '@/lib/content';
 import { EMAIL, NAME, PROFILES } from '@/lib/profile';
 import { withNonce } from '@/lib/render';
 import { SERVICES, SERVICES_HEADING, SERVICES_INTRO } from '@/lib/services';
-import { FRONT_CSS, FRONT_FIRST, FRONT_JS, FRONT_LAST, FRONT_WORDS, SAND_MAIN } from '@/lib/site-assets.generated';
+import { FRONT_CSS, FRONT_FIRST, FRONT_LAST, FRONT_WORDS, SAND_MAIN } from '@/lib/site-assets.generated';
 
 /** Nothing here needs React in the browser, so none is sent (ADR-0026). */
 export const config: PageConfig = { unstable_runtimeJS: false };
@@ -14,6 +14,8 @@ const DESCRIPTION =
   'I’m an AI engineer in India. I build AI that tells you what it knows, and says so when it doesn’t. My work, my writing, and how to reach me.';
 
 export const getServerSideProps = withNonce(() => ({
+  /** The same switch the Worker reads (worker/ask.ts). Off: the page asks the server nothing and names no AI. */
+  ai: process.env.ASK_AI_ENABLED === 'true',
   posts: getWriting()
     .slice(0, 6)
     .map(({ slug, frontmatter }) => ({ slug, title: frontmatter.title })),
@@ -24,7 +26,7 @@ function Panel({ id }: { id: keyof typeof FRONT_WORDS.panels }) {
   return <article id={`p-${id}`} dangerouslySetInnerHTML={{ __html: FRONT_WORDS.panels[id] }} />;
 }
 
-export default function Home({ posts, nonce }: InferGetServerSidePropsType<typeof getServerSideProps>) {
+export default function Home({ posts, ai, nonce }: InferGetServerSidePropsType<typeof getServerSideProps>) {
   return (
     <>
       <script nonce={nonce} dangerouslySetInnerHTML={{ __html: FRONT_FIRST }} suppressHydrationWarning />
@@ -40,7 +42,6 @@ export default function Home({ posts, nonce }: InferGetServerSidePropsType<typeo
         tabIndex={0}
         role="img"
         aria-label="A scene made of coloured sand, with a steel ball. The arrow keys roll the ball."
-        data-engine={SAND_MAIN}
       />
 
       <header>
@@ -64,7 +65,7 @@ export default function Home({ posts, nonce }: InferGetServerSidePropsType<typeo
           Abhishek <span>Kaushik</span>
         </h1>
         <article id="p-name" className="on">
-          <p className="line">{FRONT_WORDS.line}</p>
+          <p className="lead">{FRONT_WORDS.line}</p>
         </article>
         <Panel id="work" />
         <Panel id="neev" />
@@ -149,6 +150,15 @@ export default function Home({ posts, nonce }: InferGetServerSidePropsType<typeo
         </article>
         <Panel id="studios" />
         <Panel id="private" />
+        <article id="p-ai">
+          <h2 />
+          <p className="said" aria-live="polite" />
+          <div className="rest" hidden>
+            <p className="how small" />
+            <p className="from" />
+            {ai ? <p className="small">Written just now by Claude, an AI. It can be wrong.</p> : null}
+          </div>
+        </article>
       </main>
 
       <div id="dock">
@@ -156,14 +166,14 @@ export default function Home({ posts, nonce }: InferGetServerSidePropsType<typeo
           {FRONT_WORDS.hello}
         </p>
         <div id="choice" hidden />
-        <form id="ask" autoComplete="off">
+        <form id="ask" autoComplete="off" data-ai={ai ? 'on' : undefined}>
           <label htmlFor="q" className="vh">
             Ask the sand anything
           </label>
           <input
             id="q"
             name="q"
-            maxLength={80}
+            maxLength={200}
             enterKeyHint="go"
             autoCapitalize="off"
             autoCorrect="off"
@@ -176,7 +186,7 @@ export default function Home({ posts, nonce }: InferGetServerSidePropsType<typeo
       </div>
       <script nonce={nonce} dangerouslySetInnerHTML={{ __html: FRONT_LAST }} suppressHydrationWarning />
       <SiteFooter />
-      <script nonce={nonce} src={FRONT_JS} defer />
+      <script nonce={nonce} type="module" src={SAND_MAIN} />
       <VisitScripts nonce={nonce} />
     </>
   );

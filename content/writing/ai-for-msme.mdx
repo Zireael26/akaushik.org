@@ -1,6 +1,6 @@
 ---
 title: "AI for MSMEs in India: let it type, not decide"
-dek: "What building Neev taught me about using AI with WhatsApp orders: four decisions, the ideas we dropped, and what I still can't prove."
+dek: "What we learned building Neev for distributors: which work to give the AI, which to keep, and a plan with automatic confirmation that we dropped."
 date: 2026-03-20
 updated: 2026-12-31
 work: neev
@@ -8,65 +8,36 @@ work: neev
 
 # AI for MSMEs in India: let it type, not decide
 
-> What building Neev taught me about using AI with WhatsApp orders: four decisions, the ideas we dropped, and what I still can't prove.
+For a small distributor in India, the safest first use of AI is typing. Orders come in as WhatsApp messages, voice notes and photos of handwritten slips, and somebody types them up. Let the software make the draft and let a person confirm it. The minutes saved are real, but they are small next to the cost of one wrong delivery to a customer who buys on credit, so the final yes should stay with people.
 
-Start with the typing. For a small Indian distributor, the safest first job for AI is to turn a WhatsApp message, a voice note or a photo of a handwritten slip into a draft order that a person checks. Keep it away from confirming orders, giving credit or settling an argument, because one wrong order to a customer who buys on credit costs more than the minutes it saved.
+That is an opinion, and it comes from building [Neev](/work/neev), which does this for FMCG, pharma and dairy distributors. We didn't start out holding it.
 
-I build Neev, which does this for FMCG, pharma and dairy distributors. India has roughly 63 million small businesses, by a [government survey from 2015-16, published in 2017](https://www.mospi.gov.in/sites/default/files/press_release/press_noteNSS_KI_73_2.34_29jun17.pdf). Neev is built for the ones whose orders come in on WhatsApp and end up in a ledger or in Tally. These are the decisions we made and wrote down, and where I'm still unsure.
+## The version that confirmed orders by itself
 
-## Why we took out automatic confirmation
+In our first plan an order could go through untouched. The model had to be at least 92% confident, the customer had to be known, the total had to be ₹50,000 or less with nothing perishable in it, staff had to have confirmed fifty orders by hand first, and there were five minutes to undo it. We were going to promise five seconds of review per order.
 
-Our first plan let the software confirm an order by itself when the model was at least 92% confident, with five minutes to undo it. It had other guards too: a known customer, a total of ₹50,000 or less, nothing perishable, and only after staff had confirmed 50 orders by hand. It would have looked good in a demo.
+It reads like a careful design until you ask where 92% came from. We hadn't launched, so we had no real messages to check the model against, and nobody could say how many wrong orders a 92 would let through. The undo has a hole too, since it only works if someone notices within five minutes, and the busiest days are the ones when nobody has the time. We dropped it in May. Today an order exists only after a person has confirmed it, either the distributor's own staff or, for an estimate we send back, the buyer. The promise became thirty seconds.
 
-We dropped it in May 2026, before launch. The 92% was a guess. We hadn't launched, so there were no real messages to tell us how often the model was wrong, and the number only looked like a safety rule. And somebody still has to notice a mistake within those five minutes, on a busy day.
+I wouldn't rule it out for ever. We wrote down what would have to be true: four weeks or more of records showing how often staff correct the drafts, a business that asks for it, and fewer than one wrong confirmation in two hundred. If a supplier offers you automatic ordering, those are fair things to ask them for.
 
-So nothing becomes an order until a person taps to confirm it. In the first version that was always the staff. Later we let the buyer confirm their own estimate as well, which is still a person saying yes. There is no path in the code that confirms an order without one.
+## Most of the work isn't AI
 
-This cost us a nice line. The old plan promised five seconds of review for each order. The new target was 30.
+People write "10 maggi 70 wala" or "50 lit full cream", and the software has to find one row in a price list with hundreds or thousands of them. Handing the whole list to a model works in a demo, but it gets slower and more expensive as the list grows, and it ignores the best clue there is, which is what this shop meant last time.
 
-We also wrote down what would change our minds: at least four weeks of data on how often staff correct the drafts, a business that asks for it, and fewer than 1 wrong confirmation in 200.
+So the first thing we look at is that buyer's own history. If they have used these words before and somebody confirmed the match, we use it. Next come phrases that hold for the whole business, then products with a similar spelling. Only when there is still no clear winner does a model get asked, and it has to pick from five candidates, so it can't invent a product that doesn't exist.
 
-## Most of the matching needs no AI
+The history is also the easiest part to get wrong. Suppose "full cream" from one dairy shop is matched to the one-litre pack when they meant the half-litre. If the software learned from that one tap, every later order from that shop would arrive wrong and look certain, because a remembered match doesn't pass through any of the later steps. Our design therefore asks for a deliberate confirmation before it remembers a phrase, lets the business see and delete what has been remembered for each buyer, and trusts old, unused matches less. If you are buying rather than building, ask to see that list.
 
-People don't order by product code. They write things like "10 maggi 70 wala" or "50 lit full cream", and the software has to find the right row in a list of hundreds or thousands of products.
+## Two ways in, when we had planned six
 
-The obvious approach is to give the model the whole list and let it choose. That gets slower and dearer as the list grows, and it ignores the best clue you have, which is what this shop ordered last time. We try the cheap things first:
+The first plan took orders from WhatsApp text, WhatsApp photos, WhatsApp voice, SMS, and both voice and photos inside our own app. In May we cut that to Telegram and email. It was an odd choice for this market, but our WhatsApp approval had no date on it, voice and handwriting each needed work of their own, and there was one developer.
 
-1. Has this buyer used these words before? Use the same product.
-2. Is it a phrase that the whole business uses? Use that.
-3. Otherwise, look for product names with similar spelling.
-4. Only if there is still no clear winner, ask the model to pick from the top five.
+It turned out well for a reason we hadn't planned. By July the approval had come through, and the model we were already using for text could take photos and voice notes directly, so the separate speech system in the old plan never had to be built.
 
-When a member of staff corrects a match, the correction is saved for step 1. The model can only choose from the list it is given, so it can't invent a product.
+Voice and photos do get a stricter gate. When the model scores its own reading of a voice note below 0.80, or a photo below 0.75, we put the original in front of a person, who types it the way they always have. Those numbers are starting points that we have not yet tuned.
 
-There is a trap in this. If someone corrects a match wrongly, the software learns the mistake and repeats it with confidence. A saved phrase therefore needs a clear yes from a person, and there has to be a way to remove it.
+Which brings me to the thing I can't give you, an accuracy figure. I don't have one that I would publish. When someone shows you theirs, bring your own blurred photo and your own noisy voice note, and see whether the software admits that it can't read them.
 
-## Start with fewer ways in
+## Before you pay for anything
 
-The first plan had six: WhatsApp text, photos and voice notes, SMS, and voice and photos inside our own app. In May we cut it to two, Telegram and email.
-
-That sounds odd for a country that runs on WhatsApp. But we were waiting for WhatsApp approval, with no date, and voice and handwriting each needed proper work. With one developer, six channels at once would have meant six poor ones.
-
-In July both problems went away. The approval came, and the AI model we already used for text could also read photos and listen to voice notes, so we didn't need a separate speech system. We added WhatsApp, voice and photos then. Waiting two months saved us from building a part we would have thrown away.
-
-## When the software isn't sure
-
-Voice notes and photos get a stricter check. Below a score of 0.80 for voice or 0.75 for a photo, the software doesn't guess. It puts the original in front of a person, who types the order as they do today.
-
-I'd ask any supplier about this. Everyone will show you a clear photo being read correctly. Ask to see a bad one, and watch what happens next.
-
-Those two scores were starting values, and I don't have a study behind them.
-
-## Where I'd keep AI out
-
-- Any final yes on an order, a price or credit.
-- Disputes. If a buyer says 12 boxes and the bill says 10, that is a conversation between two people who will do business again next week. Software can lay out the message, the packing record and the bill side by side.
-- Anything where a mistake stays hidden until the accounts are done.
-
-## What I can't tell you yet
-
-I'm not giving an accuracy figure here, because I don't have one that I'd stand behind in public. The costs in our design notes, about 10 to 15 paise for reading a message, were estimates made before launch. And I have no proof yet that this saves a given business a given number of hours. If someone offers you that number, ask how they measured it.
-
-What you can do this week costs nothing. Take one day's orders and count how many were typed twice, and how many changed between the message and the bill. If both counts are small, you may not need AI for this at all.
-
-Neev has its own page at [/work/neev](/work/neev). If you build software for Hindi or Hinglish text, I wrote up [a word-splitting bug that breaks Hindi](/writing/python-regex-hindi). For the same idea in a different trade, a system that would rather say it doesn't know, see [how I built this site](/writing/building-this-portfolio).
+There are around 63 million small unincorporated businesses in India outside farming and construction, going by the [survey of 2015-16](https://www.mospi.gov.in/sites/default/files/press_release/press_noteNSS_KI_73_2.34_29jun17.pdf), and plenty of them don't need this. You can find out about yours in a day. Take one day's orders and count two things: how many were typed more than once, and how many changed between the message and the bill. If both numbers are low, keep your money. If the second is high, typing isn't your main problem, and you should look first at how changes reach the person who makes the bill.

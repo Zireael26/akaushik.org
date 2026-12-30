@@ -77,6 +77,19 @@ Object.assign(SHAPES, {
     b.param(...tube((u) => [1.0 + Math.sin(u * 3) * .5 + u * 2.2, 5.1 - u * u * 5.0, u * 1.2], .08, { c: 'bone', d: 2.2 }));
     return b.finish(n, .84, 'vermilion', .05);
   },
+  // a signpost whose two arms disagree
+  signpost(n) {
+    const b = new Build();
+    b.cyl(.17, .2, 5, { p: [0, 2.5, 0], c: 'wood' }); b.ball(.3, { p: [0, 5.1, 0], c: 'vermilion', d: 1.6 });
+    const arm = (y, a, c, ink, text) => {
+      b.base = mat([0, y, .1], [0, a, 0]); const s = Math.cos(a) > 0 ? 1 : -1;
+      b.box(4.3, 1.05, .26, { p: [1.55, 0, 0], c, b: .06 }); b.box(.76, .76, .26, { p: [3.7, 0, 0], r: [0, 0, Math.PI / 4], c, b: .05 });
+      b.text(text, { h: .44, z: .12, p: [1.6, -.22, s * .17], r: [0, s > 0 ? 0 : Math.PI, 0], c: ink, d: 3, back: 0, floor: false }); b.base = mat();
+    };
+    arm(4.1, .12, 'marigold', 'coal', 'THIS REPO'); arm(2.75, Math.PI - .16, 'indigo', 'bone', 'THAT REPO');
+    b.lathe([[.001, .5], [.7, .3], [1.3, .02]], { c: 'marigold' });
+    return b.finish(n, .88, 'marigold', .045);
+  },
   // six labels, all changed on one day
   labels(n) {
     const b = new Build(), C = ['marigold', 'vermilion', 'leaf', 'indigo', 'pink', 'sky'];
