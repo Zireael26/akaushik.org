@@ -1,138 +1,80 @@
 ---
-title: 'GPTx: putting GPT agents inside Claude Code'
-dek: Claude Code is where I want the work to run. GPTx keeps Claude in charge while selected GPT workers join through the same agent interface, inside the same project session.
+title: "Using Codex in Claude Code: what broke"
+dek: "I built a way to run GPT agents inside Claude Code, published a post about it, and removed it 13 days later. These are the faults and what I do now."
 date: 2026-07-27
-art: agent-process
+updated: 2026-12-31
+work: trellis
 ---
 
-# GPTx: putting GPT agents inside Claude Code
+# Using Codex in Claude Code: what broke
 
-> Claude Code is where I want the work to run. GPTx keeps Claude in charge while selected GPT workers join through the same agent interface, inside the same project session.
+> I built a way to run GPT agents inside Claude Code, published a post about it, and removed it 13 days later. These are the faults and what I do now.
 
-I primarily use Claude Code. The reason is larger than which model wins a benchmark in a given week. It gives me the better working environment: one main loop that can plan, delegate, review, run tools, hold a long project session, start named teammates, and compose those agents into workflows.
+You can use Codex from Claude Code, and for most people OpenAI's own [Codex plugin](https://github.com/openai/codex-plugin-cc) is the place to start. I went further and built a gateway that ran GPT models as ordinary Claude Code agents. Its failures were too quiet, so I took it out on 9 August 2026, 13 days after the first version of this post praised it.
 
-I also have a Codex subscription and want GPT agents for the units where they are useful. Before GPTx, those two preferences pulled in opposite directions. I could stay in Claude Code and launch Codex as a child process with a frozen work order, or replace the whole Claude Code session with GPT and lose the Claude-pinned parts of the agent system.
+The commit that removed it says "its quality is not ready for release". Today I run Codex in a session of its own, beside Claude Code.
 
-GPTx removes that choice. I start Claude Code normally. Claude remains the main loop. When a unit suits GPT, Claude starts `gpt-mid` or `gpt-sol` through the ordinary agent interface. The worker joins the same project session, uses the same worktree, and reports back like any other agent.
+To try the plugin, its README gives these two lines, typed inside Claude Code:
 
-That is the feature.
+```text
+/plugin marketplace add openai/codex-plugin-cc
+/plugin install codex@openai-codex
+```
 
----
+## Three ways to do it
 
-## Trellis is the control plane, not the session
+| Way | What it is | Where I ended up |
+|---|---|---|
+| Plugin | Slash commands that call Codex for a review or a task | Fine for reviews |
+| Separate session | Codex in its own terminal, with a written brief | What I use |
+| Gateway | GPT models in Claude Code, through a local proxy that redirects some requests | Built, used, removed |
 
-The distinction matters here. [Trellis](/writing/trellis) is the framework I use to manage the engineering process across my projects. Its control plane owns the parent rules, hooks, skills, routing doctrine, project registry, merge gates, and scheduled audits. Registered projects inherit that layer.
+The gateway was called GPTx. I still started `claude` as usual, and an agent pinned to a GPT model went to my Codex subscription while everything else went to Anthropic. When it worked, I had one conversation and two families of model. It also relied on an unofficial route for the Codex login, which is reason enough not to copy it.
 
-The sessions still belong to Claude Code or Codex, running inside those projects. There is no separate Trellis runtime and no such thing as a Trellis session. A precise description of GPTx is: GPT agents running inside a Claude Code session for a Trellis-managed project.
+## What broke with Codex and its plugin
 
-GPTx itself is installed at user scope because it has to work from every project, whether I start Claude Code in a terminal, an IDE, cmux, or headless mode. Trellis supplies the policy around that availability. The machine can expose a GPT worker everywhere without every task deserving one.
+**It waited for input that was never coming.** In July I started `codex exec` in the background with the prompt on the command line. It produced nothing at all. The clue was on stderr: "Reading additional input from stdin". Closing stdin fixed it:
 
-Availability is not adoption. I measured that early: installing the agents was not enough to make a fresh orchestrator choose them. The routing doctrine is the part that turns a model name into an operating policy.
+```sh
+codex exec --json "your prompt" </dev/null
+```
 
----
+**The plugin's hooks died without telling me.** Terminal panes opened by a desktop app didn't have my Node version manager on the path. The plugin's hooks call plain `node`, so each one failed with "node: command not found", and the session carried on without those checks. If you use nvm or similar, open a pane the way your tools open it and run `command -v node` there.
 
-## The model is selected per agent
+**It could edit files and not commit them.** Codex's sandbox refused a write inside `.git`. For that job, the main session has to make the commits.
 
-The older `claudex` path pointed an entire Claude Code process at a GPT model. The main loop became GPT, every unpinned subagent followed it, and features pinned to Sonnet or Opus failed because the proxy only understood the other lane. Cross-model review could quietly turn into GPT reviewing GPT.
+## What broke in the gateway
 
-GPTx routes each request by its model name instead. Claude model ids pass straight through to Anthropic. A closed list of GPT and Codex ids goes to a local Codex proxy. Unknown model names stay on the Claude lane.
+**Zero errors, lost answers.** The router's log said 102 requests and no errors while agents were losing replies halfway. The provider had answered "200 OK", started the reply, and then sent an error inside it. My counter only looked at the first part. There is a longer account in [zero errors in the log, but it was broken](/writing/detection-is-not-continuity).
 
-That last default is load-bearing. Claude Code starts internal agents and may introduce aliases I have not seen yet. An unknown name should not change providers because a regular expression was generous.
+**An outage looked like my bug.** On 30 July, six health checks in a row said my gateway was broken. OpenAI was having an outage. The checks had no way to say "the provider is down", so they blamed the code.
 
-The Claude side is byte-for-byte passthrough. Its subscription OAuth, prompt-cache controls, beta headers, long-context flag, and effort setting are not translated into another provider's request shape. The Claude credential never enters the Codex proxy. Only requests explicitly naming a configured GPT model cross the other lane.
+**Claude did the work I thought GPT was doing.** Four agents were set up to run on GPT. The model named when an agent is started overrides the one in its definition, and all four had been started on Claude. The work got done. I found out because my Claude account began hitting rate limits.
 
-There is no GPTx command to remember. I run `claude` in the project as usual. The model pinned in an agent definition selects the lane.
+**A setting that did nothing.** One agent said it ran at extra-high effort. The router had no entry for that model, so it sent no effort setting at all. The label was decoration.
 
----
+**My installer deleted a setting.** An audit of its code found a line that removed the Claude compaction setting from the user's own config file on every install. There was a test for it, and the test checked that the setting was gone. It was guarding the bug.
 
-## GPT workers get the Claude Code agent surface
+**The wrong idea of how much fits.** Claude Code didn't know the size of the GPT model's context window, so I had to set a ceiling by hand. At 160,000 tokens, one test agent compacted once, going from 133,576 tokens to 14,320, and finished properly. A lower ceiling made agents compact again and again until the run was killed.
 
-The earlier Codex executor in Trellis was useful, but it was a relay. Claude wrote a bounded work order, launched another process, waited for files and a receipt, then reviewed the result. Each call began from the handoff.
+## Why I removed it
 
-A GPTx worker is an ordinary Claude Code agent. Its definition controls its tools and permissions. It can read the repository, edit files, run tests, return structured output, and participate in parallel workflows. It works against the same git state as the orchestrator because both are inside the same project.
+Most of these got a fix. The trouble was what they had in common. In almost every case the work appeared to be fine and some record of it was wrong: which model ran, whether it had failed, how hard it had tried.
 
-It can also be named. In the acceptance run, Claude started a GPT teammate and a Claude teammate concurrently. After the GPT worker finished its first unit, Claude sent it another message. Claude Code resumed the same agent id, with the worker's earlier context intact, instead of constructing another process and hoping the next prompt carried enough history.
+I wanted a second model so that I could trust the result more. A layer that can mislabel who did the work takes that away. It also needed checking again after every Claude Code update.
 
-The workflow path needed no special adapter. A three-agent fan-out selected `gpt-sol` by agent type, required a schema, and returned three schema-valid objects. The router log showed Claude handling orchestration and synthesis while GPT handled the delegated turns between them.
+## What I do now
 
-Claude Code does the coordination. GPTx only decides where a particular agent request goes.
+1. Codex gets its own interactive session and its own copy of the repo, as a git worktree.
+2. It gets a written brief: the goal, the files it may touch, and the check that proves it is done.
+3. If Claude wrote the code, a GPT model reviews it, and the other way round. A model reviewing its own family's work doesn't count.
+4. If Codex is unavailable, the job stops and says so. Nothing swaps in another model.
+5. I check which model really ran from the session's own log. What the agent calls itself proves nothing.
 
----
+If you use the plugin's review gate, set a limit. Its README warns that the gate can start a long Claude and Codex loop and use up your quota. I'd read [the three limits I put on agents](/writing/trellis-loop-era) before turning it on.
 
-## Trellis decides which GPT worker to use
+## Limits of this advice
 
-Both GPT agents currently run GPT-5.6 Sol. The difference is effort and the kind of proof surrounding the unit.
+All of this happened on one Mac between July and August 2026, with the versions of that time. The plugin and both tools have changed since, and I haven't gone back to test each fault. I also have no measurement showing that two model families beat one on my work. I use a reviewer from another lab because I expect it to catch different mistakes, and I haven't proved that it does.
 
-`gpt-mid` runs at medium effort. I use it for bounded implementation with a strong oracle: a failing test, type checker, schema, compiler, or deterministic reproduction. It also gets mechanical volume, where the specification is already exact and more search would buy latency rather than confidence.
-
-`gpt-sol` runs at xhigh effort. It gets the units where several plausible answers survive, the oracle is weak, or a wrong decision is expensive to unwind. Root-cause work that survived an initial pass belongs here. Security-sensitive analysis does too.
-
-Importance is not the routing predicate. A large rename with a compiler is still medium. A twelve-line authorization change with no useful test can justify xhigh.
-
-I measured the effort ladder before writing the doctrine. On a one-line fix and a mechanical extraction task, every effort level returned the same answer. On a design-judgement prompt, the deeper settings spent more tokens and time, although the result was noisy rather than monotonic. The rule that survived was simple: use the oracle when there is one; spend search when there is not.
-
-Outside dynamic workflows, those two agent definitions make the ladder deliberately two-valued. Workflows can also reach `high` directly. I do not keep cheap GPT agents below medium on this installation. Sending mechanical work to xhigh was the quota mistake I had to fix, not a lack of lower rungs.
-
----
-
-## Review crosses the model boundary
-
-The useful part of a second model family is the different failure surface. GPTx makes that explicit instead of treating another invocation as review.
-
-`gpt-sol-reviewer` is a read-only GPT agent for work written by Claude. It can inspect a diff and run checks, but it cannot edit. Its report has to identify a concrete failure with a file and line. If GPT wrote the work, this reviewer stops; another context window does not turn self-review into independence.
-
-The reverse path is `opus-advisor`. Claude Code exposes its built-in advisor tool to GPT agents in the schema, then rejects it at dispatch. I tried the experimental flag, an explicit advisor model, and a GPT main loop. All three failed before an Anthropic request left the machine.
-
-So the GPT workers can start one real, read-only Opus subagent instead. The transcript shows the question, the advice, and what the GPT worker did afterward. The advisor cannot edit, run shell commands, or delegate again.
-
-That nested path required raising the process-wide spawn depth. The containment therefore lives in each agent definition. Workers receive the agent tool when they have a reason to consult Opus. The advisor does not.
-
----
-
-## Context and operations are part of the feature
-
-Claude Code does not know the context window of a model absent from its catalog. In the first long GPT runs, it let an agent pass 188,000 tokens without compacting and the upstream eventually rejected the request. Compaction was working against the wrong ceiling.
-
-GPTx sets the effective ceiling to 160,000 tokens for these sessions. In the proof run, a GPT agent compacted once at 133,576 tokens, fell to 14,320, and completed the work. The largest accepted body at that point was 533,020 bytes, or 3.99 bytes per token. A 100,000-token ceiling was worse: normal multi-file work compacted repeatedly until the run died.
-
-The operating surface is visible beside the session. The statusline distinguishes healthy, uncertified, cooling, degraded, dead-proxy, and dead-router states. A local page shows the lanes, request counts, in-flight work, recent failures, the largest GPT request, and the longest silence between stream chunks.
-
-Claude Code upgrades trip a certification flag when the client version or the observed union of beta headers changes. `gptx-doctor --certify` then runs five probes: router health, a real Claude request, a GPT completion, a GPT tool round trip, and GPT structured output. A spent Codex window gets its own exit code because unavailable quota is not proof of a broken upgrade.
-
-The escape hatch is a settings override that sends a new session directly to Anthropic. Removing a shell variable does not work because Claude Code's settings environment wins. I tested the tempting command before documenting the useful one.
-
----
-
-## One lane can fail without hiding the substitution
-
-GPTx keeps the Claude and Codex quota pools distinct. If the Codex proxy is unavailable, the GPT agent fails visibly while the Claude session remains usable. The router never rewrites the model to make the request appear successful.
-
-I have already seen the accidental version of that substitution. A spawn-time model override sent four supposed GPT workers to Claude. Those four agents accounted for every Claude rate limit in the session. The work completed, but the receipt named the wrong pool.
-
-So degradation belongs to the caller. Trellis can rerun the same bounded unit on Claude after a GPT-lane failure, but the change is explicit, the work order stays identical, and the unavailable attempt remains in the record. A silent router fallback would spend the subscription GPTx was meant to preserve and call that continuity.
-
-This also makes the failure boundary useful across projects. The model lane is an optional capability. Project work should still be possible on a machine without it, and an unavailable lane is a capability result rather than a completed unit.
-
----
-
-## What broke after rollout
-
-The first dashboard trusted the HTTP status and socket error events. An upstream could return 200, begin a valid event stream, then report an error inside that stream or end before its terminal event. The router recorded 102 requests and zero errors while agents were losing responses.
-
-It also tried to be helpful after a stream had started by appending a JSON error object before closing the connection. That converted the original upstream failure into a malformed event stream.
-
-The fix was narrower than the diagnosis. A mid-stream failure now destroys the connection so Claude Code sees a retryable shape. The router retries once only when no response byte reached the client. It owns and recycles its outbound sockets instead of relying on defaults designed for short HTTP calls. The counters now separate cuts, aborts, retries, upstream errors, and failures delivered inside a 200 response.
-
-Those bugs matter because they changed what I could trust on the operating surface. They are not the reason GPTx exists.
-
----
-
-## The boundary is still private
-
-GPTx is instance-private today. Its router, agent definitions, doctor, and provider binding do not sync to the public Trellis template. GPT-5.6 Sol is the only GPT model I run through it, and the Codex OAuth translation path is unofficial.
-
-The public template now carries the generic model-lane contract: explicit routing, a fail-closed capability probe, visible degradation, and no silent substitution. It does not carry my machine's proxy, ports, credentials, or process setup.
-
-That is the honest boundary. I can start Claude Code in any registered project, keep Claude in the main loop, send a bounded unit to a GPT agent, resume that worker by name, require a schema, ask for a cross-model review, or let the GPT worker consult Opus. The transport underneath those operations is still mine to operate.
-
-I want the next month to be boring: mixed-agent receipts accumulating across real projects, effort decisions that leave both quota pools usable, and no dashboard claiming green while a worker disappears mid-stream. If the record says otherwise, the next change belongs in Trellis before it belongs in another article.
+The rules that both tools follow are in [Trellis, my open-source kit](https://github.com/Zireael26/trellis). A product where I use this way of working is [Neev](/work/neev).

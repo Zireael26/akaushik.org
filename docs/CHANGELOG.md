@@ -22,6 +22,8 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Changed
 
+- 2026-12-31: Finished posts are copied in by `scripts/import-posts.mjs`, which
+  can be run again after wording changes.
 - 2026-12-31: Eight posts rewritten. Three were merged into `/writing/trellis`
   and redirect there for good.
 - 2026-12-31: Case studies are shorter and say only what the owner confirmed.

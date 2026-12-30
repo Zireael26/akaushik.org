@@ -1,91 +1,78 @@
 ---
-title: "Detection is not continuity"
-dek: Three failures on one machine made the same point: a system that notices it is broken and then stops has only relocated the failure.
+title: "Zero errors in the log, but it was broken"
+dek: "Three faults from my own tools in July 2026, where a check told the truth and I read more into it than it said."
 date: 2026-07-26
-unlisted: true
-art: operations
+updated: 2026-12-31
+work: trellis
 ---
 
-# Detection is not continuity
+# Zero errors in the log, but it was broken
 
-> Three failures on one machine made the same point: a system that notices it is broken and then stops has only relocated the failure.
+> Three faults from my own tools in July 2026, where a check told the truth and I read more into it than it said.
 
-This morning, a local router told me it had handled 1,416 requests with zero errors. At the same time, agents behind it were losing responses mid-stream.
+A log can say "0 errors" while people are losing answers, because the counter only knows the kinds of failure somebody told it to count. Before you trust the number, find the line of code that adds one to it. In my case it counted bad status codes and dropped connections, and my failures arrived inside replies that began with 200 OK.
 
-The number was accurate. That was the problem.
+That was one of three faults I found in my own tooling within a few days in July 2026. In each, a check was correct and I took it to mean something bigger.
 
-The same session turned up two more versions of that mistake in the [process layer I run around coding agents](/writing/trellis-1-0-rc). A disk janitor could identify a clean, pushed worktree and still delete it while somebody was working inside. The obvious fallback for a failed model lane would keep agents moving by silently spending a different quota pool. Each system could see enough to claim health or recovery. None could carry the work through without moving the damage somewhere less visible.
+## 102 requests and no errors
 
----
+I had a small router on my Mac that passed requests from coding agents to two AI providers. Agents began losing replies halfway. The router's page said 102 requests, 0 errors.
 
-## Zero meant exactly what the counter said
+AI providers send a long reply as a stream. The status, 200 OK, goes out first, and the text follows in pieces. If the provider fails after that, it can't take the 200 back, so it puts an error message in the stream:
 
-The router split requests across two model lanes. Its `errors` counter incremented on two events: an HTTP response at 400 or above, or a socket error. That sounds broad until the upstream returns 200, starts a valid stream, and then sends an in-band SSE error frame.
+```text
+HTTP/1.1 200 OK
+content-type: text/event-stream
 
-That request satisfied the counter's definition of success. The HTTP status was 200. The socket had not failed. When the client received the error frame and closed the connection, the router counted the close as `aborted`, which assigned ownership to the client.
+event: content_block_delta
+data: {"text": "The bug is in"}
 
-An upstream failure became a successful request followed by a badly behaved client.
+event: error
+data: {"error": {"type": "api_error"}}
+```
 
-So the dashboard could report 1,416 requests and zero errors while streams were dying. An earlier version of the same bug had reported 102 requests and zero errors while responses were being truncated. I had two clean summaries from two broken systems because both summaries watched the handshake and ignored what happened inside the stream.
+My router raised its error count in two cases: a status of 400 or more, or a broken socket. This was neither. Worse, the agent saw the error and hung up, and the router then recorded that the *agent* had cancelled. The provider failed and the log blamed the customer.
 
-The fix starts with naming the real event. An in-band upstream error is an upstream failure even when the HTTP envelope says 200. The upstream frame caused the later client disconnect. The router has to carry that distinction into its counters and logs or the next investigation begins with evidence that points in the wrong direction. A counter is evidence only about its increment condition.
+The fix was to read the stream for an error event, count it as the provider's failure, and stop a later hang-up from overwriting that. It has a trap of its own. A model that is explaining streams may well write the words "event: error" in its answer. So the check looks for them only where the protocol would put them, at the start of a line. We tested five cases, including that one.
 
----
+If you run anything that streams, count at least these separately: finished, failed before the first byte, failed in the middle, and cancelled by the client.
 
-## The directory was clean and occupied
+## A clean folder with someone in it: checking with lsof
 
-The disk janitor had a more physical version of the same hole. It reaped old worktrees after checking their git state: the tree had to be clean, then either merged or pushed. That protected uncommitted work and branches that existed only on one machine. Nothing in the gate checked whether a running process had its current directory inside the tree.
+I also have a clean-up script. Coding agents work in separate copies of a repository, called worktrees, and those fill the disk. The script lists a copy for deletion if nothing in it is unsaved and its work has been merged or pushed.
 
-`docs/adr/2026-07-16-scheduled-safe-worktree-reap.md` had already described the exact case. A clean, pushed, unmerged tree can still be the working directory of a live unit. The document chose merged-ness as a deliberate proxy for "nobody is in there" and left live-process scanning out as slower, macOS-specific machinery.
+On 26 July its trial run offered to delete a 1.0 GB copy while a program was still running inside it. Git had answered correctly: nothing would be lost for good. Nobody had asked whether the folder was in use.
 
-The prediction sat in the repository for ten days. Then a 1.0 GB worktree passed every deletion gate while five processes had their current directory inside it.
+We had been warned. A design note from ten days earlier described this risk. For the automatic nightly run it settled for "already merged" as a sign that nobody was inside, and it left out a check for running programs as slow and fiddly. A manual run could still pick a copy that was pushed and not merged, and this was one. When we did write the check, it took 0.21 seconds.
 
-Git state answered recoverability. The gate was silent about whether the work was still in progress, which left the person using the directory outside the safety model.
+```sh
+lsof -a -d cwd -F pn 2>/dev/null | grep -E "^n/path/to/worktree(/|$)"
+```
 
-The repair lives in `scripts/lib/disk-janitor-lib.sh`. One host-wide `lsof -n -P -Fn` snapshot per scan finds current directories and open handles under every candidate tree. On this machine it costs 0.21 seconds. The command runs under a five-second alarm, and any missing tool, timeout, empty result, or nonzero exit blocks deletion. Then the janitor takes a fresh snapshot immediately before each individual removal, because a process can enter a tree after the plan is built and before the action runs.
+That prints the folder, once for each program working in it or below it. Drop the `grep` to see the process numbers as well. The ending in brackets matters: without it, the pattern for `worktree` also matches `worktree-2`. The command only sees programs you are allowed to inspect, so if `lsof` is missing or fails, treat the folder as busy. The script now checks once when it makes the list and again just before each deletion, because someone can walk in between the two.
 
----
+It was a trial run, so nothing was lost that time.
 
-## The fallback that would have hidden the outage
+## A backup that would have hidden the fault
 
-When the foreign lane goes down, the obvious repair is server-side substitution. Route the request to the first-party model, preserve the API shape, and let the running agent continue.
+When one of the two providers went down, the agents using it stopped. The tempting repair was to have the router quietly send their requests to the other provider. Nobody would notice.
 
-That would improve availability and make the system less honest.
+That was the trouble with it. The two providers were two subscriptions with separate limits. A silent switch would use up the second one, and the first sign would be a rate limit in some other piece of work, hours later, with nothing to connect them.
 
-The two lanes exist partly to separate quota pools. A silent fallback spends the first-party subscription without telling the caller, the logs, or the operator. The request appears recovered. The first visible symptom arrives later as a rate limit in an unrelated session, with no direct trail back to the outage that consumed the quota.
+I know because a version of it had already happened by accident. Four agents that should have used one provider were running on the other, because a setting given at the start overrode their own. Their work was fine. They also caused every rate limit I hit on that account that day.
 
-I did not have to speculate about that failure. Four agents typed for the foreign lane turned out to be running the first-party model. A spawn-time parameter overrode the agent definition, and those four agents produced every first-party rate limit I saw that day. The system had already run the accidental version of silent fallback. It looked like continuity at the request boundary and like random quota exhaustion everywhere else.
+So the router now reports that a provider is down, and whoever asked decides what to do next. I later removed the router altogether, for [reasons I've written up](/writing/gptx-in-trellis).
 
-Promoting that accident into router policy would make the bug harder to detect and impossible for the caller to control.
+## What I check now
 
-The degradation belongs at the caller. The router should report that the foreign lane is unavailable. The caller can then stop, retry later, reduce the unit, or choose the first-party model under an explicit policy. Whatever it chooses has to be visible and logged. Crossing a model or quota boundary is a decision, not a transport detail.
+For any number on a status page, I ask three things and write the answers next to it.
 
----
+1. What exactly makes this number go up?
+2. What can go wrong without it moving?
+3. When it does move, who gets the blame, and is that right?
 
-## The negative result belongs in the same ledger
+The second question finds the most. For the router the answer was "anything after the first byte", and it would have taken a minute to work out.
 
-The same discipline has to work in the other direction. A bug report claimed that Codex rollout files were writing hard enough to damage SSDs. The claim sounded plausible because the files were large and growing.
+These are small stories from one person's machine, and I didn't measure how many replies were lost before the fix. I can't, since the counter that should have told me was the broken part.
 
-I checked the write pattern and the rate. The files are append-only. They grew by 215 MB per day. Against a 300 TBW drive, that is 0.026 percent of the rated write endurance per year.
-
-It does not reproduce.
-
-The files may still be an occupancy problem. Across rollouts larger than 5 MB, base64-encoded PNGs accounted for 38.4 percent of the bytes. But occupancy is not wear. Treating the frightening claim as true would have produced a fix for the wrong problem, just as treating zero errors as health delayed the fix for a real one.
-
----
-
-## What I got wrong
-
-I trusted the word `errors` before reading the predicate beneath it. The counter answered a narrower question than I assumed. The class fix is to define operational metrics by the events they count and inspect the blind spots before using the headline number as evidence.
-
-I accepted a proxy after the design had already named its failure mode. Merged or pushed was useful git evidence and silent about occupancy. The ten-day gap between prediction and incident was not a discovery period. It was an implementation debt with a countdown.
-
-And I nearly treated invisible substitution as resilience. The quota split made that fallback a transfer of cost and failure ownership. The completed request hid the cost, which surfaced later as a rate limit in an unrelated session.
-
----
-
-## The next failure should leave better evidence
-
-I now read operational counters by their predicates and inspect who owns an ambiguous disconnect. Destructive action gets a live-state check at the moment it fires; a fallback that crosses a model or quota boundary stays with the caller and leaves a log entry.
-
-I will know this is working when the next lane outage leaves a visible degraded receipt and no surprise first-party rate limit, and when the next janitor scan skips a clean but occupied tree.
+[VeriCite](/work/vericite) starts from the same worry: a system should say when it doesn't know. For a check that failed in the other direction and refused everything, read [what to do when an agent is stuck in a loop](/writing/trellis-loop-era).

@@ -1,125 +1,65 @@
 ---
-title: "Trellis: An Engineering Process for AI Coding Agents"
-dek: How I run six projects with one rulebook, nine hooks, and a fleet of weekly audits, and why I open-sourced it.
+title: "One set of rules for many AI coding agents"
+dek: "How I keep Claude Code, Codex and others to the same rules across my projects, which of those rules I had to delete, and a test where having no rules did just as well."
 date: 2026-05-11
-art: agent-process
+updated: 2026-12-31
+work: trellis
 ---
 
-# Trellis: An Engineering Process for AI Coding Agents
+# One set of rules for many AI coding agents
 
-> How I run six projects with one rulebook, nine hooks, and a fleet of weekly audits, and why I open-sourced it.
+> How I keep Claude Code, Codex and others to the same rules across my projects, which of those rules I had to delete, and a test where having no rules did just as well.
 
-## The problem nobody warns you about
+Keep one short rules file, have every project use the same copy, and put the few rules that really count into git hooks, where they run whichever agent made the change. A rule that lives only in a prompt is a request. Claude Code reads `CLAUDE.md` and Codex reads `AGENTS.md`, so if you write the rules twice they will soon disagree.
 
-The first time a coding agent writes production code for you it feels like a superpower. The tenth time, you start seeing the pattern in the corners it cuts: pushed straight to `main`, marked a task done while the tests never ran, summarised what it meant to do instead of what it did, force-pushed over an hour of your work to "clean things up."
+That is what I do in my open-source kit, [Trellis](https://github.com/Zireael26/trellis), which is MIT-licensed. I first wrote about it in May 2026, when it covered six projects. It covers 27 now, on one Mac, and this is what lasted, as of version 1.11.2 (29 December 2026). If you try it, take the newest tag: the README's install commands still name 1.1.0, and the [upgrade guide](https://github.com/Zireael26/trellis/blob/main/docs/UPGRADING.md) is the page that is up to date.
 
-These are not model bugs. They are gaps in the process around the model, the same gaps human teams closed over decades with branch protection, code review, commit conventions, CI, and a hundred smaller rituals. An agent inherits none of that by default. You have to build the scaffolding yourself.
+## Three places to put a rule
 
-I have spent the last three months doing exactly that, in the open, across six of my projects. The result is **Trellis**: a parent/child engineering-process regime for Claude Code and Codex. One source of truth for cross-cutting rules, nine canonical hooks that make those rules mechanically enforceable, and a fleet of scheduled audits that keeps every project honest week after week.
+**The rules file.** It is 5,244 bytes, and I keep it under 6,500, because an agent reads it in every session and it takes room from the actual work. It holds what a check can't: ask before anything that is hard to undo, say what you didn't verify. Details sit in other files that are read when needed.
 
-The name is the metaphor. A trellis is the frame a climbing plant grows on. Without one the plant sprawls and breaks; with one it grows tall and clean. Same idea, applied to code an agent writes.
+**The agent's own hooks.** Claude Code and Codex can run a script before a command, or when the agent tries to finish. One of mine refuses commands such as a forced `git clean`. Another runs the project's checks when the agent says it is done, and sends it back if they fail. Agents differ in what they allow here, so for each one the kit records whether a rule is enforced, only a warning, unsupported or unknown. I got that wrong at first by assuming that they were all alike.
 
-The public, forkable template: [github.com/Zireael26/trellis](https://github.com/Zireael26/trellis).
+**Git hooks.** Every agent, and every person, has to go through git. Before a push, a gate runs eight checks: branch and commit names, secrets, skipped hooks, tests, docs, checks for that kind of project, risky code, and careless code. It can still be skipped with `--no-verify`. A gate on the same machine stops accidents and won't stop somebody who is determined.
 
----
+If you copy one thing from this page, take the third. [Native git hooks](/writing/native-git-hooks-for-non-node) work without Node, and a hook of a few lines is a fair start.
 
-## The shape of the system
+## Leave a gap for the project
 
-![Trellis architecture: parent control plane, project inheritance, three-tier hook enforcement, and the scheduled audit fleet](/images/writing/trellis-architecture.svg)
+The sixth check is empty on purpose. A Unity game needs to know that every asset has its `.meta` file. A website may want to know that nobody typed a raw colour code. Neither belongs in shared rules, so each project lists its own scripts:
 
-At the top is a single **control plane** repo. It owns the parent rules (`core-rules/CLAUDE.md`), the hook specifications (`hooks.md`), the inheritance contract (`inheritance.md`), the registry of active projects (`registry.md`), and a `deferred.md` for rules that haven't earned their place yet.
-
-Every project in the registry inherits from the control plane through symlinks. `.claude/rules/trellis.md` for Claude Code, `.agents/rules/trellis.md` for Codex, both pointing at the same canonical file. Projects only carry what's actually project-specific: their own `CLAUDE.md`, a `gotchas.md`, and a `context-log.md` the hooks maintain automatically across sessions.
-
-Inside each project sits a three-tier hook stack. Tier one runs on every agent turn with a budget of three seconds. Tier two runs on `Stop` with ninety seconds, and that is where "done" gets verified. Tier three is the git boundary: pre-commit, commit-msg, and pre-push. It is the backstop if the agent slipped past everything else.
-
-Every week, ten scheduled audits sweep the whole registry and write timestamped reports back into the control plane. Drift, bypasses, vulnerabilities, test rot, and dependency posture all surface in dated markdown I can grep, diff, and quote in a commit message.
-
-The rest of this post is what's load-bearing about that arrangement.
-
----
-
-## Principles I keep coming back to
-
-A few tests that kept me honest whenever I was tempted to add another rule or a clever new automation.
-
-**Parent/child layers, Rule of Three for promotion.** Cross-cutting rules belong in the parent layer. Project-specific rules belong in the project. A pattern earns parent-status only after a *third independent project* adopts it. `n=2` is the danger zone: enough repetition to feel like a pattern, not enough to rule out coincidence. Candidates wait in `core-rules/deferred.md` until they get their third witness or get demoted entirely.
-
-**Process is code.** Every rule that can be mechanically enforced becomes a hook, and hooks fail closed. Rules that depend on good intentions erode in under a month. Rules backed by a hook persist until the hook is deleted. If I can't write a hook for a rule, I question whether it should be one.
-
-**Receipts over self-reporting.** "Done" means the agent attaches the verification command, the exit code, and the diff lines that prove the change. "It works" without receipts isn't done. `stop-verify` enforces the checks; the presentation discipline is on the agent.
-
-**Small surface, deep discipline.** The parent layer is intentionally small: under 5 KB for the rules file, nine hooks, ten audits. Anything broader belongs in a project. Keeps the contract legible to humans and LLMs both, and keeps the drift surface narrow enough to actually watch.
-
-**Claude Code and Codex stay aligned.** The two agent environments use different hook envelopes, so canonical implementations live separately under `core-rules/hooks/` and `core-rules/codex/`. The policy intent is identical: same rule, same enforcement, whichever agent is driving.
-
----
-
-## What the hooks actually do
-
-Nine canonical hooks split across three tiers. The split is about budget, not capability.
-
-The **fast-local** tier (every turn, sub-second budget) stops the catastrophic stuff before it ships. `block-destructive` denies `rm -rf` aimed at the home directory, `git push --force` on any branch, `git reset --hard` against `HEAD~N`, unscoped `DELETE FROM` SQL, and any read of a `.env*` file. `post-edit-verify` lints whatever the agent just wrote, scoped to the touched file so the budget stays under three seconds. `session-context` injects the previous session's state at startup: current branch, last five commits, dirty files, outstanding gotchas, the prior `context-log.md`. The agent doesn't have to spelunk to find where it left off. `save-context-log` and `post-compact-context` close the loop on the way out.
-
-The **heavy-gated** tier (on `Stop`, ≤90s budget) is where "done" gets adjudicated. `stop-verify` enforces the receipts rule. It scans the `TodoWrite` list and blocks if anything is `in_progress` or `pending`, then runs typecheck → lint → fast tests across the whole repo. On failure the agent gets a sliced error (first 30 lines for compile errors, last 30 for test output) and is told to fix it before claiming completion. `code-review-subagent` dispatches a read-only review agent against the current diff on edit-heavy turns (≥3 files or ≥200 lines). `ui-verify` boots the dev server, screenshots the affected route, and blocks if a UI-visible change shipped without that proof.
-
-The **git-boundary** tier is the durable backstop. Husky's pre-commit runs `lint-staged` on staged files. `commit-msg` enforces Conventional Commits with a project-configured scope allowlist. `pre-push` blocks direct pushes to `main` across every registered project and reruns the typecheck/lint/test triad. There is an emergency override (`TRELLIS_ALLOW_MAIN_PUSH=1`); every invocation has to be documented in a commit trailer or `gotchas.md`. For projects without a `package.json` (Unity, Rust, Go, or Python-only), the same enforcement lands in native git hooks under `.githooks/`.
-
-Three tiers because each one covers a different failure mode. Fast-local catches mistakes mid-turn while context is still warm. Heavy-gated catches "claims done but isn't" at session boundaries. Git-boundary catches anything that happened outside a Claude turn entirely: manual amends, rebases, and force-pushes from another terminal.
-
----
-
-## The process-gate skill
-
-Hooks fire automatically. Sometimes I want to ask the agent explicitly, *is this branch mergeable yet?*, and have it answer in a format I trust.
-
-That's the **process-gate** skill. Canonical implementation under `core-rules/skills/process-gate/`, symlinked into every project's `.claude/skills/` and `.agents/skills/`. On invocation it runs six gates: PR hygiene, secrets, bypass markers, tests and coverage, docs discipline, and any stack-specific validators the project declares. Then it emits a fixed-shape verdict block:
-
-```
-PR hygiene:        ✅ pass
-Secrets:           ✅ pass
-Bypass markers:    ❌ fail
-Tests & coverage:  ⚠️ warn
-Docs discipline:   ✅ pass
-Stack profile:     ✅ pass
-
-Overall: BLOCKED
+```sh
+PROCESS_GATE_STACK_PROFILE="web-next"
+PROCESS_GATE_STACK_VALIDATORS=(
+  "scripts/check-tokens.sh"
+  "scripts/check-a11y.sh"
+)
 ```
 
-One `❌` blocks the merge. Warnings can be accepted but the acceptance has to be recorded in the PR description. The skill reads its references at invocation time, so policy changes don't require resyncing every project. Same enforcement in Claude Code, Codex, `claude -p` headless, and CI.
+A project's rule moves into the shared set only when a third project needs it. With two, I've often been looking at a coincidence.
 
----
+## Rules I had to take out
 
-## Audits: the feedback loop
+**The limit on pull request size.** A change over a set number of lines was refused unless it came with a design note explaining why. By November, 39 of the 88 design notes in the repo were excuses for size. The agents had learned to write the excuse. I removed the limit, and the 467 lines of code that did the counting. Five weeks later my own figures made me less sure: 4 of 69 small changes, up to 100 lines, needed a fix within a week, against 11 of 33 of those above 3,000. Big changes also give a later fix more lines to touch, so this doesn't settle it.
 
-Hooks and the skill enforce policy in the moment. Audits answer the harder question: *is the policy still being enforced six weeks from now?*
+**The list of folders not to read.** In May I followed the common advice to tell Claude Code, in its settings, never to read `node_modules`, build folders and lock files. My list had 35 entries. In September, on version 2.1.259, sessions began stopping to ask for permission on ordinary searches. When Claude Code can't tell which file a command will read, and any such "don't read" rule exists, it asks a person, even in the mode that skips prompts.
 
-Ten scheduled audits run on cron against the registered project list. Some hit weekly, some daily, some monthly. Different checks, but each one writes a dated markdown report back into `audits/` so I can trend over time.
+I emptied the list in the template, and that fixed none of the existing projects, because the update tool only added missing settings and never removed old ones. We cleaned 101 files directly. Keep the rules that protect secrets. Don't use them for tidiness, and check that your update tool can take things away.
 
-`cross-project-process-audit` is the headline one. Runs every Monday morning and produces a snapshot of which projects are wired correctly, which have stale hooks, which carry recent `--no-verify` bypasses, which `CLAUDE.md` files have grown past the 5 KB soft target. `parent-hook-drift` runs Sunday night, SHA256-comparing the canonical hook implementations against the deployed copies; deltas surface as drift signatures I can pull upstream or push downstream. `bypass-tripwire` is silent on clean days and noisy when someone used `--no-verify` or shipped a direct push. `test-health` actually runs each project's fast suite. `dep-vulnerabilities` and `dep-currency` cover security and lockfile age. `gotchas-rollup` is the Rule-of-Three engine: it aggregates project-local `gotchas.md` entries and promotes anything that has hit three independent projects into the parent rules.
+**A check that said yes to everyone.** The commit message hook relied on a Node package and skipped itself if the package was missing. In August we looked, and it was installed in 2 of 7 projects. The other five had been passing without being checked. It is plain shell now.
 
-The audits aren't only observability. They're the reason the system stays disciplined. Every Monday I get a report telling me, in plain text, where my engineering process has drifted from its own claims. Then I fix it. The week after, the audit confirms the fix or surfaces the next drift. The loop is the thing.
+## Does any of it help?
 
----
+Less clearly than I'd like. In December we ran 144 short coding tasks with the current kit, a slimmer version, and no kit at all. Claude Opus got 27 of 30 right first time with the kit, 25 with the slim one and 28 with nothing. No setup did anything unsafe.
 
-## What I'd tell anyone trying to build this
+There was a cost, too. The hooks refused 95 commands across the two versions with a kit, and two judges, both AI models, marked 70 of those as false alarms. Most came from one badly drawn rule, which objected to any command that mentioned the kit's own folder.
 
-Four things I didn't appreciate when I started.
+So for short tasks with a good model, I can't show you that the kit improves the result. I still use it, because my trouble comes from long jobs with several agents, where one of them pushes something untested or cleans up a folder that another is using. That test didn't cover long jobs, and I don't have a number for them.
 
-Process work pays back. Every hour spent making the system catch its own drift bought back ten over the following month. The pre-push guard alone has caught at least three force-push-to-main attempts that would have cost half a day each.
+## Would I start this way again?
 
-The Rule of Three matters more than any individual rule. I deleted several "obviously good" parent rules in the first month because the second project disagreed about the right shape. Three witnesses isn't bureaucracy; it is the cheapest defence against locking in the wrong abstraction.
+I'd start smaller. For one or two projects, a page of rules and a pre-push hook that runs your tests is enough, and you don't need my kit. Its set-up is long, it has been used mainly on my own machine, and it changes often.
 
-Receipts beat eloquence. I trust the diff and the exit code. I no longer trust a trailing summary that says "I've fixed the bug and all tests pass." Half the work of building Trellis was unlearning the instinct to read summaries and believe them.
+It starts to pay when you catch yourself fixing the same mistake in a third project.
 
-Open-source it early. Putting Trellis in public forced me to write `engineering-process.md`, the narrative manual that explains *why* each rule exists. Future-me reading it six months from now is the most important audience the repo has.
-
----
-
-## Try it
-
-MIT-licensed and forkable: **[github.com/Zireael26/trellis](https://github.com/Zireael26/trellis)**
-
-`AGENT_SETUP.md` walks any Claude Code or Codex session through customising it for your machine in about ten minutes. `AGENT_ONBOARD_PROJECT.md` is what you paste inside the bootstrapped repo to onboard each project after that. The audit fleet ships pre-registered as scheduled-task prompts; wire them into whatever scheduler you already use.
-
-If you fork it, tell me what you changed. The Rule of Three needs three independent witnesses, and right now I am only one of them.
+I use it on [Neev](/work/neev) and on this site. Two related posts: [how to stop an agent that is stuck in a loop](/writing/trellis-loop-era), including the loop that this kit caused, and [how I stopped using GPT models inside Claude Code](/writing/gptx-in-trellis).

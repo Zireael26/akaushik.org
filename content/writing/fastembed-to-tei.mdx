@@ -1,20 +1,82 @@
 ---
-title: Migrating from Fastembed ONNX to Hugging Face TEI
-dek: The specific trade-offs, the retrieval quality delta on an institutional corpus, and why the infra complexity was worth it.
+title: "Fastembed to TEI: what really changed"
+dek: "I once wrote that this move improved retrieval quality. I went back for the number and there isn't one. Here is what the repository does show."
 date: 2026-02-18
-art: retrieval
+updated: 2026-12-31
+work: vericite
 ---
 
-# Migrating from Fastembed ONNX to Hugging Face TEI
+# Fastembed to TEI: what really changed
 
-> The specific trade-offs, the retrieval quality delta on an institutional corpus, and why the infra complexity was worth it.
+> I once wrote that this move improved retrieval quality. I went back for the number and there isn't one. Here is what the repository does show.
 
-Fastembed ONNX on CPU is a reasonable starting point for a RAG system. Easy to install, model catalog covers the obvious choices, and you can have a working embedding pipeline in an afternoon without standing up extra infrastructure. For VeriCite's early proof-of-concept it was the right call.
+Moving the same embedding model from Fastembed to Hugging Face's Text Embeddings Inference (TEI) should not change your search quality, because the same model should give you the same vectors. It moves the memory and the CPU work out of your app, and it gives you another service to run. If you want better answers, change the model or the reranker, and test that on its own.
 
-It stopped being the right call when retrieval quality became the constraint. The model catalog that is practical to serve through Fastembed doesn't include `paraphrase-multilingual-MiniLM-L12-v2` at the throughput we needed on an institutional corpus, and it doesn't include a cross-encoder reranker like `BAAI/bge-reranker-v2-m3` at all. Reranking matters disproportionately on the kind of corpus VeriCite deals with: documents where lexical overlap between a query and the relevant passage is low, and a bi-encoder's cosine similarity is a noisy signal.
+An earlier version of this post said retrieval "improved measurably" after the move. I searched the VeriCite repository for the measurement and found none, so I've taken the claim out. The old post also gave the idea that `bge-reranker-v2-m3` ran on TEI. We tried, and it never fitted in memory.
 
-Hugging Face TEI gives you both. Purpose-built inference server for text embeddings and rerankers, batching tuned for GPU throughput. The cost is operational: GPU nodes to run, batching configuration to manage, k8s manifests to ship for a TEI sidecar alongside Qdrant. Real infra complexity, and it doesn't pay for itself unless retrieval quality is actually on the critical path.
+## Why we moved
 
-In this case it was. Retrieval quality on the institutional corpus improved measurably after the migration, most visibly on queries whose vocabulary diverged from the relevant document's. That is the problem the cross-encoder solves: it sees the full (query, passage) pair instead of comparing independent embeddings. Bi-encoder for the neighbourhood, reranker for the door.
+VeriCite answers questions from an institution's own documents. In March 2026 both its models ran inside the main Python service: an embedding model through Fastembed, and a separate reranker.
 
-Infra overhead is now a fixed cost. The model options going forward are wide open.
+On 16 March the service kept being killed for running out of memory. The commit from that day puts the embedding model at about 900 MB and the reranker at about 400 MB, on a machine with 2.8 GB free for work. Every extra copy of the service would load both again.
+
+The second reason was choice. On 21 March we tried to switch to `multilingual-e5-base` and put the old model back the same day, because Fastembed didn't support it. Its [supported list](https://qdrant.github.io/fastembed/examples/Supported_Models/) has the large version of e5, at 2.24 GB, which was no help to a service that was already short of memory.
+
+## What happened, in order
+
+| Date in 2026 | Change |
+|---|---|
+| 16 March | Out-of-memory kills. The service moves to a bigger machine |
+| 13 April | Code to call TEI goes in, switched off |
+| 18 April | TEI serves embeddings in the cluster, with a different model, `multilingual-e5-base` |
+| 19 April | TEI serves a small reranker |
+| 3 May | Embeddings move to a hosted Gemini model, reranking to Voyage |
+
+So after all that work, TEI was our main setup for about two weeks.
+
+## Did quality change?
+
+I can't say, and the reason is worth knowing if you plan the same move.
+
+We wrote a script to compare the two servers. It embeds the same sentences with Fastembed and with TEI and checks that the vectors match: an average cosine similarity of at least 0.999, and no pair under 0.99. That is the right test for a change of server. If it passes, the old vectors stay valid and you don't need to embed everything again.
+
+I found the script and no saved result from it. By the time TEI went live we had also changed the model, from 384 numbers per vector to 768, so everything had to be embedded again anyway. The server, the model and the database had all changed within days. Nobody could have told you which of them helped.
+
+What we did run was a smoke test of the new reranker with five questions in English and Hindi. It put the results in a different order for at least one question, and it took 200 to 1,600 ms. The commit message says that was within a budget of 150 to 300 ms. It wasn't.
+
+## What went wrong with Text Embeddings Inference (TEI)
+
+**The reranker we wanted ran out of memory.** `bge-reranker-v2-m3` is about 2.3 GB. Its repository had no ONNX files, so TEI fell back to another way of loading it, and that died during warm-up even with an 8 GB limit. We used a much smaller model.
+
+**A model of about 600 MB ran out of memory as well.** In May we tried `gte-multilingual-reranker-base`, and it was killed during warm-up with a 6 GB limit. The cause was the batch size: TEI warms up with a full batch, and [the default for `--max-batch-tokens`](https://github.com/huggingface/text-embeddings-inference) is 16,384. Setting it lower was the fix:
+
+```sh
+--max-batch-tokens 8192
+```
+
+If TEI dies at start-up on a CPU machine, try that before you buy more memory.
+
+## A quality test we did run
+
+On 2 October 2026 we compared four versions of the hosted reranker. It shows what the February post should have had.
+
+The documents were 62 of our own public help articles, cut into 357 pieces. We wrote 105 questions: 70 with an answer in the articles, 20 that sounded close and had none, and 15 about something else entirely. Each model ranked the same 40 candidates, and a question counted as answered if one of the top three pieces scored 0.45 or more.
+
+| | rerank-2.5-lite | rerank-3-lite | rerank-2.5 | rerank-3 |
+|---|---|---|---|---|
+| Right piece ranked first | 95.7% | 97.1% | 97.1% | 97.1% |
+| Unrelated questions refused | 100% | 73% | 93% | 100% |
+
+If we had looked only at the first row, three of the four would have tied. The second row decided it. The newer light model gave unrelated questions higher scores, and at our cut-off it would have tried to answer about a quarter of them. One was about sourdough.
+
+It is a small test, on one set of how-to articles, with keyword search picking the candidates. I trust it for choosing between these four and for nothing wider.
+
+## Should you move?
+
+Stay with Fastembed if you run one copy of the service, the model you want is on its list, and memory is fine. It is one library and there is nothing extra to keep alive.
+
+Move to TEI if you run several copies, or need a model it supports and Fastembed doesn't. Change the server first, keep the model the same, and run the vector comparison. Then change the model and test with real questions, including some that have no answer in your documents.
+
+Look at a hosted model too. That is where we ended up, and it means your text leaves your servers, so ask whoever owns the documents first.
+
+More on the product is at [/work/vericite](/work/vericite). I wrote about another confident record that turned out to be wrong in [zero errors in the log, but it was broken](/writing/detection-is-not-continuity). If your documents are in Hindi, check [how your code splits words](/writing/python-regex-hindi) before you blame the model.

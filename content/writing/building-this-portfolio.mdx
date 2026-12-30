@@ -1,55 +1,73 @@
 ---
-title: Building this portfolio
-dek: Why the site ships with the same process I'd bring to a client engagement. PRD, ADRs, ROADMAP, process-gate, agent-readiness, the whole thing in the open.
+title: "Building a WebGL sand website with AI models"
+dek: "About 920,000 grains, 5.9 ms a frame on a Mac Studio, and one ball that climbed an invisible wall. AI models wrote most of it. I directed."
 date: 2026-04-21
-art: site-craft
+updated: 2026-12-31
+work: vericite
 ---
 
-# Building this portfolio
+# Building a WebGL sand website with AI models
 
-> Why the site ships with the same process I'd bring to a client engagement. PRD, ADRs, ROADMAP, process-gate, agent-readiness, the whole thing in the open.
+> About 920,000 grains, 5.9 ms a frame on a Mac Studio, and one ball that climbed an invisible wall. AI models wrote most of it. I directed.
 
-A portfolio is supposed to show the work. The trouble is that *showing* the work usually means showing the surface: the typography, the case studies, the tagline. The decisions underneath are what matter, and they don't fit in a screenshot.
+The front page of this site is a pile of coloured sand that builds itself into whatever you ask about. It runs in the browser with WebGL2. The build I tested used about 920,000 grains on a computer and 262,000 at phone size, and it kept to 60 frames a second on my Mac Studio. AI models wrote most of the code. I chose the direction, played with it, said what was wrong, and decided what was good enough.
 
-So this one is built differently. Same process I'd use on a paid client engagement, left in public view, every decision and trade-off legible to anyone who reads the repo.
+Unless I say otherwise, the speeds and sizes below come from a test build, measured on the night of 30 to 31 December 2026, on that Mac (M4 Max, 36 GB), in Chrome with no window. The live page may differ.
 
-## The receipts
+The idea is one sentence: how firmly the sand holds shows how sure the page is. Ask about something it knows and you get a solid object. Ask about something it doesn't know and the colour drains out and the shape falls apart.
 
-- [`docs/PRD.md`](https://github.com/Zireael26/akaushik.org/blob/main/docs/PRD.md): product requirements. What the site has to do, who it's for, what a good reading experience looks like for the MSME owner *and* the senior engineer.
-- [`docs/ROADMAP.md`](https://github.com/Zireael26/akaushik.org/blob/main/docs/ROADMAP.md): phased delivery plan. Six phases from scaffold to launch; each phase is a set of one-PR slices.
-- [`docs/adr/`](https://github.com/Zireael26/akaushik.org/tree/main/docs/adr): architecture decisions, numbered and dated. Seven so far. Each captures what was decided, what was considered, and why.
-- [`docs/AGENT_READINESS.md`](https://github.com/Zireael26/akaushik.org/blob/main/docs/AGENT_READINESS.md): the contract for agent crawlers. llms.txt, sitemap, RFC 8288 Link headers, content negotiation on `Accept: text/markdown`, api-catalog, Agent Skills. Implementation in Phase 4.
-- [`docs/CHANGELOG.md`](https://github.com/Zireael26/akaushik.org/blob/main/docs/CHANGELOG.md): every shipped change, categorised, referencing the PR that landed it.
-- [`scripts/process-gate.mjs`](https://github.com/Zireael26/akaushik.org/blob/main/scripts/process-gate.mjs): the pre-commit hook that refuses to let me commit code without a CHANGELOG entry (R1), structural changes without an ADR (R2), or epic changes without a ROADMAP update (R3). It ran on every one of the 30+ PRs that built the site.
+## What we tried first
 
-## Why this way
+I asked two models, Claude Opus 5.6 and OpenAI's Astra 6.3, for three ideas each, as working pages. There was an account book you untie, a pool of paper fish, a metal instrument with five keys, and an order slip you pull. One was a single long zoom from an Indian market street down into a neural network. One was sand.
 
-I'm writing for two readers.
+I picked the zoom first. It got real work: 17 modelled objects for a shop counter, a light bake, and a small network that read 97.2% of 10,000 test digits correctly. At the shop counter it ran perfectly, with no late frames out of 1,201. Then we added the whole street, with neighbouring shops and scooters, and it dropped too many frames. The commit message for that version says "too slow yet".
 
-The **MSME owner** I might work with on Neev wants clarity. Can this person explain what they've built? Will it survive contact with the day? The home page and the case studies answer that, in plain English, with honest scope on what worked and what didn't.
+I went with the sand. The zoom is still in a folder.
 
-The **senior engineer** I might work with on a platform team wants rigour. How do they handle change? How do they treat deprecations? Are they the kind of person who ships and forgets, or the kind who leaves a trail? The repo answers that.
+## The ball that climbed an invisible wall
 
-Both readers can get what they came for without the other's material getting in the way. The portfolio is the entry point; everything under `docs/` is the depth behind it.
+There is a steel ball you can push through the sand. My name stands in two rows, one behind the other. I pushed the ball up through the front row and it wiped out KAUSHIK, as it should. Then it rose into the air and hung there, and ABHISHEK stood behind it, untouched.
 
-## The parts that were load-bearing
+The cause was a shortcut. A mouse pointer has two dimensions and the scene has three, so the code has to decide how deep you are pointing. It pretended there was one upright pane of glass through the middle of the scene and put the ball wherever the pointer touched it. Past the front row, "further up the screen" meant "higher up the glass". So the ball climbed.
 
-**Next.js 16 over SvelteKit** (ADR-0001). The Next + Turbopack + R3F ecosystem is where the Vercel-adjacent toolchain lives, and the Phase-4 agent-readiness work needed Route Handlers and middleware at the shape Next provides. SvelteKit is a fine framework. This wasn't the site for it.
+Now the ball goes to whatever is really under the pointer, either the first sand in your line of sight or the ground. Only scenes with tall things may lift it, and there it hangs from a thin steel line so that it doesn't float.
 
-**Process-gate as pre-commit** (ADR-0002). Three rules: code needs a CHANGELOG entry, structural changes need an ADR, epic-scale changes need a ROADMAP update. A shell script on `simple-git-hooks` enforces them. Cheap to write, load-bearing against drift.
+A model also wrote a test for this. It moves a pointer over every letter, in the computer and phone layouts, and checks the ball's height and how much sand each letter loses. Every letter lost between 69% and 99% of its grains, and the ball never left the floor.
 
-**MDX with server-only compilation and Shiki bundle isolation** (ADR-0004). `next-mdx-remote@6` compiles MDX inside React Server Components; Shiki never reaches the client bundle. `pnpm analyze` re-verifies the isolation every PR.
+## The version that was too slow
 
-**Content negotiation, Pattern A and Pattern B** (ADR-0006). Every page has a `.md` alternate at `/page.md` (Pattern B, load-bearing) and responds to `Accept: text/markdown` at the canonical URL (Pattern A, additive). Passes isitagentready.com's content-negotiation check on both axes and loses neither if one misbehaves.
+The first sand page, measured earlier that day while the Mac was very busy, needed 10 to 18 milliseconds of work for a frame. At 60 frames a second you have 16.7. It mostly kept up, with nothing to spare, and earlier runs with more grains had fallen to 30 frames a second.
 
-**The Wanderer crane port** (slice 5.1c). 221 lines of vanilla Three.js in the reference design, ported directly into a `useEffect`-driven scene rather than R3F: the crane is a fixed-position full-document scene driven by document scroll, and wrapping that through R3F primitives reads worse than the direct port. Eight named POSES, IntersectionObserver-driven pose dispatch, damp lerp, scroll-velocity rotation, wing flap, pointer parallax. Bail-out to SVG fallback if the first frame takes more than 80 ms.
+| One full frame | First engine | Test build |
+|---|---|---|
+| Name standing still | 8.3 ms | 5.9 ms |
+| Ball moving through the name | 9.1 ms | 5.8 ms |
+| Falling down and rebuilding | 9.4 ms | 5.3 ms |
+| The Neev scene | 11.4 ms | 6.8 ms |
 
-## What's still to do
+These are middle values at 1440 by 900 with double pixel density, timed until the graphics card had finished. The Mac was a little less busy for the second column, so part of the gain may be luck.
 
-Launch isn't done. It's done enough to ship. The open follow-ups live in `docs/ROADMAP.md`: the honest list, with items like "tighten the JS bundle back toward 150 KiB once the bundle-analyzer audit identifies which preloaded chunk is blowing past the target," "write a real `/api/docs` page," and "run the isitagentready.com scan against prod and persist the screenshot to `docs/agent-readiness-snapshots/`."
+Through 13 scene changes in that build, none of 3,590 frames came late. When nothing moves, it stops drawing.
 
-None of those are in the "shouldn't launch without this" pile. They're the work that comes after launch, which is where most real engagements live anyway.
+The first view of that build was 826 kB before compression, in 10 files. Two thirds of it is a cut-down copy of three.js. The live site adds a consent card and can load two visitor counters: Cloudflare's, and Google Analytics, which loads only if you say yes.
 
-## If any of this looks useful
+## How it understands a question
 
-Every file I've referenced is in the public repo. Clone it, read it, take what's useful. If you're starting a portfolio or a product and want the same process on it: [hello@akaushik.org](mailto:hello@akaushik.org).
+That build used no AI for this. It has a list of words and whole questions in English, Hinglish and Hindi, and it allows for spelling mistakes, so "trcuk" finds the truck. It passes all 146 test phrases. The same model wrote the phrases and the list, so that proves it does what was intended and says little about what real visitors will type.
+
+## What is still weak
+
+- It has been tested in one browser on one Mac. Safari, Firefox, a real phone and a screen reader were not tested in that round.
+- On a slow computer it should draw fewer grains, and it waited too long to do so. With four million grains forced on, 9.7% of frames came late and it didn't step down.
+- The objects are shells. Break a book and it is hollow.
+- The grains don't bump into each other one by one. Piles come from a height map, so very close up they look a bit too tidy.
+
+If your browser has no WebGL2, or you press "Text only", you get the same words as a plain page.
+
+## What the AI did and what I did
+
+The models wrote the engine, the shaders, the shapes, the tests and most of the words on the page. They also wrote the notes about what was weak, and most of the numbers above come from those notes. The first full sand build, from approved prototype to that review, took about an hour of clock time on the night of 30 December, on top of the evening spent on the other ideas.
+
+My part was smaller. I threw away five of the six directions. I found the ball bug by playing with the page, and the test for it came only after I complained. The models could make claims about me and my work only from a short list of facts, because a page about telling the truth can't have invented ones.
+
+An earlier version of this post, from April, was about the documents and checks behind the old site. The site still uses those checks, and they are described in [one rulebook for many coding agents](/writing/trellis). The idea that software should say when it isn't sure comes from my work on [VeriCite](/work/vericite). For a case where being unsure should hand the job to a person, see [AI for MSMEs](/writing/ai-for-msme).
