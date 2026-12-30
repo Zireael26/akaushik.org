@@ -14,6 +14,7 @@ declare global {
   interface CloudflareEnv {
     STATS_KV?: { get(key: string): Promise<string | null> };
     GH_STATS_TOKEN?: string;
+    MCP_RATE_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
   }
 
   /**
