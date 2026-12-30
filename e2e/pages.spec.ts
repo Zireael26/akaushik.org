@@ -190,6 +190,21 @@ test.describe('counting visits', () => {
     expect(asked).toEqual([]);
   });
 
+  test('"Text only" before an answer keeps the line clear of the last words', async ({ page }) => {
+    await page.route(/engine/, () => {});
+    await withCard(page, '/');
+    await page.waitForLoadState('load');
+    if ((await page.locator('body').getAttribute('class')) !== 'live') return;
+    await page.locator('#matter').dispatchEvent('pointerdown'); // on a small screen the question waits for this
+    const card = page.getByRole('region', { name: 'Analytics preferences' });
+    await expect(card).toBeVisible();
+    await page.locator('#plain').click();
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    const box = (await card.boundingBox())!;
+    const last = (await page.locator('footer').getByRole('link', { name: 'Privacy choices' }).boundingBox())!;
+    expect(last.y + last.height).toBeLessThanOrEqual(box.y + 1);
+  });
+
   test('on a phone it is one thin line under a page of words', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await withCard(page, '/writing/trellis');

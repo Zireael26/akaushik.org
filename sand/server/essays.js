@@ -31,7 +31,7 @@ export const ESSAYS = {
   "text": "A check of mine refused to let agents finish 2,382 times in three days. The limits I use, and the one that was missing. Between 15 and 17 December 2026, a check in my own tooling refused to let Codex sessions finish 2,382 times. There were 19 sessions, and one of them was turned back more than 1,800 times. If you have an agent doing this now, kill the session, then find whatever keeps telling it \"no, try again\" and put a counter on it. That may be a stop hook, a reviewer, a failing test or a retry inside your own product. Limits on the agent's run help too, and mine are further down, but they didn't help here."
  },
  "renaming-projects": {
-  "title": "Renaming six projects on the same day",
+  "title": "Renaming four projects on the same day",
   "date": "2026-05-26",
   "text": "A retro on the 2026-04-24 mass rename across directories, GitHub repos, hook configs, and scheduled-audit paths, plus the registry-first pattern that made the rest tractable. On 2026-04-24 I renamed four projects in one afternoon. developerabhishek.live became akaushik.org across the domain, GitHub repo, and on-disk directory. ADR-0003 carried the reason: a 22-character host that reads as \"dot live\" fails the dictation test, and the canonical URL is baked into too many manifests to flip later. msme-neev became neev because the MSME qualifier had stopped meaning anything inside the codebase. institutional-rag-bot became vericite. swipe became curat.money. The last two earned real product names."
  },

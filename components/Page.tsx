@@ -7,7 +7,8 @@ import { FONT, PAGE_CSS, VISIT_JS } from '@/lib/site-assets.generated';
 import { jsonLdString, siteGraph } from '@/lib/structured-data';
 
 const ANALYTICS_ID = 'G-3SX2Q0SFD7';
-// Cloudflare Web Analytics sets no cookies. Without the token (local, preview) it is left out.
+// Cloudflare already adds its own counter to the pages of this zone, on its side, and that one sets no cookies.
+// Set this token only after switching that off, or every visit is counted twice.
 const CF_BEACON_TOKEN = process.env.NEXT_PUBLIC_CF_BEACON_TOKEN;
 
 export type Meta = {

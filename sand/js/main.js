@@ -245,22 +245,21 @@ async function matter(level) {
   } catch (e) { M = null; m.dispose(); throw e; }
 }
 // the graphics card can drop everything at any moment. Start again on a clean canvas, in the same scene.
-let lost = 0;
+let lost = 0, again = 0;
 function revive() {
   if (!M || ++lost > 3) return plain(true, true); cancelAnimationFrame(raf); raf = 0; const old = $('#matter'), cv = old.cloneNode(false), m = M; M = null; cv.classList.remove('on'); old.replaceWith(cv); empty(); try { m.dispose(); } catch {}
-  setTimeout(async () => { try { await matter({ level: Q.level, every: Q.every }); } catch (e) { return plain(true, true); } hands(cv); st.sc = null; st.d = null; st.drawn = false; Q.q = Q.want = 1; if (live()) raise({ say: 'The graphics card let go for a moment. Building again.' }); else st.late = true; setTimeout(() => { lost = 0; }, 60000); }, 250);
+  again = setTimeout(async () => { try { await matter({ level: Q.level, every: Q.every }); } catch (e) { return plain(true, true); } if (signal.aborted) return close(); hands(cv); st.sc = null; st.d = null; st.drawn = false; Q.q = Q.want = 1; if (live()) raise({ say: 'The graphics card let go for a moment. Building again.' }); else st.late = true; setTimeout(() => { lost = 0; }, 60000); }, 250);
 }
 // show the scene the visitor is already reading about
 function raise(more) { $('#matter').classList.add('on'); if (st.think) return think(); go(st.id || 'name', { ...st.opts, ...more, quiet: true }); }
 let cast = () => {};
 const off = new AbortController(), { signal } = off;
 // the sand is given up for good: nothing of it may keep running or keep memory
-function close() { cancelAnimationFrame(raf); raf = 0; off.abort(); worker?.terminate(); worker = null; for (const j of jobs.values()) clearTimeout(j.clock); jobs.clear(); empty(); const m = M; M = null; try { m?.dispose(); } catch {} }
+function close() { clearTimeout(again); cancelAnimationFrame(raf); raf = 0; off.abort(); worker?.terminate(); worker = null; for (const j of jobs.values()) clearTimeout(j.clock); jobs.clear(); empty(); const m = M; M = null; try { m?.dispose(); } catch {} }
 const sounds = () => snd?.c[live() && !document.hidden ? 'resume' : 'suspend']();
 async function boot() {
   const [e, s, sh, b] = await Promise.all([import('./engine.js'), import('./scenes.js'), import('./shapes.js'), calm ? 16.7 : beat()]); Q.beat = b; sand = { Matter: e.Matter, card: e.card, scenes: s.scenes, kit: s.kit, rgb: sh.rgb }; cast = () => { SCENES = sand.scenes({ ...form(), calm }); SCENES.recipe0 = SCENES.recipe; }; cast(); let shape = JSON.stringify(form());
   await matter(); hands($('#matter')); cast(); hire();
-  worker.onmessage = async ({ data: d }) => { const j = jobs.get(d.id); jobs.delete(d.id); if (d.error) return j.no(new Error(d.error)); try { j.ok(await M.load(d)); } catch (e) { j.no(e); } }; worker.onerror = e => { console.error('shape worker', e.message); plain(true, true); };
   addEventListener('pointermove', e => { if (!M) return; if (e.pointerType === 'mouse' && !calm) { M.par.x = e.clientX / innerWidth * 2 - 1; M.par.y = e.clientY / innerHeight * 2 - 1; kick(); } if (e.target.id !== 'matter' && touching && e.pointerType === 'mouse') release(); }, { passive: true, signal });
   document.addEventListener('pointerleave', () => touching && release(), { signal }); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!M || !M.resize()) return; const now = JSON.stringify(form()); if (now !== shape) { shape = now; cast(); go(st.id, { ...st.opts, quiet: true }); } else frame(st.sc || SCENES[st.id]); if (calm) settle(); else kick(); }, 90); }, { signal });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; keys.clear(); } else kick(); sounds(); }, { signal });

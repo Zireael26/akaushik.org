@@ -29,7 +29,8 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 - 2026-12-31: The AI answers are on for preview and production. To turn them off, set
   `ASK_AI_ENABLED` to `"false"` for that env in `wrangler.jsonc` and deploy.
 - 2026-12-31: One visitor may use a fifth of the day's AI budget, up from a tenth, because
-  many phones in India share one address. Preview has 3 dollars a day, like production.
+  many phones in India share one address. It may have two answers at a time, eight a
+  minute and 60 a day. Preview has 3 dollars a day, like production.
   Money set aside for an answer that never came back stops counting against the visitor
   after a minute. It still counts for the day.
 - 2026-12-31: When today's AI questions are used up, the sand offers "Write to Abhishek"
@@ -88,6 +89,14 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Fixed
 
+- 2026-12-31: A shape the first worker could not build left the sand stuck. It becomes the
+  simple heap now, at once. Giving up while the picture is coming back leaves no engine behind.
+- 2026-12-31: The privacy page names Cloudflare's own visitor counter. Cloudflare adds it to
+  every page, on the old site too, and it sets no cookies.
+- 2026-12-31: "Renaming four projects on the same day" said six in its title. The EffiSite
+  page no longer says there are no customers, only that it gives no numbers.
+- 2026-12-31: `/api/ask` says `noindex` on a preview. "Text only" no longer lets the question
+  about counting visits cover the last line.
 - 2026-12-31: ADR-0026 says how to go back. A plain `wrangler rollback` is refused once the
   Durable Object exists, so the branch `rollback/pre-sand` is kept ready for it.
 - 2026-12-31: The sand: pointing at the work list before it has loaded no longer throws. A

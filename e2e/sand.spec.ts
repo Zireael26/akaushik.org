@@ -134,6 +134,52 @@ test('"Text only" stops the sound and the question, and giving up lets the engin
   await expect.poll(() => dbg(page, (d) => d.snd?.c.state)).toBe('suspended');
 });
 
+test('an answer the very first worker cannot shape becomes a simple one, at once', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const post = Worker.prototype.postMessage;
+    let failed = false;
+    Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+      const job = args[0] as { id: number; shape: string };
+      if (failed || job.shape !== 'recipe') return Reflect.apply(post, this, args);
+      failed = true;
+      this.dispatchEvent(new MessageEvent('message', { data: { id: job.id, error: 'the shape took too long' } }));
+    } as typeof post;
+  });
+  await dbg(page, (d) =>
+    void (d.go as (id: string, o: object) => Promise<void>)('recipe', {
+      args: { rec: { ground: 'sky', parts: [{ kind: 'box', size: [1, 1, 1], at: [0, 0.5, 0], color: 'leaf' }], moves: [] }, small: false },
+    }),
+  );
+  // well before the ten seconds after which a silent worker is replaced
+  await expect.poll(() => page.evaluate(() => (window as unknown as { dbg: { st: { d?: { simple?: boolean } } } }).dbg.st.d?.simple), { timeout: 6000 }).toBe(true);
+  await expect(page.locator('#read')).toContainText('a simple heap');
+});
+
+test('giving up while the picture is coming back leaves no engine behind', async ({ page }) => {
+  await page.addInitScript(() => {
+    const made: Worker[] = [];
+    const Real = Worker;
+    Object.assign(window, {
+      made,
+      Worker: class extends Real {
+        constructor(...about: ConstructorParameters<typeof Worker>) {
+          super(...about);
+          made.push(this);
+        }
+      },
+    });
+  });
+  await open(page);
+  await drop(page);
+  await page.waitForFunction(() => (window as unknown as { dbg: Dbg }).dbg.M === null);
+  await page.evaluate(() => (window as unknown as { made: Worker[] }).made[0]!.dispatchEvent(new ErrorEvent('error', { message: 'made up' })));
+  await expect(page.locator('body')).toHaveClass(/nogl/);
+  // the picture would have come back a quarter of a second after the drop: give it time to do so by mistake
+  const back = page.waitForFunction(() => (window as unknown as { dbg: Dbg }).dbg.M !== null, undefined, { timeout: 2500 });
+  await expect(back).rejects.toThrow(/Timeout/);
+});
+
 test('an answer that takes too long to shape becomes a simple one', async ({ page }) => {
   await open(page);
   await page.evaluate(() => {

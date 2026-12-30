@@ -10,6 +10,7 @@
  */
 import { createAsk } from '../sand/server/ask.js';
 import { Ledger } from '../sand/server/ledger.js';
+import { hidePreview } from '../lib/agent-proxy';
 
 type Stored = { get(key: string): Promise<unknown>; put(key: string, value: unknown): Promise<void> };
 type Stub = { fetch(url: string, init: { method: string; body: string }): Promise<Response> };
@@ -71,12 +72,14 @@ function closed(request: Request): Response {
   return new Response(`${line}\n`, { status: 503, headers: { ...headers, 'content-type': 'application/x-ndjson' } });
 }
 
-export async function answerAsk(
-  request: Request,
-  env: AskEnv,
-  ctx: { waitUntil(work: Promise<unknown>): void },
-  fetcher: typeof fetch = (...input) => fetch(...input),
-): Promise<Response> {
+type Answering = [request: Request, env: AskEnv, ctx: { waitUntil(work: Promise<unknown>): void }, fetcher?: typeof fetch];
+
+/** The answer, marked "do not index" on a preview like everything else there. */
+export async function answerAsk(...about: Answering): Promise<Response> {
+  return hidePreview(await answered(...about), new URL(about[0].url).host);
+}
+
+async function answered(...[request, env, ctx, fetcher = (...input) => fetch(...input)]: Answering): Promise<Response> {
   const store = env.ASK_LEDGER;
   if (!store || !env.ASK_ORIGINS) return closed(request);
   let answer: ReturnType<typeof createAsk>;

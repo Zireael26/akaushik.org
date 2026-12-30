@@ -178,7 +178,7 @@ describe('/api/ask', () => {
 
   it('slows one visitor down, and not the next one', async () => {
     const { ask } = setup();
-    for (let i = 0; i < 4; i += 1) expect((await ask()).status).toBe(200);
+    for (let i = 0; i < 8; i += 1) expect((await ask()).status).toBe(200);
     expect((await ask()).status).toBe(429);
     expect((await ask(SITE, '203.0.113.8')).status).toBe(200);
   });
@@ -235,9 +235,45 @@ describe('/api/ask', () => {
     expect((await book.report()).usd).toBeCloseTo(1.2);
     // a settled one gives back what it did not use at once
     const ticket = await book.reserve('203.0.113.8', 0.5);
-    expect(await book.reserve('203.0.113.8', 0.5)).toEqual({ no: 'one' });
+    expect(await book.reserve('203.0.113.8', 0.5)).toEqual({ no: 'daily' });
     await book.settle(ticket, 0.01);
     expect(await book.reserve('203.0.113.8', 0.5)).toMatchObject({ usd: 0.5 });
+  });
+
+  it('answers two at a time for one address, and sixty in a day', async () => {
+    const kept = new Map<string, unknown>();
+    let now = Date.UTC(2027, 0, 1, 6);
+    const book = new Ledger({ get: async (k: string) => kept.get(k), put: async (k: string, v: unknown) => void kept.set(k, v) }, { usd: 3 }, () => now);
+    const [first, second] = [await book.reserve('203.0.113.7', 0.07), await book.reserve('203.0.113.7', 0.07)];
+    expect([first, second].every((ticket) => ticket.id)).toBe(true);
+    expect(await book.reserve('203.0.113.7', 0.07)).toEqual({ no: 'two' });
+    expect(await book.reserve('203.0.113.8', 0.07)).toHaveProperty('id');
+    // one done, one more may start
+    await book.settle(first, 0.003);
+    const third = await book.reserve('203.0.113.7', 0.07);
+    expect(third).toHaveProperty('id');
+    await book.settle(second, 0.003);
+    await book.settle(third, 0.003);
+    for (let i = 3; i < 60; i += 1) {
+      now += 10_000;
+      const ticket = await book.reserve('203.0.113.7', 0.07);
+      expect(ticket, `question ${i + 1}`).toHaveProperty('id');
+      await book.settle(ticket, 0.003);
+    }
+    now += 10_000;
+    expect(await book.reserve('203.0.113.7', 0.07)).toEqual({ no: 'daily' });
+  });
+
+  it('asks search engines to stay away on a preview, and only there', async () => {
+    const env = { ASK_ORIGINS: 'https://beta.akaushik.org' };
+    const none = { waitUntil: () => {} };
+    const at = async (site: string, init?: RequestInit) => (await answerAsk(new Request(`${site}/api/ask`, init), env, none)).headers;
+    for (const init of [undefined, { method: 'POST', body: '{}' }]) {
+      const preview = await at('https://beta.akaushik.org', init);
+      expect(preview.get('x-robots-tag')).toBe('noindex, nofollow, noarchive');
+      expect(preview.get('x-content-type-options')).toBe('nosniff');
+      expect((await at(SITE, init)).get('x-robots-tag')).toBeNull();
+    }
   });
 
   it('ends one visitor at a fifth of the day, and says so', async () => {
