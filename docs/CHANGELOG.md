@@ -4,6 +4,13 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ## [Unreleased]
 
+### Added
+
+- 2026-12-30: `/api/mcp` has a per-IP rate limit in the production Worker: 60
+  requests per 60 seconds, then HTTP 429 for 60 seconds. It uses a Workers rate
+  limiting binding and is approximate, per Cloudflare location. IPv6 clients are
+  counted per /64. The discovery card stays `ready-pending-rate-limit` until a live receipt exists.
+
 ### Changed
 
 - 2026-12-30: The merge gate now runs every first-party test suite with one

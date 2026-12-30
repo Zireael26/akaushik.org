@@ -1,6 +1,6 @@
 # ADR-0015 — Stateless portfolio MCP server
 
-**Status:** Accepted, 2026-07-14; transport clarifications amended 2026-07-15
+**Status:** Accepted, 2026-07-14; transport clarifications amended 2026-07-15; rate limit amended 2026-12-30
 **Author:** Codex, for Abhishek Kaushik
 
 ## Context
@@ -82,6 +82,14 @@ The application layer is read-only and same-origin. Production abuse protection
 requires a separate per-source WAF control at 60 `/api/mcp` requests per minute
 with a 60-second block. That control-plane mutation is explicitly held until the
 operator authorizes it; this ADR does not claim it is active.
+
+**Amended 2026-12-30.** Production moved to a Cloudflare Worker (ADR-0018), and
+the zone's Free plan has no 60-second rate-limiting rule. The same policy is now
+enforced in the Worker with a rate limiting binding for the count and a Cache
+API entry for the block. It adds no database or durable session. It is
+approximate and per Cloudflare location; AGENT_READINESS §5.3 records the limits
+and the receipt that is still required. A Durable Object would be exact, and was
+not chosen because this is abuse protection for a read-only endpoint.
 
 No authentication, cookies, database, durable session, write-capable tool, or
 second deployment target is introduced.

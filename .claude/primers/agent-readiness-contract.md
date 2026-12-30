@@ -91,7 +91,7 @@ curl -sI http://localhost:3100/work/neev | rg -i '^link:'
 
 - Content Signals authoring (`Content-Signal:` policy) — declared in `app/robots.txt/route.ts`; revisit only if the maximally-open `ai-train=yes` policy changes.
 - Agent Skills index at `/.well-known/agent-skills/index.json` — referenced by the API catalog but built by `scripts/build-agent-skills-index.ts` at `prebuild`; that pipeline deserves its own primer if it grows.
-- MCP tool implementation is out of this primer's detailed scope. `/api/mcp` and site/scanner-specific `/.well-known/mcp.json` now exist; the discovery document labels the release candidate `ready-pending-rate-limit` until the production WAF receipt is complete. Do not describe it as live. OAuth protected-resource metadata (RFC 9728) remains out of scope because the site has no authenticated endpoints.
+- MCP tool implementation is out of this primer's detailed scope. `/api/mcp` and site/scanner-specific `/.well-known/mcp.json` now exist; the discovery document labels the release candidate `ready-pending-rate-limit` until the production rate-limit receipt (AGENT_READINESS §5.3) is complete. Do not describe it as live. OAuth protected-resource metadata (RFC 9728) remains out of scope because the site has no authenticated endpoints.
 - The MDX loader itself — see `mdx-content-pipeline` primer.
 
 ## Notes

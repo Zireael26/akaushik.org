@@ -131,7 +131,7 @@ function McpToolsBlock() {
         <code>MCP-Session-Id</code>; GET, HEAD, PUT, PATCH, DELETE, and other unsupported methods return 405, and OPTIONS returns 204.
       </p>
       <p className="px-docs-mcp-copy">
-        JSON-RPC errors are <code>-32700</code> parse error, <code>-32600</code> invalid request, <code>-32601</code> method not found, <code>-32602</code> invalid params, and <code>-32603</code> internal error. Numeric request IDs must be integers. The <code>/.well-known/mcp.json</code> document is site/scanner-specific discovery metadata, not an MCP protocol-standard server card.
+        JSON-RPC errors are <code>-32700</code> parse error, <code>-32600</code> invalid request, <code>-32601</code> method not found, <code>-32602</code> invalid params, <code>-32603</code> internal error, and <code>-32029</code> rate limited (HTTP 429, after 60 requests in 60 seconds from one IP). Numeric request IDs must be integers. The <code>/.well-known/mcp.json</code> document is site/scanner-specific discovery metadata, not an MCP protocol-standard server card.
       </p>
       {MCP_TOOLS.map((tool) => {
         const inputSchema = tool.inputSchema as unknown as Schema;
