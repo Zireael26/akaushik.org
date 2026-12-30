@@ -1,5 +1,5 @@
 // The matter: a GPU grain simulation, its sunlight, and the ball that pushes it.
-import * as T from '../lib/three-lite.js';
+import * as T from '../lib/three-lite.bundle.js';
 
 const DOMAIN = 24;            // metres-ish of ground that keeps a height field
 const HRES = 384, SRES = 192; // height field and support map resolution

@@ -1,5 +1,5 @@
 // Everything the matter can build. Each shape is a set of coloured points with normals, made from geometry in code.
-import * as T from '../lib/three-lite.js';
+import * as T from '../lib/three-lite.bundle.js';
 import { clean, layout } from './recipe.js';
 
 const lin = h => [1, 3, 5].map(i => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2));

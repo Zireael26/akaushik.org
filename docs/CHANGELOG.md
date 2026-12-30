@@ -26,6 +26,12 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Changed
 
+- 2026-12-31: Patched releases for new advisories: js-yaml 4.3.3, ws 8.23.4, glob 14.0.9 and
+  minimatch 11.0.12, in the root and the three apps. Still open: glob GHSA-ph72-6qx5-m2gq needs
+  version 15, minimatch GHSA-p9q2-3w37-w9wr is fixed in a release under 7 days old, and orjson
+  (course only) has no fixed release.
+- 2026-12-31: The sand's copy of three.js is now `sand/lib/three-lite.bundle.js`, made by
+  `scripts/three-bundle.mjs` from three 0.188.0. A test builds it again and compares every byte.
 - 2026-12-31: The AI answers are on for preview and production. To turn them off, set
   `ASK_AI_ENABLED` to `"false"` for that env in `wrangler.jsonc` and deploy.
 - 2026-12-31: One visitor may use a fifth of the day's AI budget, up from a tenth, because
