@@ -98,7 +98,7 @@ test.describe('agent readiness', () => {
     const body = await res.json();
     expect(body).toMatchObject({
       name: 'akaushik.org',
-      version: '1.1.0',
+      version: '1.2.0',
       status: 'ready-pending-rate-limit',
       endpoint: 'https://akaushik.org/api/mcp',
       protocolVersion: '2025-11-25',

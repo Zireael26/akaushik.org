@@ -116,7 +116,7 @@ export default function ApiDocs({ nonce }: InferGetServerSidePropsType<typeof ge
       }}
     >
       <h1>API</h1>
-      <p className="lede">Everything on this site can also be read by a program. It is read-only and needs no key.</p>
+      <p className="lede">Programs can read this whole site too. It is read-only and needs no key.</p>
       <dl>
         <dt>Format</dt>
         <dd>

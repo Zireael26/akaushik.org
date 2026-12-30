@@ -222,7 +222,7 @@ export const SHAPES = {
   writing(n, a) {
     const b = new Build(), words = (a.title || 'AI for MSMEs').split(' '), L = ['']; for (const w of words) { if (L.at(-1) && (L.at(-1) + ' ' + w).length > 15) L.push(w); else L[L.length - 1] = (L.at(-1) + ' ' + w).trim(); }
     b.box(7.4, .14, 4.7, { p: [0, .09, 0], c: 'bone', b: .04, d: .9 }); b.box(7.2, .03, .05, { p: [0, .17, -1.78], c: 'pink', d: 3, b: .01 });
-    const h = L.length > 2 ? .56 : .66; let end = 0; L.forEach((l, i) => { b.text(l, { h, z: .12, p: [0, .21, -.95 + i * h * 1.72], r: [-Math.PI / 2, 0, 0], c: i % 2 ? 'vermilion' : 'indigo', d: 3.2, back: 0, floor: false, st: 'normal', wt: 700, tag: 1 }); end = b.lastWidth / 2; });
+    const h = L.length > 2 ? .56 : .66; let end = 0; L.forEach((l, i) => { b.text(l, { h, z: .12, p: [0, .21, -.95 + i * h * 1.72], r: [-Math.PI / 2, 0, 0], c: i % 2 ? 'vermilion' : 'indigo', d: 3.2, back: 0, floor: false, st: 'normal', wt: 700, tag: 1 }); end = Math.max(end, b.lastWidth / 2); }); // the pencil rests clear of the longest line
     b.box(1.5, .04, .06, { p: [-2.6, .17, 1.95], c: 'ash', d: 3, b: .01 });
     // a pencil, drawn from its point upwards
     b.cyl(.0, .09, .2, { p: [0, .1, 0], r: [Math.PI, 0, 0], c: 'indigo', g: 1, d: 3 }); b.cyl(.09, .27, .5, { p: [0, .45, 0], r: [Math.PI, 0, 0], c: 'bone', g: 1, d: 1.6 }); b.cyl(.27, .27, 2.9, { p: [0, 2.15, 0], seg: 6, c: 'marigold', g: 1, d: 1.5 }); b.cyl(.28, .28, .26, { p: [0, 3.7, 0], c: 'ash', g: 1, d: 1.6 }); b.cyl(.26, .26, .32, { p: [0, 3.98, 0], c: 'pink', g: 1, d: 1.6 });

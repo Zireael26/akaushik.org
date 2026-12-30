@@ -85,7 +85,7 @@ test.describe('MCP Streamable HTTP endpoint', () => {
       result: {
         protocolVersion: PROTOCOL_VERSION,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'akaushik-org', version: '1.1.0' },
+        serverInfo: { name: 'akaushik-org', version: '1.2.0' },
       },
     });
 
@@ -230,7 +230,7 @@ test.describe('MCP Streamable HTTP endpoint', () => {
     expect(bodyText).not.toContain('content/case-studies');
   });
 
-  test('returns current public availability', async ({ request }) => {
+  test('returns contact details and claims nothing about free time', async ({ request }) => {
     const response = await postRpc(
       request,
       rpc('tools/call', { name: 'get_availability', arguments: {} }),
@@ -238,8 +238,6 @@ test.describe('MCP Streamable HTTP endpoint', () => {
     expect(response.status()).toBe(200);
     const body = await response.json();
     expect(body.result.structuredContent).toEqual({
-      status: 'open',
-      capacity: 'one project this quarter',
       contactUrl: 'https://akaushik.org/#contact',
       email: 'hello@akaushik.org',
     });

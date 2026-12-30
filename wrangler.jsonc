@@ -9,9 +9,10 @@
   // 2026-08-15 is the date already proven on this account by the gaurijha-com
   // Worker. nodejs_compat is implied from 2026-08-04 onward and is kept
   // explicit only because @opennextjs/cloudflare documents it as required;
-  // Wrangler ignores the redundant flag.
+  // Wrangler ignores the redundant flag. enable_request_signal tells /api/ask when a visitor
+  // leaves, so it can stop the AI call; it is the default only from 2026-11-17.
   "compatibility_date": "2026-08-15",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": ["nodejs_compat", "enable_request_signal"],
   "account_id": "ca127da6bde0b3d48082bdd84132dc09",
 
   // Daily GitHub-stats refresh, 04:17 UTC — the same slot the GitHub Actions

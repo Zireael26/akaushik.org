@@ -1,5 +1,6 @@
 import type { InferGetServerSidePropsType, PageConfig } from 'next';
 import { PageHead, SiteFooter, SiteNav, VisitScripts } from '@/components/Page';
+import { Title } from '@/components/Title';
 import { getWriting } from '@/lib/content';
 import { EMAIL, NAME, PROFILES } from '@/lib/profile';
 import { withNonce } from '@/lib/render';
@@ -97,7 +98,7 @@ export default function Home({ posts, ai, nonce }: InferGetServerSidePropsType<t
             {posts.map((post) => (
               <li key={post.slug}>
                 <a href={`/writing/${post.slug}`} data-post={post.title}>
-                  {post.title}
+                  <Title>{post.title}</Title>
                 </a>
               </li>
             ))}

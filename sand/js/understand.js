@@ -34,7 +34,7 @@ const YOU = '(?:you|u|he|she|they|abhishek|abhishek kaushik|aap|tum|tu|आप|�
 const ASKED = [
   // known, but not ours to tell
   [RX('(?:private|personal|confidential|secret|gupt|गुप्त)'), { kind: 'private', why: 'said' }],
-  [RX('(?:name|names|list|data|details?|detail|number|contacts?|phone|who are|which|share|give|show).*\\b(?:customers?|clients?|distributors?|shops?|schools?|students?|users?)\\b(?!.*help)|\\b(?:customers?|clients?|students?|users?)\\b.*(?:names?|list|data|details?|orders?|numbers?|phone)|(?:who|kaun|kaun kaun).*(?:uses?|using|customers?|clients?|buys?)|ग्राहक'), { kind: 'private', why: 'people' }],
+  [RX('^(?!(?:is it|should i|how do i|how to)\\b)(?:.*(?:name|names|list|data|details?|detail|number|contacts?|phone|who are|which|share|give|show).*\\b(?:customers?|clients?|distributors?|shops?|schools?|students?|users?)\\b(?!.*help)|.*\\b(?:customers?|clients?|students?|users?)\\b.*(?:names?|list|data|details?|orders?|numbers?|phone)|(?:(?:and|so|ok|but) )?(?:who|kaun)\\b.*(?:uses?|using|customers?|clients?|buys?)|.*ग्राहक)'), { kind: 'private', why: 'people' }],
   [RX('(?:bluehost|ai builder).*(?:inside|internal|internals|architecture|prompt|prompts|model|models|which llm|code|infra|infrastructure|works? (?:inside|internally)|scale|cost)|(?:how does|how do|kaise).*(?:bluehost|ai builder).*(?:work|kaam)'), { kind: 'private', why: 'bluehost' }],
   [RX('(?:what|which) (?:model|llm).*(?:bluehost|ai builder)'), { kind: 'private', why: 'bluehost' }],
   [RX('how old (?:is|are) YOU'), { kind: 'record', topic: 'age', word: 'how old' }],
@@ -52,7 +52,7 @@ const ASKED = [
   [RX('(?:hire|contract|recruit) (?:YOU|him|her|them)|(?:want|need|like) to (?:hire|talk|meet|work with|contact|write to|call)|(?:how|kaise) (?:can|do|to|kar\\w*)?.*(?:contact|reach|sampark|baat)|get in touch|say hi to'), { kind: 'shape', id: 'contact' }],
   // who and what
   [RX('^(?:who|kaun|kon|कौन)(?: (?:is|are|r|hai|hain|ho|हैं|है|हो))?(?: (?:YOU|this|behind this|ye|yeh))?(?: (?:hai|hain|ho|हैं|है|हो))?$|^(?:YOU) (?:kaun|kon|कौन)(?: .*)?$|(?:tell me|batao|bataye|bataiye).*(?:about|bare|baare) (?:mein )?(?:YOU|yourself|urself|him|them)\\b.*|about (?:YOU|yourself|urself)|(?:apne|aapke|tumhare|अपने|आपके) (?:baa?re|बारे).*|introduce|your (?:story|background)|where (?:are|r|do|does|is) YOU.*|(?:kahan|kaha|कहाँ|कहां) (?:se|rehte|rahte|ke|से).*'), { kind: 'shape', id: 'about' }],
-  [RX('what (?:do|does|did|can|are|is|have|has) YOU\\b.*|what u do|(?:kya|kia|क्या) (?:kaam |काम )?(?:karte|karta|karti|करते|करता|करती).*|(?:show|dikhao|see).*(?:your|ur|the|apna|aapka|all).*(?:work|kaam|projects?|stuff|portfolio)|(?:apna|aapka|अपना|आपका) (?:kaam|काम).*|services?|what have YOU (?:built|made|done)'), { kind: 'shape', id: 'work' }],
+  [RX('what (?:do|does|did|can|are|is|have|has) YOU\\b(?!.*\\blearn).*|what u do|(?:kya|kia|क्या) (?:kaam |काम )?(?:karte|karta|karti|करते|करता|करती).*|(?:show|dikhao|see).*(?:your|ur|the|apna|aapka|all).*(?:work|kaam|projects?|stuff|portfolio)|(?:apna|aapka|अपना|आपका) (?:kaam|काम).*|services?|what have YOU (?:built|made|done)'), { kind: 'shape', id: 'work' }],
 ];
 
 // Is this one for the AI? Yes when nothing here fits, or when a word fits but the question is about something else.
@@ -62,9 +62,9 @@ export function wantsAI(raw, r, talking = false) {
   if (['empty', 'care'].includes(r.kind)) return false; if (r.kind === 'unknown') return true;
   const w = raw.normalize('NFC').toLowerCase().replace(/[’']s?/g, '').replace(/[^\p{L}\p{M}\p{N}@.&-]+/gu, ' ').trim().split(' '), all = w.join(' '), odd = w.filter(x => !STOP.has(x) && !GREET.has(x) && !KNOWN.has(x) && !KNOWN.has(stem(x)));
   if (talking && w.length > 1 && MORE.test(all) && !(r.kind === 'shape' && r.asked)) return r.kind !== 'private' || r.why !== 'people';
-  if (r.kind === 'word') return r.why === 'sand' && w.length > 6 && odd.length > 1; if (r.kind === 'help') return !TRADE.test(all) && odd.some(x => !/^(?:help|make|fix|automate|need|want|karo\w*|sakte|madad|मदद)$/.test(x));
-  if (r.kind === 'record' || r.kind === 'private' || r.asked) return odd.length > 0 && (!TOYOU.test(all) || (odd.length > 2 && w.length > 7)) && !(r.kind === 'private' && r.why !== 'said');
-  if (!r.sure) return w.length > 2; if (w.length > 4 && /^(?:how|why|when|does|do|can|is|will|kya|kyu\w*|kaise|क्या|क्यों|कैसे)$/.test(w[0])) return true; return r.left.length > 1 || (r.left.length > 0 && w.length > 4);
+  if (r.kind === 'word') return r.why === 'sand' && w.length > 6 && odd.length > 1; if (r.kind === 'help' && TRADE.test(all)) return w.length > 6 && odd.length > 2 && /(?:^| )(?:how|what|why|kya|kaise|kyu\w*|tareeka|क्या|कैसे)(?= |$)/.test(all) && !/help|madad|मदद/.test(all); if (r.kind === 'help') return odd.some(x => !/^(?:help|make|fix|automate|need|want|karo\w*|sakte|madad|मदद)$/.test(x));
+  if (r.kind === 'record' || r.kind === 'private' || r.asked) return odd.length > 0 && (!TOYOU.test(all) || (odd.length > (w[0] === 'what' ? 0 : 1) && w.length > 6)) && !(r.kind === 'private' && r.why !== 'said');
+  if (w[0] === 'what' && w.length > 4 && r.conf < .8 && !TOYOU.test(all)) return true; if (!r.sure) return w.length > 2; if (w.length > 4 && /^(?:how|why|when|does|do|can|is|will|kya|kyu\w*|kaise|क्या|क्यों|कैसे)$/.test(w[0])) return true; return r.left.length > 1 || (r.left.length > 0 && w.length > 4);
 }
 
 export function distance(a, b) { // Damerau-Levenshtein, so swapped letters count once

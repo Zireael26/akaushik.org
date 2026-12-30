@@ -2,6 +2,7 @@ import type { InferGetServerSidePropsType, PageConfig } from 'next';
 import { Page } from '@/components/Page';
 import { Prose } from '@/components/Prose';
 import { SandPicture } from '@/components/SandPicture';
+import { Title } from '@/components/Title';
 import { getPost, getWork, getWriting, isDraftHidden } from '@/lib/content';
 import { withNonce } from '@/lib/render';
 import { breadcrumbGraph, caseStudyGraph } from '@/lib/structured-data';
@@ -67,7 +68,9 @@ export default function WorkPage({
             <ul>
               {posts.map((post) => (
                 <li key={post.slug}>
-                  <a href={`/writing/${post.slug}`}>{post.title}</a>
+                  <a href={`/writing/${post.slug}`}>
+                    <Title>{post.title}</Title>
+                  </a>
                 </li>
               ))}
             </ul>

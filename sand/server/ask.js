@@ -37,7 +37,7 @@ export class Reader {
     ok = tidyType(ok); if (RUDE.test(ok)) { this.stop('refuse'); return ''; }
     if (this.kind === 'owner') { const src = this.cites.map(id => SOURCES[id]).join(' '), have = new Set(counts(src)); if (this.cites.includes('bluehost') && INSIDE.test(ok)) { this.stop('private'); return ''; }
       const links = ok.match(/[\w.+-]+@[\w-]+\.\w+|\b[\w-]+(?:\.[\w-]+)*\.(?:com|ai|org|net|in|io|money|dev|co)\b/gi) || []; if (counts(ok).some(x => !have.has(x)) || links.some(l => !src.toLowerCase().includes(l.toLowerCase()))) { this.stop('missing'); return ''; } }
-    else if (THEIRS.test(ok)) { this.stop('missing'); return ''; } // a claim about them with nothing behind it
+    else if (THEIRS.test(ok)) { this.stop(this.kind === 'refuse' ? 'refuse' : 'missing'); return ''; } // a claim about them with nothing behind it
     if (ok.length <= this.shown.length || !ok.startsWith(this.shown)) return ''; const out = ok.slice(this.shown.length); this.shown = ok; return out;
   }
   // the end of the reply: everything after the words

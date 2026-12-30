@@ -27,6 +27,16 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 ### Changed
 
 - 2026-12-31: The README says where the site is hosted (Cloudflare Workers).
+- 2026-12-31: The question about counting visits is one thin line. On a phone the
+  front page opens without it, and it comes after a tap, a key, a scroll or 20 seconds.
+- 2026-12-31: `/writing` is in order of the last change, and shows that day.
+- 2026-12-31: Page pictures come in five widths, and the first one is asked for first.
+- 2026-12-31: The privacy page says what is sent to Anthropic when the AI is on,
+  what this site keeps and for how long.
+- 2026-12-31: The MCP server is version 1.2.0. `get_availability` gives the address
+  to write to. It no longer claims free time, which nothing on record supported.
+- 2026-12-31: The Worker uses `enable_request_signal`, so an AI answer stops when
+  the visitor leaves.
 - 2026-12-31: Finished posts are copied in by `scripts/import-posts.mjs`, which
   can be run again after wording changes.
 - 2026-12-31: Eight posts rewritten. Three were merged into `/writing/trellis`

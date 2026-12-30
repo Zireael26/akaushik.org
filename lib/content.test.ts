@@ -5,7 +5,9 @@ import {
   getPostSlugs,
   getAllPosts,
   getAllPostsWithReadingTime,
+  getWriting,
   isDraftHidden,
+  lastChanged,
 } from './content';
 
 const DRAFT_FIXTURE_SLUG = '_test-draft';
@@ -58,6 +60,11 @@ describe('content — getPost', () => {
       for (const field of ['title', 'dek', 'index', 'role'] as const) expect(fm[field], `${slug} ${field}`).toBeTruthy();
       expect(fm.updated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
+  });
+
+  it('lists posts by the day they last changed, newest first', () => {
+    const days = getWriting().map(({ frontmatter: fm }) => `${lastChanged(fm)} ${fm.date}`);
+    expect(days).toEqual([...days].sort().reverse());
   });
 
   it('claims nothing the owner has not cleared', () => {

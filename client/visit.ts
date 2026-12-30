@@ -84,10 +84,30 @@ function forget(): void {
 const card = document.createElement('section');
 card.className = 'visit-choice';
 card.setAttribute('aria-label', 'Analytics preferences');
-card.innerHTML = `<p><strong>Can I count this visit?</strong> Google Analytics shows me which pages help. No ads. <a href="/analytics-privacy.txt">Privacy</a></p>
-<p><button type="button" data-c="granted">Yes, that’s fine</button><button type="button" data-c="denied">No thanks</button></p>`;
+card.innerHTML = `<p>Count this visit with <a href="/analytics-privacy.txt">Google Analytics</a>?</p>
+<button type="button" data-c="granted">Yes</button><button type="button" data-c="denied">No</button>`;
+
+let answered = false;
+
+/** On the front page the question stands in the top row, clear of the sand and the words. Elsewhere it is a thin bar. */
+function show(): void {
+  if (card.isConnected || (answered && !opener)) return;
+  const tools = document.body.classList.contains('live') ? document.querySelector('header .tools') : null;
+  if (tools) tools.before(card);
+  else document.body.append(card);
+}
+
+/** A small screen gets the opening to itself: the question waits for a tap, a key or a scroll, or 20 seconds. */
+function showLater(): void {
+  setTimeout(show, 20_000);
+  for (const type of ['pointerdown', 'keydown', 'wheel', 'scroll']) {
+    addEventListener(type, () => setTimeout(show, 900), { once: true, passive: true });
+  }
+}
 
 function apply(choice: string | null): void {
+  answered = choice !== null;
+  opener = null;
   card.remove();
   w[`ga-disable-${id}`] = choice !== 'granted';
   if (choice === 'granted') load();
@@ -102,8 +122,9 @@ card.addEventListener('click', (event) => {
   } catch {
     // Storage is blocked: the choice holds for this page.
   }
+  const back = opener;
   apply(choice);
-  opener?.focus({ preventScroll: true });
+  back?.focus({ preventScroll: true });
 });
 
 // Local runs never count anyone, unless a test asks for the card.
@@ -113,7 +134,7 @@ if (id && (!local || me?.dataset.local === 'on')) {
     if (!link) return;
     event.preventDefault();
     opener = link;
-    document.body.append(card);
+    show();
     card.querySelector('button')?.focus();
   });
   addEventListener('storage', (event) => {
@@ -126,5 +147,6 @@ if (id && (!local || me?.dataset.local === 'on')) {
     // Ask on every page.
   }
   if (saved === 'granted' || saved === 'denied') apply(saved);
-  else document.body.append(card);
+  else if (document.body.classList.contains('live') && matchMedia('(max-width: 699px), (max-height: 520px)').matches) showLater();
+  else show();
 }

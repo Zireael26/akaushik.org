@@ -63,9 +63,9 @@ describe('/api/ask', () => {
     expect(isAskPath('/api/asked')).toBe(false);
   });
 
-  it.each([
+  it.each<[why: string, over: Partial<AskEnv>]>([
     ['the switch is missing', { ASK_AI_ENABLED: undefined }],
-    ['the switch says anything but true', { ASK_AI_ENABLED: 'on' }],
+    ...['', 'false', 'on', '1', 'True', ' true'].map((said) => [`the switch says "${said}"`, { ASK_AI_ENABLED: said }] as [string, Partial<AskEnv>]),
     ['there is no key', { ANTHROPIC_API_KEY: undefined }],
     ['there is no ledger', { ASK_LEDGER: undefined }],
   ])('is off when %s, and calls nobody', async (_why, over) => {
@@ -73,6 +73,17 @@ describe('/api/ask', () => {
     expect(JSON.parse((await send()).text)).toEqual({ on: false, left: false });
     expect((await ask()).text).not.toContain('skin');
     expect(service).not.toHaveBeenCalled();
+  });
+
+  it('stops the next call as soon as the switch changes, and keeps the money already counted', async () => {
+    const { send, ask, service, kept, env } = setup();
+    await ask();
+    const before = structuredClone(kept.get('day'));
+    env.ASK_AI_ENABLED = 'false';
+    expect((await ask()).status).toBe(503);
+    expect(JSON.parse((await send()).text)).toEqual({ on: false, left: false });
+    expect(service).toHaveBeenCalledOnce();
+    expect(kept.get('day')).toEqual(before);
   });
 
   it('streams an answer and writes down what it cost, without the question or the address', async () => {

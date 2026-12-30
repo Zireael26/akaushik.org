@@ -188,8 +188,6 @@ describe('production smoke safeguards', () => {
         } else {
           rpcResult = {
             structuredContent: {
-              status: 'open',
-              capacity: 'one project this quarter',
               contactUrl: 'https://akaushik.org/#contact',
               email: 'hello@akaushik.org',
             },

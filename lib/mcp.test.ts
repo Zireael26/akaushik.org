@@ -162,7 +162,7 @@ describe('MCP lifecycle and utility methods', () => {
       expect(successResult(response)).toMatchObject({
         protocolVersion,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'akaushik-org', version: '1.1.0' },
+        serverInfo: { name: 'akaushik-org', version: '1.2.0' },
       });
     }
   });
@@ -262,13 +262,11 @@ describe('MCP tools', () => {
     expect(result).toBeNull();
   });
 
-  it('returns the public availability contract', () => {
+  it('returns contact details and claims nothing about free time', () => {
     const response = handleMcpMessage(
       request('tools/call', { name: 'get_availability', arguments: {} }),
     );
     expect(successResult(response)['structuredContent']).toEqual({
-      status: 'open',
-      capacity: 'one project this quarter',
       contactUrl: 'https://akaushik.org/#contact',
       email: 'hello@akaushik.org',
     });

@@ -135,17 +135,17 @@ test('the skip link comes first and goes to the words', async ({ page, browserNa
 
 test.describe('counting visits', () => {
   /** The card is silent on a local address unless the page asks for it. */
-  async function withCard(page: Page) {
+  async function withCard(page: Page, path = '/work') {
     const asked: string[] = [];
     await page.route(/googletagmanager\.com|google-analytics\.com/, (route) => {
       asked.push(route.request().url());
       return route.fulfill({ contentType: 'text/javascript', body: '' });
     });
-    await page.route('**/work', async (route) => {
+    await page.route(`**${path}`, async (route) => {
       const response = await route.fetch();
       await route.fulfill({ response, body: (await response.text()).replace(' data-id="G-', ' data-local="on" data-id="G-') });
     });
-    await page.goto('/work');
+    await page.goto(path);
     return asked;
   }
 
@@ -154,7 +154,7 @@ test.describe('counting visits', () => {
     await expect(page.getByRole('region', { name: 'Analytics preferences' })).toBeVisible();
     await page.waitForLoadState('networkidle');
     expect(asked).toEqual([]);
-    await page.getByRole('button', { name: 'Yes, that’s fine' }).click();
+    await page.getByRole('button', { name: 'Yes', exact: true }).click();
     await expect.poll(() => asked.length).toBe(1);
     await page.reload();
     await expect(page.getByRole('region', { name: 'Analytics preferences' })).toHaveCount(0);
@@ -163,11 +163,40 @@ test.describe('counting visits', () => {
 
   test('remembers a no, and the footer can ask again', async ({ page }) => {
     const asked = await withCard(page);
-    await page.getByRole('button', { name: 'No thanks' }).click();
+    await page.getByRole('button', { name: 'No', exact: true }).click();
     await page.reload();
     await expect(page.getByRole('region', { name: 'Analytics preferences' })).toHaveCount(0);
     expect(asked).toEqual([]);
     await page.getByRole('link', { name: 'Privacy choices' }).click();
-    await expect(page.getByRole('button', { name: 'Yes, that’s fine' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Yes', exact: true })).toBeFocused();
+  });
+
+  test('on a phone the front page opens without it, and it covers no words when it comes', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route(/engine/, () => {}); // never answered, so a test machine without a graphics card keeps this layout
+    const asked = await withCard(page, '/');
+    const card = page.getByRole('region', { name: 'Analytics preferences' });
+    await page.waitForLoadState('load');
+    if ((await page.locator('body').getAttribute('class')) !== 'live') return;
+    await expect(card).toHaveCount(0);
+    await page.locator('#matter').dispatchEvent('pointerdown');
+    await expect(card).toBeVisible();
+    const box = (await card.boundingBox())!;
+    expect(box.height).toBeLessThanOrEqual(46);
+    for (const words of ['header .home', '#plain', '#p-name .lead', '#ask', '#dock nav']) {
+      const other = (await page.locator(words).boundingBox())!;
+      expect(box.y + box.height <= other.y + 1 || other.y + other.height <= box.y + 10, words).toBe(true);
+    }
+    expect(asked).toEqual([]);
+  });
+
+  test('on a phone it is one thin line under a page of words', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await withCard(page, '/writing/trellis');
+    const box = (await page.getByRole('region', { name: 'Analytics preferences' }).boundingBox())!;
+    expect(box.height).toBeLessThanOrEqual(46);
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    const last = (await page.getByRole('link', { name: 'Privacy choices' }).boundingBox())!;
+    expect(last.y + last.height).toBeLessThanOrEqual(box.y + 1);
   });
 });

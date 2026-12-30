@@ -31,6 +31,16 @@ export function adaptMain(text: string, head: string, tail: string): string {
         put: 'SCENES.recipe0 = SCENES.recipe; siteScenes(SCENES); };',
       },
       {
+        why: 'the sheet shows the first post in this page’s own list',
+        find: "$('[data-title]')?.dataset.title",
+        put: "$('#p-writing a[data-post]')?.dataset.post",
+      },
+      {
+        why: 'an unsure answer says what the sand does',
+        find: 'so it won’t hold together. Did you mean',
+        put: 'so the sand stays loose. Did you mean',
+      },
+      {
         why: 'the sand waits until the page has settled',
         find: 'else requestAnimationFrame(() => setTimeout(fetchSand, 0));',
         put: 'else quietly(fetchSand);',

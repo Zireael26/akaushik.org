@@ -286,7 +286,7 @@ Accompany with an **OpenAPI 3.1 spec** at `/api/openapi.json` describing:
 - `GET /{path}.md` → `text/markdown`
 - `GET /api/writing` → JSON list of posts (for agents that prefer structured enumeration)
 - `GET /api/case-studies` → JSON list of case studies
-- `POST /api/mcp` → MCP Streamable HTTP requests for published case-study lookup and public availability
+- `POST /api/mcp` → MCP Streamable HTTP requests for published case-study lookup and contact details
 
 The JSON endpoints are a small addition. Next.js route handlers; cheap to ship.
 
@@ -316,7 +316,7 @@ Transport contract:
 Tool contract:
 
 - `lookup_case_study({ slug })` resolves only through the published case-study set. Success returns text plus `structuredContent` containing `slug`, `title`, `dek`, `role`, `year`, `stack`, `url`, and `markdown`. Unknown and draft-only case studies receive the same actionable `isError: true` result with no frontmatter or body content. Unit coverage injects a synthetic draft case-study source into the production lookup function, so removing either the published-list boundary or the loaded-post draft guard makes the test fail without adding an editorial MDX fixture.
-- `get_availability({})` returns text plus `structuredContent` containing `status`, `capacity`, `contactUrl`, and `email` from the public site contract.
+- `get_availability({})` returns text plus `structuredContent` containing `contactUrl` and `email`. Until 1.2.0 it also said how much free time there was, which nothing on record supported.
 - An unknown tool name or malformed `tools/call` structure returns `-32602`. Once a known tool is identified, argument-schema failures return an actionable tool result with `isError: true` so a model can self-correct.
 
 Minimal probes:

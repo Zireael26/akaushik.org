@@ -2,6 +2,7 @@ import type { InferGetServerSidePropsType, PageConfig } from 'next';
 import { Page } from '@/components/Page';
 import { Prose } from '@/components/Prose';
 import { SandPicture } from '@/components/SandPicture';
+import { Title } from '@/components/Title';
 import { getPost, isDraftHidden, lastChanged, relatedPosts, workFor } from '@/lib/content';
 import { formatDay } from '@/lib/dates';
 import { EMAIL, NAME } from '@/lib/profile';
@@ -52,7 +53,9 @@ export default function PostPage({
         <nav className="crumb" aria-label="Breadcrumb">
           <a href="/writing">Writing</a>
         </nav>
-        <h1>{fm.title}</h1>
+        <h1>
+          <Title>{fm.title}</Title>
+        </h1>
         <p className="lede">{fm.dek}</p>
         <p className="by">
           <a href="/about" rel="author">
@@ -78,7 +81,9 @@ export default function PostPage({
           <ul>
             {related.map((post) => (
               <li key={post.slug}>
-                <a href={`/writing/${post.slug}`}>{post.title}</a>
+                <a href={`/writing/${post.slug}`}>
+                  <Title>{post.title}</Title>
+                </a>
               </li>
             ))}
           </ul>

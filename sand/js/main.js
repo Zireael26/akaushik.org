@@ -37,7 +37,7 @@ function fences(sc, nar) {
 const PANELS = { recipe: 'ai', word: null, unknown: null, record: null, chai: null };
 // open a scene. The words change at once; the sand follows when it can. opts.quiet: the answer's own call, so do not stop the answer
 async function go(id, opts = {}) {
-  const { args, conf = 1, ash = false, say, step = 0 } = opts, thought = st.think; if (!opts.quiet) hush(); st.id = id; st.opts = opts; st.think = false; st.hot = -1; panel(id in PANELS ? PANELS[id] : id); if (say != null) read(say); const tk = ++st.token;
+  const { args = id === 'writing' ? { title: $('[data-title]')?.dataset.title } : undefined, conf = 1, ash = false, say, step = 0 } = opts, thought = st.think; if (!opts.quiet) hush(); st.id = id; st.opts = opts; st.think = false; st.hot = -1; panel(id in PANELS ? PANELS[id] : id); if (say != null) read(say); const tk = ++st.token;
   if (!M) { st.step = step; return steps(); } if (Q.sink) lower();
   let sc = SCENES[id]; const first = !st.drawn; st.drawn = true; kick(); const data = make(id, args || sc.args);
   st.phase = first ? 'first' : 'tear'; M.u.uAsh.value = ash ? 1 : 0; st.t = 0; st.ash = ash; st.next = null; if (thought && !first) st.t = .4; if (!touching) home(sc);
@@ -95,7 +95,7 @@ function answer(raw) {
 }
 // ---------- the AI: only for what this page cannot answer, and only after a yes ----------
 let talk = [], agreed = false, call = null;
-const hush = () => { call?.abort(); call = null; }, note = (q, r, t) => { local(q, r); read($('#read').textContent + ' ' + t); };
+const hush = () => { call?.abort(); call = null; $('#p-ai .said').setAttribute('aria-busy', 'false'); }, note = (q, r, t) => { local(q, r); read($('#read').textContent + ' ' + t); };
 async function outside(q, r) {
   hush(); const me = call = new AbortController(), s = await status(); if (call !== me) return; call = null;
   if (!s.on) return local(q, r); if (!s.left) return note(q, r, 'I would ask the AI, but it has used up its budget for today.');
@@ -114,7 +114,7 @@ async function outsideNow(q, r) {
   if (e.kind === 'unknown') { setHash('#unknown'); return go('unknown', { ...ground, say: words + ' (An AI wrote this.)' }); }
   $('.how', p).textContent = SUREST[e.sure] + (e.why ? ': ' + e.why.replace(/[.\s]+$/, '') + '.' : '.') + ' That is its own estimate.'; rest.hidden = false;
   const from = (Array.isArray(e.cites) ? e.cites : []).filter(c => typeof c?.label === 'string' && /^(?:#[a-z]+|(?:https:\/\/akaushik\.org)?\/writing\/[a-z0-9-]+)$/.test(c.url)); if (from.length) $('.from', p).append('From: ', ...from.flatMap((c, i) => { const a = document.createElement('a'); a.href = c.url; a.textContent = c.label; return i ? [', ', a] : [a]; })); fit();
-  read(e.sure === 'doubtful' ? 'It is a guess, so it won’t hold together.' : ''); go('recipe', { args: build(e.recipe || STONES), conf: { sure: 1, fairly: .92 }[e.sure] ?? .5, quiet });
+  read(e.sure === 'doubtful' ? 'It is a guess, so the sand stays loose.' : ''); go('recipe', { args: build(e.recipe || STONES), conf: { sure: 1, fairly: .9 }[e.sure] ?? .38, quiet });
 }
 const build = rec => ({ rec, small: form().small }), STONES = { ground: 'bone', parts: [{ kind: 'ball', size: [3.6, 1.3, 2.6], at: [0, .6, 0], color: 'slate' }, { kind: 'ball', size: [2.4, 1, 1.8], at: [.15, 1.65, 0], color: 'ash' }, { kind: 'ball', size: [1.4, .8, 1.1], at: [-.1, 2.45, 0], color: 'sky' }], moves: [] };
 const CARE = 'I am sorry it is this heavy. I am only a page of sand, and you deserve a person. If you are in danger, call your local emergency number now. If not, call a helpline near you, or someone you trust, and tell them what you told me.';

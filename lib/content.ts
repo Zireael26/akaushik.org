@@ -253,10 +253,11 @@ export function getWork(): Array<Omit<Post<'case-studies'>, 'content'>> {
   );
 }
 
-/** Published posts, newest first. */
+/** Published posts, the last written or changed first. On the same day, the newer post comes first. */
 export function getWriting(): Array<Omit<Post<'writing'>, 'content'> & { readingTime: string }> {
-  return getAllPostsWithReadingTime('writing').sort((a, b) =>
-    b.frontmatter.date.localeCompare(a.frontmatter.date),
+  return getAllPostsWithReadingTime('writing').sort(
+    ({ frontmatter: a }, { frontmatter: b }) =>
+      lastChanged(b).localeCompare(lastChanged(a)) || b.date.localeCompare(a.date),
   );
 }
 

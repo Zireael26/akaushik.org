@@ -6,7 +6,7 @@ import STILLS from './stills.json';
  */
 export type Still = { src: string; srcSet: string; width: number; height: number; alt: string };
 
-const WIDTHS = [480, 960, 1600] as const;
+const WIDTHS = [480, 720, 960, 1280, 1600] as const;
 const pictures: Record<string, { alt: string }> = STILLS;
 const known = (id: string) => (Object.hasOwn(pictures, id) ? id : 'writing');
 

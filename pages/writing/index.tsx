@@ -1,6 +1,7 @@
 import type { InferGetServerSidePropsType, PageConfig } from 'next';
 import { Page } from '@/components/Page';
 import { SandPicture } from '@/components/SandPicture';
+import { Title } from '@/components/Title';
 import { getWriting } from '@/lib/content';
 import { formatDay } from '@/lib/dates';
 import { withNonce } from '@/lib/render';
@@ -16,6 +17,7 @@ export const getServerSideProps = withNonce(() => ({
     title: fm.title,
     dek: fm.dek,
     date: fm.date,
+    updated: fm.updated && fm.updated !== fm.date ? fm.updated : null,
     readingTime,
   })),
 }));
@@ -29,17 +31,25 @@ export default function WritingIndex({ posts, nonce }: InferGetServerSidePropsTy
       meta={{ title: 'Writing', description: DESCRIPTION, path: '/writing', image: 'writing' }}
     >
       <h1>Writing</h1>
-      <p className="lede">Notes from the work, newest first.</p>
+      <p className="lede">Notes from the work, last changed first.</p>
       <ul className="posts">
         {posts.map((post, i) => (
           <li key={post.slug}>
             <div>
               <h2>
-                <a href={`/writing/${post.slug}`}>{post.title}</a>
+                <a href={`/writing/${post.slug}`}>
+                  <Title>{post.title}</Title>
+                </a>
               </h2>
               <p>{post.dek}</p>
               <p className="small">
-                <time dateTime={post.date}>{formatDay(post.date)}</time>, {post.readingTime}
+                <time dateTime={post.date}>{formatDay(post.date)}</time>
+                {post.updated ? (
+                  <>
+                    , updated <time dateTime={post.updated}>{formatDay(post.updated)}</time>
+                  </>
+                ) : null}
+                , {post.readingTime}
               </p>
             </div>
             <SandPicture id={post.slug} sizes="(min-width: 800px) 300px, 40vw" first={i === 0} />

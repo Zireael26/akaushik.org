@@ -5,7 +5,7 @@
  *   node scripts/render-stills.mjs neev trellis   draw these again
  *   node scripts/render-stills.mjs --all
  *
- * Writes public/images/sand/<id>-{480,960,1600}.webp, <id>-share.jpg, and lib/stills.json.
+ * Writes public/images/sand/<id>-{480,720,960,1280,1600}.webp, <id>-share.jpg, and lib/stills.json.
  * A new post needs nothing here: without its own line below, the sheet and pencil write its title.
  * Needs a real graphics card, so run it on a Mac and commit the pictures.
  */
@@ -162,8 +162,8 @@ for (const id of todo) {
   );
   const shot = await even(await page.screenshot({ type: 'png' }));
   let bytes = [];
-  for (const width of [480, 960, 1600]) {
-    const info = await sharp(shot).resize(width, width / 1.6).webp({ quality: width === 1600 ? 58 : 64, effort: 6, smartSubsample: true }).toFile(join(OUT, `${id}-${width}.webp`));
+  for (const width of [480, 720, 960, 1280, 1600]) {
+    const info = await sharp(shot).resize(width, width / 1.6).webp({ quality: width > 960 ? 58 : 62, effort: 6, smartSubsample: true }).toFile(join(OUT, `${id}-${width}.webp`));
     bytes.push(info.size);
   }
   const share = await sharp(shot).resize(1200, 750).extract({ left: 0, top: 60, width: 1200, height: 630 }).jpeg({ quality: 78, mozjpeg: true }).toFile(join(OUT, `${id}-share.jpg`));

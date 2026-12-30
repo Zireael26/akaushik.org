@@ -43,7 +43,7 @@ ${getWriting()
 
 - Endpoint: ${page('/api/mcp')}
 - Protocol: MCP 2025-11-25 over stateless Streamable HTTP; bounded compatibility for 2025-06-18 and the 2025-03-26 missing-header fallback
-- Tools: \`lookup_case_study({slug})\` for published case studies; \`get_availability({})\` for current public availability
+- Tools: \`lookup_case_study({slug})\` for published case studies; \`get_availability({})\` for how to get in touch
 - Discovery: ${page('/.well-known/mcp.json')}
 
 ## Contact
