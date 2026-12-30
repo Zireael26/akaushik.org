@@ -51,7 +51,7 @@ All 20 of the tool's tests were passing at the time, and none had any Hindi in i
 
 ## The invisible characters
 
-`\u200d` and `\u200c`, the zero-width joiner and non-joiner, control whether a consonant is drawn as a half letter or with a visible halant. Ordinary spelling doesn't need them, and क्या is complete without one, but keyboards and copied text sometimes put them in, and then the word splits in two at a place where you can see nothing. That is why the function removes them, and why our first repair, which didn't, needed a second.
+`\u200d` and `\u200c`, the zero-width joiner and non-joiner, control whether a consonant is drawn as a half letter or with a visible halant, the small stroke under a letter. Ordinary spelling doesn't need them, and क्या is complete without one, but keyboards and copied text sometimes put them in, and then the word splits in two at a place where you can see nothing. That is why the function removes them, and why our first repair, which didn't, needed a second.
 
 Run the same function on the text and on whatever you are searching for, or the two will not match. Use the result only for matching and counting, and show people the original. And don't take this as a general solution for every script: in Persian the non-joiner is part of normal spelling, and Chinese, Japanese and Thai don't put spaces between words at all.
 

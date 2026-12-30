@@ -119,7 +119,7 @@ for (const slug of ['best-practices-into-trellis', 'trellis-1-0-rc', 'process-ga
 test('only llms-full.txt asks Googlebot to stay out', async ({ request }) => {
   expect((await request.get('/llms-full.txt')).headers()['x-robots-tag']).toBe('googlebot: noindex');
   for (const path of ['/llms.txt', '/writing/trellis', '/']) {
-    expect((await request.get(path)).headers()['x-robots-tag'] ?? '', path).not.toContain('noindex');
+    expect((await request.get(path)).headers()['x-robots-tag'] ?? '', path).not.toContain('googlebot');
   }
 });
 

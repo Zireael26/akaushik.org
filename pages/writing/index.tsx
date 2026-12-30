@@ -42,7 +42,7 @@ export default function WritingIndex({ posts, nonce }: InferGetServerSidePropsTy
                 <time dateTime={post.date}>{formatDay(post.date)}</time>, {post.readingTime}
               </p>
             </div>
-            <SandPicture id={post.slug} sizes="(min-width: 800px) 300px, 40vw" first={i < 3} />
+            <SandPicture id={post.slug} sizes="(min-width: 800px) 300px, 40vw" first={i === 0} />
           </li>
         ))}
       </ul>

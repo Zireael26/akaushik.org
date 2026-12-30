@@ -86,7 +86,7 @@ test.describe('the sand', () => {
   });
 
   test('the question box and the list work from the keyboard, before the sand is there', async ({ page }) => {
-    await page.route(/engine/, (route) => route.abort());
+    await page.route(/engine/, () => {}); // never answered: a slow line, not a broken one
     await page.goto('/#work');
     await expect(page.locator('#p-work')).toHaveClass(/on/);
     await page.goto('/');

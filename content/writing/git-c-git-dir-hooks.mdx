@@ -7,7 +7,7 @@ work: trellis
 
 # Why git -C changed the wrong repo in a hook
 
-On 31 August an ordinary `git push` from one of my worktrees started deleting the others. Eight were gone within minutes. One was the worktree the push had come from, and another had been created two minutes earlier.
+On 31 August 2026 a `git push` from one of my worktrees started deleting the others. Eight were gone within minutes. One was the worktree the push had come from, and another had been created two minutes earlier.
 
 The push had set off our pre-push check, the check had run the test suite, and the tests make small throwaway repositories, do things to them and delete them. Most of those commands, including the one that removes a worktree, were written with `git -C` and the sandbox's path. They went to the real repository all the same, because git had set `GIT_DIR` for the hook, and when `GIT_DIR` is set, `-C` only changes the folder that git starts in.
 
@@ -46,7 +46,7 @@ That explains why a script like ours can pass for months. In the main checkout `
 
 ## The rest of the damage
 
-Losing worktrees is hard to miss. The other damage was in the real repository's config, which now said `core.bare = true` and had a test user's name in it. With `core.bare` set, `git status` and `git commit` fail in every worktree at once with "this operation must be run in a work tree", while `git log` and `git diff` carry on as if nothing had happened, so the repository looks healthy until you try to commit.
+The other damage was quieter. The real repository's config now said `core.bare = true` and had a test user's name in it. With `core.bare` set, `git status` and `git commit` fail in every worktree at once with "this operation must be run in a work tree", while `git log` and `git diff` carry on as if nothing had happened, so the repository looks healthy until you try to commit.
 
 Commits were safe, since removing a worktree leaves its branch alone. Whatever had not been committed in those eight folders is lost, and there is no list of what that was.
 
@@ -83,7 +83,7 @@ It prints `core.bare true`, `user.name Test User` and a fatal error, from a hook
 )
 ```
 
-To get a repository out of that state, run `git config --file .git/config core.bare false` and then take out any `user.name` and `user.email` that isn't yours.
+To get a repository out of that state, go to the main checkout, run `git config --file .git/config core.bare false`, and then take out any `user.name` and `user.email` that isn't yours.
 
 ## Why the subshell matters
 

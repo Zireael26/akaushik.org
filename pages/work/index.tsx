@@ -27,7 +27,7 @@ export default function WorkIndex({ work, nonce }: InferGetServerSidePropsType<t
       <ul className="shelf">
         {work.map((item, i) => (
           <li key={item.slug}>
-            <SandPicture id={item.slug} sizes="(min-width: 800px) 45vw, 92vw" first={i < 2} />
+            <SandPicture id={item.slug} sizes="(min-width: 800px) 45vw, 92vw" first={i === 0} />
             <h2>
               <a href={`/work/${item.slug}`}>{item.title}</a>
             </h2>

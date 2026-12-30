@@ -8,7 +8,7 @@ work: vericite
 
 # Fastembed to TEI: a correction
 
-This post used to say that moving our embeddings from Fastembed to Hugging Face's Text Embeddings Inference (TEI) made retrieval measurably better. I went looking for the measurement and there isn't one, so please ignore that claim if you read it here before. The same model should return the same vectors from either server. What you get from the move is memory back in your app, in exchange for one more service to run.
+This post used to say that moving our embeddings from Fastembed to Hugging Face's Text Embeddings Inference (TEI) made retrieval measurably better. We never measured that, so please ignore it if you read it here before. The same model should return the same vectors from either server. What you get from the move is memory back in your app, in exchange for one more service to run.
 
 The date at the top doesn't hold up either. It says February, but our code for calling TEI was written on 13 April and the post first appeared on this site a week after that. I have left the date alone, since changing it now would only hide the mistake.
 
@@ -16,11 +16,11 @@ The date at the top doesn't hold up either. It says February, but our code for c
 
 VeriCite answers questions from an institution's own documents, and in March both of its models ran inside the main Python service: about 900 MB for embeddings through Fastembed and 400 MB for a reranker, on a machine with 2.8 GB to spare for everything. On 16 March the service was being killed for running out of memory. Five days later we tried to switch the embeddings to `multilingual-e5-base` and had to put the old model back the same day, because Fastembed doesn't support it. ([Its list](https://qdrant.github.io/fastembed/examples/Supported_Models/) has the large e5, which at 2.24 GB was no use to us.)
 
-So on 18 April the embeddings moved to TEI, with the model we had wanted, and a small reranker followed the next day. By 4 May neither was in use. A hosted Gemini model made the embeddings and Voyage did the reranking, which means the setup this post was written to praise ran for about two weeks.
+So on 18 April the embeddings moved to TEI, with the model we had wanted, and a small reranker followed the next day. By 4 May neither was in use. A hosted model made the embeddings and Voyage did the reranking, which means the setup this post was written to praise ran for about two weeks.
 
 We could have known whether quality changed. There is a script in the repository that embeds the same sentences on both servers and wants an average cosine similarity of 0.999 or better, with nothing below 0.99, and if you change only the server that is the check to run. I can find no saved result from it. By the time TEI went live we had changed the model as well, from 384 dimensions to 768, so the vectors were never going to match and everything had to be embedded again.
 
-What did get run was a smoke test of the reranker, with five questions in English and Hindi. It reordered the results for at least one of them and took between 200 and 1,600 ms, which the commit message describes as within a budget of 150 to 300.
+All we ran was a smoke test of the reranker, five questions in English and Hindi. It reordered the results for at least one of them and took between 200 and 1,600 ms, which the commit message describes as within a budget of 150 to 300.
 
 ## If Text Embeddings Inference (TEI) runs out of memory at start-up
 

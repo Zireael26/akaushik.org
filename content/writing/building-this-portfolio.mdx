@@ -8,7 +8,7 @@ work: vericite
 
 # Building a WebGL sand website with AI models
 
-The front page of this site is a heap of coloured sand that builds itself into whatever you ask about, drawn in the browser with WebGL2. AI models wrote nearly all of the code. I chose between their ideas, played with the results and said what was wrong. Two problems took the most fixing, a ball that floated and an engine with no time to spare, and most of this post is about those.
+This replaces an older post about the previous version of the site. The front page is now a heap of coloured sand that builds itself into whatever you ask about, drawn in the browser with WebGL2. AI models wrote nearly all of the code. I chose between their ideas, played with the results and said what was wrong. Two problems took the most fixing, a ball that floated and an engine with no time to spare, and most of this post is about those.
 
 The sand is there to make one point. When the page knows the answer to your question, the grains hold together as a solid thing. When it doesn't, the colour drains out and the shape collapses. That idea came with the prototype, from the model, and it suits the rest of my work, since [VeriCite](/work/vericite) in particular is about getting software to admit what it doesn't know.
 
@@ -39,15 +39,15 @@ Here are both engines on the same machine, a Mac Studio with an M4 Max, in headl
 | Name standing still | 8.3 ms | 5.9 ms |
 | Ball moving through the name | 9.1 ms | 5.8 ms |
 | Collapsing and rebuilding | 9.4 ms | 5.3 ms |
-| The Neev scene | 11.4 ms | 6.8 ms |
+| The scene for Neev, my order software | 11.4 ms | 6.8 ms |
 
 The code of the two engines shows where that came from. Drawing the sand you look at is only one of several jobs in a frame. The prototype also went through all the grains three more times: to build a height map, so that loose sand can pile up on other sand; to work out which grains have lost whatever was under them and should fall; and to draw the shadow. All three results are blurry by nature, and they come out much the same from half the grains, so the new engine uses half.
 
-It also does them less often. The height map is rebuilt on every second frame. The check for unsupported grains runs only while the ball is breaking something and for a second and a half afterwards, since nothing can lose its footing at other times. Shadows are redrawn only when the sand or the sun has moved. Soft shadow edges take 14 samples per pixel where they took 16, and each grain's velocity is stored at half the precision.
+It also does them less often. The height map is rebuilt on every second frame. The check for unsupported grains runs only while the ball is breaking something and for a second and a half afterwards, since nothing can lose its footing at other times. Shadows are redrawn only when the sand or the sun has moved. Soft shadow edges take 14 samples per grain where they took 16, and each grain's velocity is stored at half the precision.
 
-These went in together and were measured together, so there is no separate figure for each, and the Mac was a little quieter for the second set of runs, which will account for some of the gain. In 13 changes of scene, none of 3,590 frames came late, and that the page stops drawing when nothing is moving.
+These went in together and were measured together, so there is no separate figure for each, and the Mac was a little quieter for the second set of runs, which will account for some of the gain. In 13 changes of scene, none of 3,590 frames came late. When nothing is moving, the page stops drawing altogether.
 
-That build's first view was 826 kB before compression, two thirds of it a cut-down three.js. The site around it adds a consent card and two visitor counters, Cloudflare's and, if you agree to it, Google's.
+The first view is 865 kB of files, or about 324 kB once compressed, and most of it is a cut-down three.js. The words arrive first and the sand loads after them. The site around it adds a consent card and two visitor counters, Cloudflare's and, if you agree to it, Google's.
 
 ## Understanding what you type
 
@@ -57,8 +57,6 @@ There was no AI in this part of the build I measured. It has a list of words and
 
 The first complete sand build, with seventeen scenes, the ball fix and the faster engine, came about an hour after it was copied from the prototype, on one night at the end of December. It would be easy to conclude that my part didn't matter, but that prototype had been handed over with a ball that flew. The models are good at meeting a test and they had no test for "this looks wrong". They were also only allowed to say things about me that were on a short list of facts, because left alone they will fill a gap with something that sounds plausible.
 
-These are still open, going by the build's own review:
+The first review of that build found that a slow computer kept all its grains and stuttered. Forced to run four million of them, it missed 9.7% of its frames and still didn't step down. Now a short test on your own device picks the amount, and if the graphics card falls behind later, you lose some grains and then every second refresh. In the same sort of forced test 1.2% of frames came late. With no graphics card at all you get the words, which are the same words.
 
-- It ran only in Chrome on that one Mac. Safari, Firefox, a real phone and a screen reader were all untested. (The phone layout uses 262,000 grains.)
-- A slow computer should get fewer grains sooner. Forced to run four million, it missed 9.7% of its frames and still didn't step down.
-- Everything is a shell, so if you break a book there is nothing inside.
+What I can't vouch for yet is a phone in somebody's hand. The page has run in Chrome, Firefox and the engine inside Safari, all on that one Mac, and "phone" in my notes means a phone-sized window with 262,000 grains. Nor has anyone gone through it with a screen reader. And everything is a shell, so if you break a book there is nothing inside.

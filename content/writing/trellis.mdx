@@ -8,7 +8,7 @@ work: trellis
 
 # One set of rules for many AI coding agents
 
-In December we ran Claude Opus thirty times on short coding tasks with my rules kit installed, and 27 of the runs were right first time. With nothing installed it was 28.
+In December 2026 we ran Claude Opus thirty times on short coding tasks with my rules kit installed, and 27 of the runs were right first time. With nothing installed it was 28.
 
 I maintain that kit. It is called [Trellis](https://github.com/Zireael26/trellis), it is free to copy, and its job is to hold Claude Code, Codex and a few other agents to the same rules in every project I work on. So before the advice, that is the evidence, and I'll come back to it below.
 
@@ -26,7 +26,7 @@ The rules file holds what no script can check, such as asking before doing somet
 
 When I first wrote about this in May the kit covered six projects and I was mostly adding to it. Since then the more interesting work has been taking things out.
 
-The one that taught me most was a limit on the size of a pull request. Anything over a set number of lines was refused unless it came with a design note to justify it, and so the agents wrote design notes. By November there were 88 in the repository, and 39 of them existed only to get past the limit. We deleted the rule along with the 467 lines of code that did the counting. I should add that the figures we collected five weeks later don't entirely support me: of 69 changes under a hundred lines, 4 needed a fix within a week, and of 33 changes over three thousand lines, 11 did. Some of that is simply that a bigger change has more lines to come back to. It is still a wide gap, and I don't consider the question closed.
+The one that taught me most was a limit on the size of a pull request. Anything over a set number of lines was refused unless it came with a design note to justify it, and so the agents wrote design notes. By November there were 88 in the repository, and 39 of them existed only to get past the limit. We deleted the rule along with the 467 lines of code that did the counting. I should add that the figures we collected five weeks later don't entirely support me: of 69 changes under a hundred lines, 4 needed a fix within a week, and of 33 changes over three thousand lines, 11 did. Some of that is simply that a bigger change has more lines to come back to. It is still a wide gap.
 
 Then there was a tidy piece of advice I had followed from a best-practices guide, which was to list the folders Claude Code should never read, like `node_modules` and build output. My template had 35 of these. In September, on version 2.1.259, sessions began stopping to ask permission for ordinary searches, even in the mode that is supposed to skip such questions. If Claude Code can't work out in advance which files a command will read, and there is any "don't read" rule at all, it asks a person. The list was only there to keep junk out of the context, and it was stopping sessions until somebody pressed a key.
 

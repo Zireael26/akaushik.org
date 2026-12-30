@@ -10,13 +10,13 @@ work: neev
 
 For a small distributor in India, the safest first use of AI is typing. Orders come in as WhatsApp messages, voice notes and photos of handwritten slips, and somebody types them up. Let the software make the draft and let a person confirm it. The minutes saved are real, but they are small next to the cost of one wrong delivery to a customer who buys on credit, so the final yes should stay with people.
 
-That is an opinion, and it comes from building [Neev](/work/neev), which does this for FMCG, pharma and dairy distributors. We didn't start out holding it.
+I came to that view while building [Neev](/work/neev) for FMCG, pharma and dairy distributors, and our first plan said the opposite.
 
 ## The version that confirmed orders by itself
 
 In our first plan an order could go through untouched. The model had to be at least 92% confident, the customer had to be known, the total had to be ₹50,000 or less with nothing perishable in it, staff had to have confirmed fifty orders by hand first, and there were five minutes to undo it. We were going to promise five seconds of review per order.
 
-It reads like a careful design until you ask where 92% came from. We hadn't launched, so we had no real messages to check the model against, and nobody could say how many wrong orders a 92 would let through. The undo has a hole too, since it only works if someone notices within five minutes, and the busiest days are the ones when nobody has the time. We dropped it in May. Today an order exists only after a person has confirmed it, either the distributor's own staff or, for an estimate we send back, the buyer. The promise became thirty seconds.
+It reads like a careful design until you ask where 92% came from. We hadn't launched, so we had no real messages to check the model against, and nobody could say how many wrong orders a 92 would let through. The undo has a hole too, since it only works if someone notices within five minutes, and the busiest days are the ones when nobody has the time. We dropped it in May 2026. Today an order exists only after a person has confirmed it, either the distributor's own staff or, for an estimate we send back, the buyer. The promise became thirty seconds.
 
 I wouldn't rule it out for ever. We wrote down what would have to be true: four weeks or more of records showing how often staff correct the drafts, a business that asks for it, and fewer than one wrong confirmation in two hundred. If a supplier offers you automatic ordering, those are fair things to ask them for.
 
@@ -36,7 +36,7 @@ It turned out well for a reason we hadn't planned. By July the approval had come
 
 Voice and photos do get a stricter gate. When the model scores its own reading of a voice note below 0.80, or a photo below 0.75, we put the original in front of a person, who types it the way they always have. Those numbers are starting points that we have not yet tuned.
 
-Which brings me to the thing I can't give you, an accuracy figure. I don't have one that I would publish. When someone shows you theirs, bring your own blurred photo and your own noisy voice note, and see whether the software admits that it can't read them.
+I don't have an accuracy figure that I would publish yet. When someone shows you theirs, bring your own blurred photo and your own noisy voice note, and see whether the software admits that it can't read them.
 
 ## Before you pay for anything
 

@@ -13,10 +13,11 @@ You can use Codex from inside Claude Code, and OpenAI's own [plugin](https://git
 ```text
 /plugin marketplace add openai/codex-plugin-cc
 /plugin install codex@openai-codex
+/reload-plugins
 /codex:setup
 ```
 
-I went further than that and built GPTx, a local proxy that let GPT models work as ordinary Claude Code agents. In July I published a post recommending it. What follows is what went wrong between the first trouble in July and the day I removed it, put together from the commits and notes my agents left while they were debugging it.
+I went further than that and built GPTx, a local proxy that let GPT models work as ordinary Claude Code agents. In July I published a post recommending it. This is what broke between July and the day I deleted it, from our commits and debugging notes.
 
 **10 July.** Two faults with Codex itself, before any proxy. `codex exec`, started in the background with its prompt on the command line, sat there producing no events. It was waiting on stdin, and said so on stderr: "Reading additional input from stdin". Closing it fixed that:
 
@@ -42,4 +43,4 @@ Most of these had been fixed by then. I still think removing it was right, becau
 
 Now Codex runs in its own terminal, in its own worktree, with a written brief that names the goal, the files it may touch and the check that proves it is done. When it isn't available the job stops, and nothing else is substituted. To know which model ran, we read the session log. A model from the other lab reads each diff, though I haven't measured whether it catches more than a second Claude would.
 
-One warning if you use the plugin's review gate: its README says that it can set off a long Claude and Codex loop that drains your usage limits, so [give it a cap](/writing/trellis-loop-era) before you turn it on.
+The plugin also has a review gate, which makes Codex check Claude's work before it stops. Its README warns that this can set off a long Claude and Codex loop that drains your usage limits, so [give it a cap](/writing/trellis-loop-era) before you turn it on.

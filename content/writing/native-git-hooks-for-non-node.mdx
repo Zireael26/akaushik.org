@@ -8,7 +8,7 @@ work: trellis
 
 # Husky vs native git hooks, with or without Node
 
-Use Husky if everyone who touches the repo already runs `npm install`, because that is the command that switches the hooks on and nobody has to remember a second one. If there is no `package.json`, don't add one for this: git can run hooks from any tracked folder once you set `core.hooksPath`. Underneath, they are the same thing. Husky's [`prepare` script](https://typicode.github.io/husky/get-started.html) sets that same git option for you.
+Use Husky if everyone who touches the repo already runs `npm install`, because that is the command that switches the hooks on and nobody has to remember a second one. If there is no `package.json`, don't add one for this: git can run hooks from any tracked folder once you set `core.hooksPath`. Underneath, they are the same thing. Husky sets that same git option for you, from a [`prepare` script](https://typicode.github.io/husky/get-started.html).
 
 | | Husky | Native hooks |
 |---|---|---|
@@ -20,9 +20,9 @@ What decides it in practice is how each one fails, and we found that out in a No
 
 ## 33 hooks that approved everything
 
-In August an agent went through all 54 and gave each commit-message hook two messages, one with a made-up scope that had to be refused and one that had to pass. Ten checkouts got both right. Eleven had no hook at all. The other 33 had the hook, ran it, and accepted the bad message, because commitlint wasn't installed in that checkout and the script was written to print a line about skipping and exit 0. If we had counted hook files, we would have called those 33 healthy.
+In August 2026 an agent went through all 54 and gave each commit-message hook two messages, one with a made-up scope that had to be refused and one that had to pass. Ten checkouts got both right. Eleven had no hook at all. The other 33 had the hook, ran it, and accepted the bad message, because commitlint wasn't installed in that checkout and the script was written to print a line about skipping and exit 0. If we had counted hook files, we would have called those 33 healthy.
 
-The missing ones fit how Husky works. It points git at `.husky/_`, which is generated and ignored, so a fresh worktree doesn't have the folder until you install there, and git treats a missing hooks folder as "no hooks". (Six of the 54 registrations also pointed at temporary folders that had been deleted. The notes don't say whether those were counted in the eleven.)
+The missing ones fit how Husky works. It points git at `.husky/_`, which is generated and ignored, so a fresh worktree doesn't have the folder until you install there, and git treats a missing hooks folder as "no hooks". (Six of the 54 pointed at temporary folders that had been deleted, and some of the eleven may be those.)
 
 Our first repair was to make `core.hooksPath` an absolute path to the main checkout, which gave every worktree a hook and also gave every worktree the *wrong* hook, since the main checkout was sitting on a branch 672 commits behind and still had the version that skips. Then somebody ran `pnpm install`, which put the relative path back without mentioning it, and that is how the mistake came to light. The setup that works is the boring default: leave the path relative and run the install in each worktree.
 

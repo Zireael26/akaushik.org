@@ -15,6 +15,7 @@ export function SandPicture({ id, sizes, first = false }: { id: string; sizes: s
       height={picture.height}
       alt={picture.alt}
       loading={first ? 'eager' : 'lazy'}
+      fetchPriority={first ? 'high' : undefined}
       decoding="async"
     />
   );
