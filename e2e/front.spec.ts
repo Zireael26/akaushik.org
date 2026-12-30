@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { pretendCard } from './card';
 
 const WORK = ['Neev', 'VeriCite', 'Bluehost AI Builder', 'curat.money', 'Trellis', 'EffiSite', 'ClusterBid'];
 const noGl = () => {
@@ -49,6 +50,7 @@ test('without WebGL nothing on it is dead', async ({ page }) => {
 });
 
 test('"Text only" leaves no dead studio buttons, and its links reach their part', async ({ page }) => {
+  await pretendCard(page);
   await page.route(/engine/, () => {});
   await page.goto('/');
   await expect(page.locator('body')).toHaveClass('live');
@@ -98,9 +100,9 @@ test('with the AI switched off, the page says nothing about one and asks the ser
   page.on('request', (r) => {
     if (r.url().includes('/api/')) asked.push(r.url());
   });
+  await pretendCard(page);
   await page.goto('/');
-  await expect(page.locator('body')).toHaveClass(/live|plain/);
-  if ((await page.locator('body').getAttribute('class')) !== 'live') return;
+  await expect(page.locator('body')).toHaveClass('live');
   await page.locator('#q').fill('why is the sky blue at noon');
   await page.locator('#q').press('Enter');
   await expect(page.locator('#read')).toContainText('Nothing I know matches');
@@ -117,9 +119,10 @@ test('when a visitor has used up the AI for today, a person is offered and the s
       ? route.fulfill({ json: { on: true, left: true } })
       : route.fulfill({ status: 429, contentType: 'application/x-ndjson', body: `${JSON.stringify({ t: 'end', kind: 'none', no: 'daily', say: 'That is all the AI questions for today.' })}\n` }),
   );
+  await pretendCard(page);
   await page.route(/engine/, () => {});
   await page.goto('/');
-  if ((await page.locator('body').getAttribute('class')) !== 'live') return;
+  await expect(page.locator('body')).toHaveClass('live');
   const say = async (words: string) => {
     await page.locator('#q').fill(words);
     await page.locator('#q').press('Enter');
@@ -148,10 +151,11 @@ test.describe('the sand', () => {
     page.on('console', (m) => {
       if (m.type() === 'error') complaints.push(m.text());
     });
+    await pretendCard(page);
     await page.goto('/');
     await expect(page.locator('h1')).toBeVisible();
-    // the engine either stands, or finds the device too slow and leaves the plain page
-    await expect(page.locator('#matter.on, body.nogl').first()).toBeAttached({ timeout: 60_000 });
+    // the engine either stands, or finds the device too slow and leaves the words alone
+    await expect(page.locator('#matter.on, #matter[hidden], body.nogl').first()).toBeAttached({ timeout: 60_000 });
     const [engine, loaded] = await page.evaluate(() => [
       performance.getEntriesByType('resource').find((entry) => entry.name.includes('/js/engine'))?.startTime ?? 0,
       (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming).loadEventStart,
@@ -161,7 +165,8 @@ test.describe('the sand', () => {
   });
 
   test('the question box and the list work from the keyboard, before the sand is there', async ({ page }) => {
-    await page.route(/engine/, () => {}); // never answered: a slow line, not a broken one
+    await pretendCard(page);
+  await page.route(/engine/, () => {}); // never answered: a slow line, not a broken one
     await page.goto('/#work');
     await expect(page.locator('#p-work')).toHaveClass(/on/);
     await page.goto('/');
@@ -178,8 +183,8 @@ test.describe('the sand', () => {
     test.slow();
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/?debug');
-    await expect(page.locator('#matter.on, body.nogl').first()).toBeAttached({ timeout: 60_000 });
-    if (await page.locator('body.nogl').count()) return;
+    await expect(page.locator('#matter.on, #matter[hidden], body.nogl').first()).toBeAttached({ timeout: 60_000 });
+    if (await page.locator('body.nogl, #matter[hidden]').count()) return;
     expect(await page.evaluate(() => (window as unknown as { dbg: { calm: boolean } }).dbg.calm)).toBe(true);
   });
 });

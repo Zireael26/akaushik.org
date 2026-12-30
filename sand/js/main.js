@@ -1,4 +1,5 @@
 // The page. Words, links and answers work on their own; the sand is fetched after them, tried out on this device, and faded in.
+import { card } from './card.js';
 import { understand, wantsAI, LABEL } from './understand.js';
 import { SAY } from './say.js';
 import { askAI, status } from './ai.js';
@@ -25,7 +26,7 @@ function late(id) { const j = jobs.get(id); if (!j || !M || !worker) return; wor
 function hire() {
   worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   worker.onmessage = async ({ data: d }) => { const j = jobs.get(d.id); if (!j) return; clearTimeout(j.clock); if (d.error && j.shape === 'recipe' && !j.simple) { j.simple = true; j.args = build(STONES); return send(d.id); } jobs.delete(d.id); if (d.error) return j.no(new Error(d.error)); try { const s = await M.load(d); s.simple = !!j.simple; j.ok(s); } catch (e) { j.no(e); } };
-  worker.onerror = e => { console.error('shape worker', e.message); plain(true, true); };
+  worker.onerror = e => { console.error('shape worker', e.message); without(); };
 }
 // every shape kept on the graphics card, let go
 const empty = () => { for (const p of cache.values()) p.then(fresh, () => {}); cache.clear(); };
@@ -239,7 +240,7 @@ async function trial() {
   return { level, every, t: [a, b, c].map(x => +x.toFixed(2)), cost: level < 0 ? null : +cost(LEVELS[level]).toFixed(2), note: level < 0 ? 'one picture at a time' : '' };
 }
 async function matter(level) {
-  const rest = () => new Promise(r => setTimeout(r)); await rest(); const cv = $('#matter'), context = sand.card(cv); if (!context) throw new Error('no graphics card to draw with'); await rest(); const m = new sand.Matter(cv, { calm, context }); await rest(); await m.compile(); M = m; m.keep = qs.has('debug'); try {
+  const rest = () => new Promise(r => setTimeout(r)); await rest(); const cv = $('#matter'), context = card(cv); if (!context) throw new Error('no graphics card to draw with'); await rest(); const m = new sand.Matter(cv, { calm, context }); await rest(); await m.compile(); M = m; m.keep = qs.has('debug'); try {
     let r = level; if (r === undefined) { if (+qs.get('grains')) r = { level: 5, every: 1, own: { ...LEVELS[5], size: +qs.get('grains') } }; else if (qs.has('manual') || qs.has('fixed')) r = { level: form().small ? 2 : 5, every: 1 }; else if (qs.has('level')) r = { level: +qs.get('level'), every: 1 }; else if (calm) { const t = (m.level({ ...LEVELS[0], dpr: 1 }), await m.clock(1), await m.clock(1)); r = { level: t > 450 ? -2 : t > 60 ? 0 : form().small ? 2 : t > 12 ? 3 : 5, every: 1, t: [t] }; } else r = await trial(); }
     if (r.level === -2) throw new Error('this device is too slow for the sand'); if (r.level === -1) { slow = true; still_(); } Q.tried = r; Q.level = Math.max(0, r.level); Q.every = r.every || 1; m.level(r.own || LEVELS[Q.level]); keep = m.size > 700 ? 5 : m.size > 400 ? 4 : 2;
   } catch (e) { M = null; m.dispose(); throw e; }
@@ -247,8 +248,8 @@ async function matter(level) {
 // the graphics card can drop everything at any moment. Start again on a clean canvas, in the same scene.
 let lost = 0, again = 0;
 function revive() {
-  if (!M || ++lost > 3) return plain(true, true); cancelAnimationFrame(raf); raf = 0; const old = $('#matter'), cv = old.cloneNode(false), m = M; M = null; cv.classList.remove('on'); old.replaceWith(cv); empty(); try { m.dispose(); } catch {}
-  again = setTimeout(async () => { try { await matter({ level: Q.level, every: Q.every }); } catch (e) { return plain(true, true); } if (signal.aborted) return close(); hands(cv); st.sc = null; st.d = null; st.drawn = false; Q.q = Q.want = 1; if (live()) raise({ say: 'The graphics card let go for a moment. Building again.' }); else st.late = true; setTimeout(() => { lost = 0; }, 60000); }, 250);
+  if (!M || ++lost > 3) return without(); cancelAnimationFrame(raf); raf = 0; const old = $('#matter'), cv = old.cloneNode(false), m = M; M = null; cv.classList.remove('on'); old.replaceWith(cv); empty(); try { m.dispose(); } catch {}
+  again = setTimeout(async () => { try { await matter({ level: Q.level, every: Q.every }); } catch (e) { return without(); } if (signal.aborted) return close(); hands(cv); st.sc = null; st.d = null; st.drawn = false; Q.q = Q.want = 1; if (live()) raise({ say: 'The graphics card let go for a moment. Building again.' }); else st.late = true; setTimeout(() => { lost = 0; }, 60000); }, 250);
 }
 // show the scene the visitor is already reading about
 function raise(more) { $('#matter').classList.add('on'); if (st.think) return think(); go(st.id || 'name', { ...st.opts, ...more, quiet: true }); }
@@ -256,9 +257,18 @@ let cast = () => {};
 const off = new AbortController(), { signal } = off;
 // the sand is given up for good: nothing of it may keep running or keep memory
 function close() { clearTimeout(again); cancelAnimationFrame(raf); raf = 0; off.abort(); worker?.terminate(); worker = null; for (const j of jobs.values()) clearTimeout(j.clock); jobs.clear(); empty(); const m = M; M = null; try { m?.dispose(); } catch {} }
-const sounds = () => snd?.c[live() && !document.hidden ? 'resume' : 'suspend']();
+// The sand could not run, or stopped for good. The words are already on the page, so they stay exactly where they are.
+let bare = false;
+function without() {
+  if (bare) return; bare = true; close(); const cv = $('#matter'); cv.classList.remove('on'); cv.hidden = true; $('#sound').hidden = true; sounds(); st.think = false;
+  if (!live()) { $('#plain').textContent = BACK(); return; }
+  const line = $('#read'); line.style.minHeight = line.offsetHeight + 'px'; read('The sand can’t run on this device. The words are all here, and the box still answers.');
+}
+const BACK = () => bare ? 'Back to the questions' : 'Back to the sand';
+const sounds = () => snd?.c[live() && !bare && !document.hidden ? 'resume' : 'suspend']();
 async function boot() {
-  const [e, s, sh, b] = await Promise.all([import('./engine.js'), import('./scenes.js'), import('./shapes.js'), calm ? 16.7 : beat()]); Q.beat = b; sand = { Matter: e.Matter, card: e.card, scenes: s.scenes, kit: s.kit, rgb: sh.rgb }; cast = () => { SCENES = sand.scenes({ ...form(), calm }); SCENES.recipe0 = SCENES.recipe; }; cast(); let shape = JSON.stringify(form());
+  if (!card($('#matter'))) throw new Error('no graphics card to draw with');
+  const [e, s, sh, b] = await Promise.all([import('./engine.js'), import('./scenes.js'), import('./shapes.js'), calm ? 16.7 : beat()]); Q.beat = b; sand = { Matter: e.Matter, scenes: s.scenes, kit: s.kit, rgb: sh.rgb }; cast = () => { SCENES = sand.scenes({ ...form(), calm }); SCENES.recipe0 = SCENES.recipe; }; cast(); let shape = JSON.stringify(form());
   await matter(); hands($('#matter')); cast(); hire();
   addEventListener('pointermove', e => { if (!M) return; if (e.pointerType === 'mouse' && !calm) { M.par.x = e.clientX / innerWidth * 2 - 1; M.par.y = e.clientY / innerHeight * 2 - 1; kick(); } if (e.target.id !== 'matter' && touching && e.pointerType === 'mouse') release(); }, { passive: true, signal });
   document.addEventListener('pointerleave', () => touching && release(), { signal }); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!M || !M.resize()) return; const now = JSON.stringify(form()); if (now !== shape) { shape = now; cast(); go(st.id, { ...st.opts, quiet: true }); } else frame(st.sc || SCENES[st.id]); if (calm) settle(); else kick(); }, 90); }, { signal });
@@ -272,7 +282,7 @@ const hello = id => id === 'name' ? 'This sand works the same way. Push it, or a
 function route() { const h = location.hash.slice(1) || 'home', id = h === 'home' ? 'name' : h; if (id === st.id || !known(id) || !live()) return; ask([]); $('#q').value = id === 'name' ? '' : LABEL[id]; go(id, { say: hello(id) }); }
 // where the first link goes: to the question box, or to the words when there is none
 const skip = () => { const a = $('.skip'), [to, say] = live() ? ['#q', 'Skip to the question box'] : ['#main', 'Skip to the words']; a.setAttribute('href', to); a.textContent = say; };
-function plain(on, broken) { document.body.className = on ? 'plain' + (broken ? ' nogl' : '') : 'live'; sounds(); if (on) hush(); if (broken) close(); skip(); $$('article').forEach(a => a.inert = !on && !a.classList.contains('on')); $$('article button:not([data-copy])').forEach(b => b.disabled = on); $('#plain').textContent = on ? 'Back to the sand' : 'Text only'; $('#plain').setAttribute('aria-pressed', on); cancelAnimationFrame(raf); raf = 0; if (!on) { if (M) { if (st.late) { st.late = false; raise({}); } M.dirty = true; if (calm) settle(); else kick(); } route(); } scrollTo(0, 0); }
+function plain(on, none) { document.body.className = on ? 'plain' + (none ? ' nogl' : '') : 'live'; sounds(); if (on) hush(); skip(); $$('article').forEach(a => a.inert = !on && !a.classList.contains('on')); $$('article button:not([data-copy])').forEach(b => b.disabled = on); $('#plain').textContent = on ? BACK() : 'Text only'; $('#plain').setAttribute('aria-pressed', on); cancelAnimationFrame(raf); raf = 0; if (!on) { if (M) { if (st.late) { st.late = false; raise({}); } M.dirty = true; if (calm) settle(); else kick(); } route(); } scrollTo(0, 0); }
 
 $('#ask').addEventListener('submit', e => { e.preventDefault(); answer($('#q').value); if (matchMedia('(pointer: coarse)').matches) $('#q').blur(); else $('#q').select(); });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Escape') { $('#q').value = ''; location.hash = '#home'; } });
@@ -295,7 +305,7 @@ if (qs.has('debug')) window.dbg = { st, get scenes() { return Object.keys(SCENES
 // ---------- first the words, then the sand ----------
 describe();
 { const h = location.hash.slice(1), id = known(h) ? h : 'name'; st.id = id; if (live() && id !== 'name') { panel(id); read(hello(id)); } else if (live()) $$('article:not(.on)').forEach(a => { a.inert = true; }); if (matchMedia('(pointer: fine)').matches && id === 'name' && live()) $('#q').focus({ preventScroll: true }); }
-const fetchSand = () => boot().catch(e => { console.warn('No sand here, the words stay.', e.message); plain(true, true); });
+const fetchSand = () => boot().catch(e => { console.warn('No sand here, the words stay.', e.message); without(); });
 if (live()) {
   const saver = navigator.connection?.saveData || matchMedia('(prefers-reduced-data: reduce)').matches;
   if (saver && !qs.has('debug')) { read('Your phone is saving data, so I have not loaded the sand. Everything else works.'); ask([['Load the sand (about 1 MB)', () => { read('Fetching the sand.'); fetchSand(); }]]); }

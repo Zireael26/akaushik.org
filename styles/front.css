@@ -22,6 +22,8 @@ article p:has(>.more){margin-top:1rem}
 .live h1{position:fixed;inset:0;width:auto;height:62dvh;overflow:visible;clip-path:none;white-space:normal;display:grid;place-content:center;text-align:center;pointer-events:none;font-size:min(12.6vw,25dvh);line-height:.86;font-weight:760;color:var(--indigo);letter-spacing:-.03em;transition:opacity .35s}
 .live h1 span{display:block}
 .live #matter.on~main>h1{opacity:0}
+/* the sand gave up: only its canvas and its sound go, and no word moves */
+.live canvas[hidden],.live #sound[hidden]{display:block;visibility:hidden}
 .live main:not(:has(#p-name.on))>h1{display:none}
 @media (orientation:portrait){.live h1{height:56dvh;font-size:min(18.5vw,12dvh)}}
 @media (min-width:761px){body.live main,body.live main:has(#p-name.on){left:var(--left)}}

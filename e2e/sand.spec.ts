@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { pretendCard } from './card';
 
 /** How the front page's engine behaves when things go wrong. "grains" keeps it small enough to draw without a graphics card. */
 type Dbg = {
@@ -18,8 +19,8 @@ async function open(page: Page, path = '/?debug&grains=64') {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(path);
-  await expect(page.locator('#matter.on, body.nogl').first()).toBeAttached({ timeout: 60_000 });
-  test.skip((await page.locator('body.nogl').count()) > 0, 'no graphics card on this machine');
+  await expect(page.locator('#matter.on, #matter[hidden], body.nogl').first()).toBeAttached({ timeout: 60_000 });
+  test.skip((await page.locator('body.nogl, #matter[hidden]').count()) > 0, 'no graphics card on this machine');
   return errors;
 }
 const drop = (page: Page) => dbg(page, (d) => d.M!.r.getContext().getExtension('WEBGL_lose_context')!.loseContext());
@@ -27,6 +28,7 @@ const drop = (page: Page) => dbg(page, (d) => d.M!.r.getContext().getExtension('
 test('the list of work answers a pointer and the keyboard before the sand is there', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  await pretendCard(page);
   await page.route(/engine/, () => {});
   await page.goto('/#work');
   const link = page.locator('#p-work .list a').nth(1);
@@ -120,8 +122,8 @@ test('"Text only" stops the sound and the question, and giving up lets the engin
   await page.locator('#plain').click();
   await expect.poll(() => dbg(page, (d) => d.snd?.c.state)).toBe('running');
   for (let i = 0; i < 4; i++) {
-    await expect(page.locator('#matter.on, body.nogl #matter').first()).toBeAttached({ timeout: 30_000 });
-    if (await page.locator('body.nogl').count()) break;
+    await expect(page.locator('#matter.on, #matter[hidden]').first()).toBeAttached({ timeout: 30_000 });
+    if (await page.locator('#matter[hidden]').count()) break;
     await page.evaluate(() => Object.assign(window, { before: (window as unknown as { dbg: Dbg }).dbg.M }));
     await drop(page);
     await page.waitForFunction(() => {
@@ -129,7 +131,8 @@ test('"Text only" stops the sound and the question, and giving up lets the engin
       return now.M !== before;
     });
   }
-  await expect(page.locator('body')).toHaveClass(/nogl/);
+  await expect(page.locator('#matter')).toBeHidden();
+  await expect(page.locator('body')).toHaveClass('live');
   expect(await dbg(page, (d) => d.M)).toBeNull();
   await expect.poll(() => dbg(page, (d) => d.snd?.c.state)).toBe('suspended');
 });
@@ -174,7 +177,8 @@ test('giving up while the picture is coming back leaves no engine behind', async
   await drop(page);
   await page.waitForFunction(() => (window as unknown as { dbg: Dbg }).dbg.M === null);
   await page.evaluate(() => (window as unknown as { made: Worker[] }).made[0]!.dispatchEvent(new ErrorEvent('error', { message: 'made up' })));
-  await expect(page.locator('body')).toHaveClass(/nogl/);
+  await expect(page.locator('#matter')).toBeHidden();
+  await expect(page.locator('body')).toHaveClass('live');
   // the picture would have come back a quarter of a second after the drop: give it time to do so by mistake
   const back = page.waitForFunction(() => (window as unknown as { dbg: Dbg }).dbg.M !== null, undefined, { timeout: 2500 });
   await expect(back).rejects.toThrow(/Timeout/);

@@ -269,7 +269,6 @@ void main(){vec3 c=texture(tI,min(vUv,vec2(.9993))*uRs).rgb;float a=mix(1.,A(vUv
   c=tone(c);c=pow(max(c,0.),vec3(1./2.2));c+=(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5)/255.;o=vec4(c,1.);}`;
 
 // asking for the graphics card is slow by itself, so it is a step of its own
-export const card = canvas => { const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: true, stencil: false, failIfMajorPerformanceCaveat: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' }), i = gl?.getExtension('WEBGL_debug_renderer_info'); return gl && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(i ? i.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) ? null : gl; }; // drawn by the processor, it would freeze the page
 export class Matter {
   constructor(canvas, { calm = false, context } = {}) {
     const R = this.r = new T.WebGLRenderer({ canvas, context, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });

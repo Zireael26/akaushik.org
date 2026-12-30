@@ -89,6 +89,10 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Fixed
 
+- 2026-12-31: The front page no longer jumps on a machine without a usable graphics card
+  (layout shift 0.41 on GitHub's Linux runner). The words stay where they
+  were painted and only the sand is missing. The engine is not fetched when there is no
+  card for it. The stand-in font now has a match on Linux too.
 - 2026-12-31: A shape the first worker could not build left the sand stuck. It becomes the
   simple heap now, at once. Giving up while the picture is coming back leaves no engine behind.
 - 2026-12-31: The privacy page names Cloudflare's own visitor counter. Cloudflare adds it to

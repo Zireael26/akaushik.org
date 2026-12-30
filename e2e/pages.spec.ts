@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { pretendCard } from './card';
 
 const READING = ['/work', '/work/neev', '/work/trellis', '/writing', '/writing/trellis', '/writing/micrograd-makemore', '/about', '/api/docs', '/no-such-page'];
 const PAGES = ['/', ...READING];
@@ -173,11 +174,12 @@ test.describe('counting visits', () => {
 
   test('on a phone the front page opens without it, and it covers no words when it comes', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await pretendCard(page);
     await page.route(/engine/, () => {}); // never answered, so a test machine without a graphics card keeps this layout
     const asked = await withCard(page, '/');
     const card = page.getByRole('region', { name: 'Analytics preferences' });
     await page.waitForLoadState('load');
-    if ((await page.locator('body').getAttribute('class')) !== 'live') return;
+    await expect(page.locator('body')).toHaveClass('live');
     await expect(card).toHaveCount(0);
     await page.locator('#matter').dispatchEvent('pointerdown');
     await expect(card).toBeVisible();
@@ -191,10 +193,11 @@ test.describe('counting visits', () => {
   });
 
   test('"Text only" before an answer keeps the line clear of the last words', async ({ page }) => {
+    await pretendCard(page);
     await page.route(/engine/, () => {});
     await withCard(page, '/');
     await page.waitForLoadState('load');
-    if ((await page.locator('body').getAttribute('class')) !== 'live') return;
+    await expect(page.locator('body')).toHaveClass('live');
     await page.locator('#matter').dispatchEvent('pointerdown'); // on a small screen the question waits for this
     const card = page.getByRole('region', { name: 'Analytics preferences' });
     await expect(card).toBeVisible();
