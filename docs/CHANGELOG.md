@@ -26,6 +26,8 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Changed
 
+- 2026-12-31: The AI answers are on for preview and production. To turn them off, set
+  `ASK_AI_ENABLED` to `"false"` for that env in `wrangler.jsonc` and deploy.
 - 2026-12-31: One visitor may use a fifth of the day's AI budget, up from a tenth, because
   many phones in India share one address. Preview has 3 dollars a day, like production.
   Money set aside for an answer that never came back stops counting against the visitor

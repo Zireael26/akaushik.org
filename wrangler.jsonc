@@ -34,9 +34,9 @@
     }
   ],
 
-  // The AI behind the front page's question box (worker/ask.ts). OFF until ASK_AI_ENABLED is
-  // exactly "true"; to stop it at once, set it to anything else and deploy, or change the variable
-  // in the dashboard. ANTHROPIC_API_KEY is a secret on each Worker and is never written here.
+  // The AI behind the front page's question box (worker/ask.ts). It is on only where
+  // ASK_AI_ENABLED is exactly "true": in the two envs below, not here. To stop it at once, set it to
+  // anything else and deploy, or change the variable in the dashboard. ANTHROPIC_API_KEY is a secret on each Worker and is never written here.
   // ASK_DAILY_USD is what all visitors together may spend in one UTC day.
   //
   // AskLedger is a SQLite-backed Durable Object with one instance. Each Worker has its own, so
@@ -64,7 +64,7 @@
       "name": "akaushik-org-preview",
       "routes": [{ "pattern": "beta.akaushik.org", "custom_domain": true }],
       "triggers": { "crons": [] },
-      "vars": { "ASK_AI_ENABLED": "false", "ASK_ORIGINS": "https://beta.akaushik.org", "ASK_DAILY_USD": "3" },
+      "vars": { "ASK_AI_ENABLED": "true", "ASK_ORIGINS": "https://beta.akaushik.org", "ASK_DAILY_USD": "3" },
       "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }] },
       "ratelimits": [
         {
@@ -107,7 +107,7 @@
         { "pattern": "www.akaushik.org/*", "zone_name": "akaushik.org" }
       ],
       "triggers": { "crons": [] },
-      "vars": { "ASK_AI_ENABLED": "false", "ASK_ORIGINS": "https://akaushik.org", "ASK_DAILY_USD": "3" },
+      "vars": { "ASK_AI_ENABLED": "true", "ASK_ORIGINS": "https://akaushik.org", "ASK_DAILY_USD": "3" },
       "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }] },
       "ratelimits": [
         {

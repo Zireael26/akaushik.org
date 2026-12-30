@@ -42,7 +42,7 @@ React is left out only in a production build, so judge speed there, not in `pnpm
 | Draw the pictures for new posts | `pnpm sand:stills` (needs a graphics card; commit the files) |
 | Change the email or a profile link | `lib/profile.ts`, the only place they are written |
 | Merge or move a post | `lib/redirects.ts` |
-| Switch the AI answers on or off | `ASK_AI_ENABLED` in `wrangler.jsonc`, then deploy. Off is the default |
+| Switch the AI answers on or off | `ASK_AI_ENABLED` in `wrangler.jsonc`, one line for each env, then deploy. Anything but `"true"` is off |
 
 `sand/` began as a copy of another repository. That one is no longer used: fix the sand here, and never copy it in again. What ties it to the site's pages is in `scripts/sand-adapt.ts` and `client/`, and the build stops if a change no longer fits.
 

@@ -18,7 +18,7 @@ The strict nonce policy (ADR-0014) stays, so each HTML response is made per requ
 - **Words first.** The server sends every word of the front page. The sand loads after the page has loaded and the browser is idle, or at the first tap or key. Without WebGL2, without scripts, or with data saving on, the same words are one plain document.
 - **Pictures come from the engine.** `scripts/render-stills.mjs` draws one still per project and post. The files are committed, because drawing them needs a graphics card.
 
-- **The AI answers from the Worker, and is off by default.** `/api/ask` never reaches Next. `ASK_AI_ENABLED` must be exactly `"true"` and the key must exist. One SQLite-backed Durable Object per Worker holds the day's spending, so preview and production cannot share a budget. While it is off, the page asks the server nothing and does not mention it.
+- **The AI answers from the Worker, and one variable switches it off.** It is on for preview and production. `/api/ask` never reaches Next. `ASK_AI_ENABLED` must be exactly `"true"` and the key must exist. One SQLite-backed Durable Object per Worker holds the day's spending, so preview and production cannot share a budget. While it is off, the page asks the server nothing and does not mention it.
 
 New build tools: esbuild (bundles the sand and two small scripts) and sharp (writes the pictures). Both are development dependencies.
 
