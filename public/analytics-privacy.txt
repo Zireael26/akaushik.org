@@ -1,0 +1,47 @@
+Abhishek Kaushik | Privacy
+
+COUNTING VISITS
+
+Two counters can run here. Google's runs only if you say yes. Cloudflare's runs
+on every visit, without asking.
+
+Cloudflare hosts this site and adds its counter to each page. It sends
+Cloudflare the page's address, the page you came from, your browser's version,
+how much memory the page uses and how fast it loaded. It sets no cookies and
+stores nothing in your browser. A content blocker can stop it.
+
+Your answer about Google is remembered in this browser. If you say yes, Google
+Analytics uses cookies to count page visits. Campaign tags are included and ad
+personalization is off. What you type is not sent to either counter.
+
+Use Privacy choices in the footer to change your answer. You can also clear
+this site's cookies and stored choice in your browser settings.
+
+ASKING THE AI
+
+The front page answers most questions by itself, from a word list in the page.
+When its AI is switched on and the page has no answer, it offers to ask Claude,
+an AI run by Anthropic. Nothing is sent until you press "Ask the AI". After
+that, later questions it can't answer go too, until you reload the page.
+
+What is sent: your question, and up to three earlier questions from the same
+visit with their answers. It passes through this site's server to Anthropic.
+Your network address is not passed on. Please don't type anything private.
+
+What this site keeps: no copy of the question or the answer. To limit how much
+each visitor can ask, it keeps a scrambled code made from your network address,
+with how many questions you asked, when, and what they cost. The first question
+on a later day (UTC) replaces that list. Backups of it can last 30 days. It
+also logs how each answer ended, how long it took and its cost, without saying
+who asked.
+
+What Anthropic keeps: by its own policy it normally deletes questions and
+answers within 30 days. It can keep them longer, for example when its safety
+checks flag them or the law requires it.
+https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data
+
+THE SERVER
+
+This site runs on Cloudflare. Its request logs can include your network address
+and the pages you asked for, and are kept for up to 7 days. They do not include
+what you ask the AI.

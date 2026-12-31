@@ -26,9 +26,8 @@ export const revalidate = 3600;
 
 const FEED_PATH = '/feed.xml';
 const AUTHOR = 'Abhishek Kaushik';
-const TITLE = 'akaushik.org — writing';
-const SUBTITLE =
-  'First-principles notes on agent systems and AI for traditional businesses.';
+const TITLE = 'Abhishek Kaushik: writing';
+const SUBTITLE = 'Notes on AI agents, retrieval and software for businesses that run on paper.';
 
 /**
  * XML has five predefined entities and no others. Titles and deks here are
@@ -66,14 +65,21 @@ export function GET(): Response {
   // behaviour a public feed wants: `unlisted: true` means reachable by URL but
   // not announced, and a feed is an announcement.
   const posts = getAllPosts('writing')
-    .map((post) => ({ ...post, published: rfc3339(post.frontmatter.date) }))
-    .filter((post): post is typeof post & { published: string } => post.published !== null)
+    .map((post) => {
+      const published = rfc3339(post.frontmatter.date);
+      return { ...post, published, updated: rfc3339(post.frontmatter.updated) ?? published };
+    })
+    .filter(
+      (post): post is typeof post & { published: string; updated: string } => post.published !== null,
+    )
     .sort((a, b) => b.published.localeCompare(a.published));
 
-  // The feed's own `updated` is the newest entry's date, not the current time.
+  // The feed's own `updated` is the newest change to any entry, not the current time.
   // A feed whose timestamp changes on every request tells every reader it has
   // new content on every poll, which is how a feed earns itself a rate limit.
-  const updated = posts[0]?.published ?? new Date(0).toISOString();
+  const updated = posts
+    .map((post) => post.updated)
+    .reduce((a, b) => (a > b ? a : b), new Date(0).toISOString());
 
   const entries = posts
     .map((post) => {
@@ -86,7 +92,7 @@ export function GET(): Response {
         // a URL this site already guarantees is both, and it survives a title
         // being rewritten, which a title-derived id would not.
         `    <id>${url}</id>`,
-        `    <updated>${post.published}</updated>`,
+        `    <updated>${post.updated}</updated>`,
         `    <published>${post.published}</published>`,
         `    <summary type="text">${xml(post.frontmatter.dek)}</summary>`,
         '  </entry>',

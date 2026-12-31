@@ -85,7 +85,7 @@ test.describe('MCP Streamable HTTP endpoint', () => {
       result: {
         protocolVersion: PROTOCOL_VERSION,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'akaushik-org', version: '1.0.0' },
+        serverInfo: { name: 'akaushik-org', version: '1.2.0' },
       },
     });
 
@@ -124,7 +124,7 @@ test.describe('MCP Streamable HTTP endpoint', () => {
         rpc('initialize', {
           protocolVersion,
           capabilities: {},
-          clientInfo: { name: 'playwright', version: '1.0.0' },
+          clientInfo: { name: 'playwright', version: '1.1.0' },
         }),
         { 'MCP-Protocol-Version': protocolVersion },
       );
@@ -137,7 +137,7 @@ test.describe('MCP Streamable HTTP endpoint', () => {
       rpc('initialize', {
         protocolVersion: '2099-01-01',
         capabilities: {},
-        clientInfo: { name: 'playwright', version: '1.0.0' },
+        clientInfo: { name: 'playwright', version: '1.1.0' },
       }),
     );
     expect(negotiated.status()).toBe(200);
@@ -230,7 +230,7 @@ test.describe('MCP Streamable HTTP endpoint', () => {
     expect(bodyText).not.toContain('content/case-studies');
   });
 
-  test('returns current public availability', async ({ request }) => {
+  test('returns contact details and claims nothing about free time', async ({ request }) => {
     const response = await postRpc(
       request,
       rpc('tools/call', { name: 'get_availability', arguments: {} }),
@@ -238,8 +238,6 @@ test.describe('MCP Streamable HTTP endpoint', () => {
     expect(response.status()).toBe(200);
     const body = await response.json();
     expect(body.result.structuredContent).toEqual({
-      status: 'open',
-      capacity: 'one project this quarter',
       contactUrl: 'https://akaushik.org/#contact',
       email: 'hello@akaushik.org',
     });

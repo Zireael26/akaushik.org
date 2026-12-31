@@ -515,18 +515,13 @@ export async function runProductionChecks(runOptions, requestImpl) {
     const availability = isRecord(availabilityResult.structuredContent)
       ? availabilityResult.structuredContent
       : {};
-    assert(availability.status === 'open', 'availability status is not open');
-    assert(
-      availability.capacity === 'one project this quarter',
-      'availability capacity is unexpected',
-    );
     assert(
       availability.contactUrl === new URL('/#contact', options.baseUrl).href,
       'availability contact URL is incorrect',
     );
     assert(availability.email === 'hello@akaushik.org', 'availability email is incorrect');
 
-    return `${MCP_PROTOCOL_VERSION}; ${listedNames.join(', ')}; Neev; availability open`;
+    return `${MCP_PROTOCOL_VERSION}; ${listedNames.join(', ')}; Neev; contact details`;
   });
 
   await check('nonce Content-Security-Policy', () => {

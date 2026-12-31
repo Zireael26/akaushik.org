@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
+import { parseConfigFileTextToJson } from 'typescript';
 import { parse as parseYaml } from 'yaml';
 import {
   assertOptionalFalse,
@@ -30,38 +31,14 @@ function workflowStep(workflow, jobName, stepName) {
 }
 
 describe('platform automation contracts', () => {
-  it('runs manual stats refreshes from reviewed default-branch code', () => {
-    const source = readRepositoryFile('.github/workflows/stats.yml');
-    const workflow = parseYaml(source);
-    const job = workflow.jobs.refresh;
-    const checkout = job.steps.find((step) => String(step.uses).startsWith('actions/checkout@'));
-    const prepare = workflowStep(workflow, 'refresh', 'Prepare stable automation branch');
-    const fetchStats = workflowStep(workflow, 'refresh', 'Fetch stats');
-    const publish = workflowStep(workflow, 'refresh', 'Open automation pull request');
-
-    expect(workflow.on.repository_dispatch.types).toEqual(['refresh-github-stats']);
-    expect(workflow.on.workflow_dispatch).toBeUndefined();
-    expect(source).not.toContain('github.event.client_payload');
-    expect(workflow.permissions).toEqual({ contents: 'read' });
-    expect(workflow.concurrency).toEqual({
-      group: 'refresh-github-stats',
-      'cancel-in-progress': false,
-    });
-    expect(checkout.with).toMatchObject({
-      ref: '${{ github.event.repository.default_branch }}',
-      'persist-credentials': false,
-    });
-    expect(prepare.run).toContain('git switch -C "$BRANCH_NAME" "origin/$BASE_BRANCH"');
-    expect(prepare.run).toContain(
-      `remote_sha="$(git ls-remote --heads origin "$BRANCH_NAME" | awk '{print $1}')"`,
-    );
-    expect(prepare.run).toContain('echo "remote_sha=$remote_sha" >> "$GITHUB_OUTPUT"');
-    expect(prepare.run).toContain('git diff --quiet');
-    expect(fetchStats.env.GITHUB_TOKEN).toBe('${{ secrets.GH_STATS_TOKEN }}');
-    expect(publish.env.GH_TOKEN).toBe('${{ secrets.GH_STATS_TOKEN }}');
-    expect(publish.env.REMOTE_BRANCH_SHA).toBe('${{ steps.branch.outputs.remote_sha }}');
-    expect(publish.run.match(/^\s*git push(?:\s|$)/gm) ?? []).toHaveLength(1);
-    expect(publish.run).toContain('--force-with-lease="$BRANCH_NAME:$REMOTE_BRANCH_SHA"');
+  it('runs nothing on a timer and keeps no GitHub numbers', () => {
+    const config = parseConfigFileTextToJson('wrangler.jsonc', readRepositoryFile('wrangler.jsonc')).config;
+    for (const env of [config, config.env.preview, config.env.production]) {
+      // an empty list, because leaving it out would keep the timer that is already deployed
+      expect(env.triggers).toEqual({ crons: [] });
+      expect(env.kv_namespaces).toBeUndefined();
+    }
+    expect(readRepositoryFile('worker/index.ts')).not.toMatch(/scheduled|STATS/);
   });
 
   it('reserves ADR-0016 for the platform runtime and bundle decision', () => {
@@ -185,8 +162,6 @@ describe('production smoke safeguards', () => {
         } else {
           rpcResult = {
             structuredContent: {
-              status: 'open',
-              capacity: 'one project this quarter',
               contactUrl: 'https://akaushik.org/#contact',
               email: 'hello@akaushik.org',
             },

@@ -1,0 +1,40 @@
+/* Shared by every page. Tokens match the sand's own style.css. */
+@font-face{font-family:"Anek Latin";src:url(FONT_URL) format("woff2");font-weight:400 760;font-stretch:100% 112%;font-display:swap}
+/* Local fonts sized to Anek, so nothing moves when it arrives. Linux has Arial's measures under other names. */
+@font-face{font-family:"Anek stand-in";src:local("Arial"),local("Liberation Sans"),local("Arimo"),local("Roboto"),local("Helvetica");size-adjust:93.6%;ascent-override:96.2%;descent-override:21.4%;line-gap-override:0%;font-weight:400 600}
+@font-face{font-family:"Anek stand-in";src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("LiberationSans-Bold"),local("Arimo Bold"),local("Roboto Bold"),local("Roboto-Bold"),local("Helvetica Bold");size-adjust:104.9%;ascent-override:85.8%;descent-override:19.1%;line-gap-override:0%;font-weight:601 900}
+:root{
+  --ink:#15181b;--soft:#434a50;--ground:#e4e8e8;--mark:#f5a50a;--line:#c3cbcb;
+  --marigold:#f5a50a;--vermilion:#d9341a;--indigo:#23408f;--leaf:#1d8a52;
+  --pad:clamp(1.1rem,3.2vw,3rem);
+  --left:max(var(--pad),env(safe-area-inset-left));--right:max(var(--pad),env(safe-area-inset-right));
+  font:400 1.0625rem/1.45 "Anek Latin","Anek Devanagari","Anek stand-in",system-ui,sans-serif;color:var(--ink);background:var(--ground)
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100dvh}
+a{color:inherit;text-decoration-line:underline;text-decoration-thickness:.14em;text-underline-offset:.2em;text-decoration-color:var(--mark)}
+a:hover{text-decoration-color:var(--ink)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px;border-radius:2px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:fixed;left:1rem;top:-5rem;background:var(--ink);color:#fff;padding:.6rem 1rem;z-index:9}.skip:focus{top:1rem}
+nav.site ul,footer.site ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0 1.4rem}
+nav.site a,footer.site a{min-height:44px;display:inline-flex;align-items:center}
+nav.site a{font-weight:560;text-decoration-color:transparent}
+nav.site a:hover{text-decoration-color:var(--ink)}nav.site a[aria-current]{text-decoration-color:var(--mark)}
+footer.site{padding:2.5rem var(--right) max(2rem,env(safe-area-inset-bottom)) var(--left);color:var(--soft)}
+footer.site p{margin:0 0 .4rem}footer.site .mail a{color:var(--ink);font-weight:640;font-size:1.3rem}
+footer.site li a{text-decoration-color:transparent}footer.site li a:hover{text-decoration-color:var(--ink)}
+/* one thin line at the foot of the page, and room under the last line so it never hides it */
+.visit-choice{position:fixed;z-index:5;inset:auto 0 0;display:flex;justify-content:center;align-items:center;gap:0 1.2rem;min-height:44px;padding:0 var(--right) env(safe-area-inset-bottom) var(--left);background:#f3f5f4;color:var(--ink);box-shadow:0 -1px 0 var(--line);font-size:1rem;line-height:1.2}
+.visit-choice p{margin:0}
+.visit-choice button{font:inherit;font-weight:640;color:inherit;background:none;border:0;padding:0;min-width:24px;min-height:44px;white-space:nowrap;cursor:pointer;text-decoration:underline;text-decoration-thickness:.14em;text-underline-offset:.2em;text-decoration-color:var(--mark)}
+.visit-choice button:hover{text-decoration-color:var(--ink)}
+body:not(.live):has(.visit-choice){padding-bottom:calc(44px + env(safe-area-inset-bottom))}
+html:has(.visit-choice){scroll-padding-bottom:60px}
+@media (max-width:480px){.visit-choice{font-size:.92rem;gap:0 .9rem}}
+.nb{white-space:nowrap}
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
+@media print{.visit-choice,nav.site,.skip{display:none}}

@@ -8,9 +8,10 @@ PROCESS_GATE_STACK_PROFILE="web-next"
 PROCESS_GATE_CHANGELOG_FILE="docs/CHANGELOG.md"
 
 # Test commands — adjust to match your project. Auto-detected if blank.
-PROCESS_GATE_TYPECHECK_CMD=""
-PROCESS_GATE_LINT_CMD=""
-PROCESS_GATE_TEST_CMD=""
+# All three must be declared: naming one turns off detection of the others.
+PROCESS_GATE_TYPECHECK_CMD="pnpm run typecheck"
+PROCESS_GATE_LINT_CMD="pnpm run lint"
+PROCESS_GATE_TEST_CMD="sh .claude/skills/process-gate-local/tests.sh"
 
 # PR-size thresholds (defaults: 400 / 800)
 # PROCESS_GATE_PR_SIZE_LIMIT=400

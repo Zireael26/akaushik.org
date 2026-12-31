@@ -17,8 +17,8 @@
  * resolves those against the entry module, which is now this file rather than
  * the generated one.
  */
-import { isContractPath, mergeContractHeaders, planRequest, wwwRedirect } from '../lib/agent-proxy';
-import { runStatsRefresh, type StatsCronEnv } from '../lib/stats-source';
+import { hidePreview, isContractPath, mergeContractHeaders, planRequest, wwwRedirect } from '../lib/agent-proxy';
+import { answerAsk, isAskPath, type AskEnv } from './ask';
 
 // Typed by `worker/open-next.d.ts`, which stands in when the generated file is
 // absent — a fresh clone must typecheck before anything has been built.
@@ -27,6 +27,9 @@ import openNext from '../.open-next/worker.js';
 // Re-exports OpenNext's Durable Object classes; Wrangler resolves them against
 // the entry module, which is this file now rather than the generated one.
 export * from '../.open-next/worker.js';
+
+// The day's AI budget: one Durable Object, bound as ASK_LEDGER in wrangler.jsonc.
+export { AskLedger } from './ask';
 
 /**
  * `env` and `ctx` are passed straight through and never inspected, so they are
@@ -51,8 +54,22 @@ async function fetchHandler(request: Request, env: unknown, ctx: unknown): Promi
     return new Response(null, { status: 308, headers: { location: redirect } });
   }
 
+  if (isAskPath(pathname)) return answerAsk(request, env as AskEnv, ctx as ExecutionContext);
+
   if (!isContractPath(pathname)) {
-    return next.fetch(request, env, ctx);
+    if (
+      (pathname === '/.well-known/search' || pathname === '/.well-known/search/') &&
+      request.method.toUpperCase() === 'QUERY'
+    ) {
+      const body = await request.text();
+      const proxied = new Request(url, {
+        method: 'POST',
+        headers: request.headers,
+        body,
+      });
+      return hidePreview(await next.fetch(proxied, env, ctx), request.headers.get('host'));
+    }
+    return hidePreview(await next.fetch(request, env, ctx), request.headers.get('host'));
   }
 
   // The Worker only ever runs a production build, so the CSP is always on.
@@ -91,24 +108,6 @@ async function fetchHandler(request: Request, env: unknown, ctx: unknown): Promi
   return out;
 }
 
-/**
- * The daily GitHub-stats refresh (wrangler.jsonc crons, 04:17 UTC — the same
- * slot the GitHub Actions schedule used). Its inputs come from the env
- * bindings and nothing else: the token is a wrangler secret, the namespace is
- * bound as STATS_KV. A failure rejects into the cron invocation, which
- * Cloudflare marks failed in the dashboard; KV is written only after a
- * complete successful fetch, so a bad run leaves the previous snapshot — and
- * the site's degraded-state labelling — intact.
- */
-async function scheduled(
-  _event: ScheduledController,
-  env: StatsCronEnv,
-  _ctx: ExecutionContext,
-): Promise<void> {
-  await runStatsRefresh(env);
-}
-
 export default {
   fetch: fetchHandler,
-  scheduled,
 };

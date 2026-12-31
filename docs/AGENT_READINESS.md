@@ -1,6 +1,6 @@
 # Agent Readiness — Alignment Spec
 
-**Status:** Runtime implemented; production MCP WAF and deploy-triggered external Agent Readiness validation pending (§§5.3, 8)
+**Status:** Runtime implemented; production MCP rate-limit receipt and deploy-triggered external Agent Readiness validation pending (§§5.3, 8)
 **Author:** Claude (synthesis from Cloudflare's Agent Readiness score + related open standards)
 **Last updated:** 2026-07-15
 **Companion to:** `PRD.md` (this spec is a hard requirement, not a nice-to-have)
@@ -232,7 +232,7 @@ If Abhishek later wants to block specific AI bots for any reason, add named `Use
 
 ### 5.3 Rate-limiting & abuse surface
 
-Baseline platform DDoS protection is not an enforceable per-source application rate limit, and must not be described as one. Production deployment of `/api/mcp` requires a control-plane WAF rate-limit rule with this exact policy:
+Baseline platform DDoS protection is not an enforceable per-source application rate limit, and must not be described as one. `/api/mcp` requires this policy in production:
 
 | Setting | Required value                   |
 | ------- | -------------------------------- |
@@ -242,7 +242,15 @@ Baseline platform DDoS protection is not an enforceable per-source application r
 | Action  | Block that source for 60 seconds |
 | Scope   | Production                       |
 
-The deployment receipt must record the provider rule name/ID, production scope, activation timestamp, and a black-box probe from one source showing: requests through the configured limit reach the application; the next request is rate-limited (normally HTTP 429); another request during the 60-second block remains blocked; and a request after the block expires reaches the application again. **Receipt status on 2026-07-14: pending.** No repository change proves this control, and this remediation does not mutate the deployment control plane.
+Production is the `akaushik-org` Cloudflare Worker, so the limit is code in that Worker: the `/api/mcp` handler calls `lib/mcp-rate-limit.ts` before it reads the request. It is not a path check in `worker/index.ts`, because Next also serves the handler at `/_next/data/<build>/api/mcp.json` and at encoded spellings of the path. The zone is on the Free plan, whose rate-limiting rules only offer a 10-second period and a 10-second block, so they cannot express this policy.
+
+- **Count:** the `MCP_RATE_LIMITER` [Workers rate limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) in `wrangler.jsonc`, keyed on `CF-Connecting-IP`. IPv4 is used as is and IPv6 is cut to its /64. Requests without a usable address share one allowance. Every method counts, and so does a batch, as one request.
+- **Block:** the binding has no block duration, so the first refusal writes a 60-second Cache API entry for that IP. While it exists, every request gets HTTP 429 with `Retry-After: 60`.
+- **Limits of this control:** counts and blocks are kept per Cloudflare location and are approximate. Cloudflare documents that requests can exceed the threshold while counts synchronise, and a cache entry can be evicted early. A strict global limit would need a Durable Object. A client that holds more than one IPv6 /64 gets an allowance for each.
+- **Failure:** if the binding is missing or errors, requests are served and the fault is logged. The endpoint is read-only and public.
+- `next dev` and `next start` have no limit; only the Workers runtime does.
+
+The deployment receipt must record the binding name and namespace ID, the deployed Worker version, the activation timestamp, and a black-box probe from one source showing: requests through the configured limit reach the application; requests past it are rate-limited with HTTP 429 (record the exact request number, because the count is approximate); another request during the 60-second block remains blocked; and a request after the block expires reaches the application again. **Receipt status on 2026-12-30: pending.** The code is not deployed, and no repository change proves this control.
 
 ---
 
@@ -278,7 +286,7 @@ Accompany with an **OpenAPI 3.1 spec** at `/api/openapi.json` describing:
 - `GET /{path}.md` → `text/markdown`
 - `GET /api/writing` → JSON list of posts (for agents that prefer structured enumeration)
 - `GET /api/case-studies` → JSON list of case studies
-- `POST /api/mcp` → MCP Streamable HTTP requests for published case-study lookup and public availability
+- `POST /api/mcp` → MCP Streamable HTTP requests for published case-study lookup and contact details
 
 The JSON endpoints are a small addition. Next.js route handlers; cheap to ship.
 
@@ -290,7 +298,7 @@ Skip in v1 — the site has no authenticated endpoints. Document the omission ex
 
 ### 6.3 MCP endpoint and site/scanner discovery metadata
 
-The portfolio MCP release candidate targets `https://akaushik.org/api/mcp`. It must not be promoted as live until the required production rate-limit receipt in §5.3 is complete. The scheduled production monitor intentionally requires discovery status `live`, so it remains red while the card is `ready-pending-rate-limit`; do not weaken that promotion gate before the WAF receipt. The runtime is implemented in the existing Next.js application with no SDK, second deployment target, authentication, session state, or mutable capability. The document at `/.well-known/mcp.json` is explicitly labeled site/scanner-specific because MCP does not define that discovery path or its JSON shape. It advertises the endpoint, current revision `2025-11-25`, bounded compatibility support, Streamable HTTP transport, and exact tool definitions.
+The portfolio MCP release candidate targets `https://akaushik.org/api/mcp`. It must not be promoted as live until the required production rate-limit receipt in §5.3 is complete. The scheduled production monitor intentionally requires discovery status `live`, so it remains red while the card is `ready-pending-rate-limit`; do not weaken that promotion gate before the receipt. The runtime is implemented in the existing Next.js application with no SDK, second deployment target, authentication, session state, or mutable capability. The document at `/.well-known/mcp.json` is explicitly labeled site/scanner-specific because MCP does not define that discovery path or its JSON shape. It advertises the endpoint, current revision `2025-11-25`, bounded compatibility support, Streamable HTTP transport, and exact tool definitions.
 
 Transport contract:
 
@@ -303,12 +311,12 @@ Transport contract:
 - Malformed JSON alone returns `-32700`. Parsed JSON that is not a valid request object returns `-32600`.
 - `GET`, `HEAD`, `PUT`, `PATCH`, and `DELETE` pass through the same transport validation before returning HTTP 405; this server does not offer a server-initiated SSE stream. The endpoint uses a raw Pages API adapter and is excluded from `proxy.ts`, because Next's Fetch `Request` boundary rejects methods such as `TRACE` before proxy or App Router code can validate `Origin`. Methods reaching the Node boundary are Origin-checked first and protocol-version-checked second: failures return 403 or 400; otherwise unsupported methods return 405, with the site's discovery and security response headers. Vercel preview ingress itself rejects `TRACE` with 405 `NOT_ALLOWED` before the function; that platform response contains no MCP data. A forwarded `PROPFIND` request was black-box verified to reach the adapter and receive its JSON-RPC Origin rejection. Valid `OPTIONS` returns HTTP 204. The server is stateless and never issues `MCP-Session-Id`.
 - Server clients may omit `Origin`. If `Origin` is present, it must equal `https://akaushik.org`; every other origin is rejected with HTTP 403 and no permissive wildcard CORS response.
-- JSON-RPC errors are `-32700` (parse error), `-32600` (invalid request), `-32601` (method not found), `-32602` (invalid params), and redacted `-32603` (internal error).
+- JSON-RPC errors are `-32700` (parse error), `-32600` (invalid request), `-32601` (method not found), `-32602` (invalid params), redacted `-32603` (internal error), and `-32029` (rate limited, sent with HTTP 429 and a null `id`).
 
 Tool contract:
 
 - `lookup_case_study({ slug })` resolves only through the published case-study set. Success returns text plus `structuredContent` containing `slug`, `title`, `dek`, `role`, `year`, `stack`, `url`, and `markdown`. Unknown and draft-only case studies receive the same actionable `isError: true` result with no frontmatter or body content. Unit coverage injects a synthetic draft case-study source into the production lookup function, so removing either the published-list boundary or the loaded-post draft guard makes the test fail without adding an editorial MDX fixture.
-- `get_availability({})` returns text plus `structuredContent` containing `status`, `capacity`, `contactUrl`, and `email` from the public site contract.
+- `get_availability({})` returns text plus `structuredContent` containing `contactUrl` and `email`. Until 1.2.0 it also said how much free time there was, which nothing on record supported.
 - An unknown tool name or malformed `tools/call` structure returns `-32602`. Once a known tool is identified, argument-schema failures return an actionable tool result with `isError: true` so a model can self-correct.
 
 Minimal probes:

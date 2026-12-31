@@ -2,13 +2,12 @@ import { defineConfig, devices } from '@playwright/test';
 
 // E2E smoke suite. 5 projects: Chromium/Firefox/WebKit desktop (1440×900)
 // + Chromium tablet (768×1024) + WebKit mobile (375×667).
-// Runs against a local `pnpm dev` server by default. CI builds and starts the
+// Builds and starts the production app by default, because only a production build
+// leaves React out of the pages (ADR-0026). CI builds and starts the
 // production app on localhost, then sets `PLAYWRIGHT_BASE_URL` to that server
 // (see `.github/workflows/e2e.yml`).
 //
-// Tests target user-visible behaviour only — section presence, nav anchor
-// scroll, theme toggle, reduced-motion honoring. No internal state, no
-// brittle selectors, no waiting for specific CSS-animated frames.
+// Tests target user-visible behaviour only: words, links, keys, what is fetched.
 
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3100';
 const IS_CI = !!process.env.CI;
@@ -90,9 +89,9 @@ export default defineConfig({
   webServer: IS_CI
     ? undefined
     : {
-        command: 'pnpm dev',
+        command: 'pnpm build && pnpm exec next start -p 3100',
         url: BASE_URL,
         reuseExistingServer: false,
-        timeout: 120_000,
+        timeout: 240_000,
       },
 });

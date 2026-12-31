@@ -11,6 +11,8 @@
 
 import type { CaseStudyFrontmatter, WritingFrontmatter } from './content';
 import { canonical, CANONICAL_ORIGIN } from './canonical';
+import { shareImage } from './images';
+import { EMAIL, NAME, PROFILES } from './profile';
 
 export const SITE_URL = CANONICAL_ORIGIN;
 export const PERSON_ID = `${SITE_URL}/#person`;
@@ -18,14 +20,10 @@ export const ORG_ID = `${SITE_URL}/#organization`;
 export const WEBSITE_ID = `${SITE_URL}/#website`;
 export const LOGO_ID = `${SITE_URL}/#logo`;
 
-const PERSON_NAME = 'Abhishek Kaushik';
+const PERSON_NAME = NAME;
 const PERSON_IMAGE = `${SITE_URL}/images/about/abhishek.webp`;
-const ORG_LOGO = `${SITE_URL}/opengraph-image`;
-const SAME_AS = [
-  'https://github.com/Zireael26',
-  'https://www.linkedin.com/in/abhishek26k',
-  'https://x.com/abhi2601k',
-];
+const ORG_LOGO = `${SITE_URL}${shareImage('home')}`;
+const SAME_AS = PROFILES.map((profile) => profile.href);
 
 type JsonLdNode = Record<string, unknown>;
 
@@ -34,22 +32,13 @@ export function personNode(): JsonLdNode {
     '@type': 'Person',
     '@id': PERSON_ID,
     name: PERSON_NAME,
-    alternateName: 'abhi',
     url: SITE_URL,
     image: PERSON_IMAGE,
     jobTitle: 'AI Engineer',
     description:
-      'Independent engineer building agent-native software. Modular monoliths, retrieval systems, and operational AI.',
-    email: 'mailto:hello@akaushik.org',
-    knowsAbout: [
-      'AI engineering',
-      'agent systems',
-      'retrieval-augmented generation',
-      'modular monolith architecture',
-      'TypeScript',
-      'Python',
-      'Next.js',
-    ],
+      'AI engineer based in India. Builds AI systems for businesses that haven’t met AI yet.',
+    email: `mailto:${EMAIL}`,
+    knowsAbout: ['AI engineering', 'AI agents', 'retrieval', 'platform engineering'],
     sameAs: SAME_AS,
     worksFor: { '@id': ORG_ID },
   };
@@ -60,7 +49,7 @@ export function organizationNode(): JsonLdNode {
     '@type': 'Organization',
     '@id': ORG_ID,
     name: 'akaushik.org',
-    alternateName: 'Abhishek Kaushik — Independent AI Engineering',
+    alternateName: 'Abhishek Kaushik, AI engineer',
     url: SITE_URL,
     logo: {
       '@type': 'ImageObject',
@@ -74,6 +63,26 @@ export function organizationNode(): JsonLdNode {
     image: { '@id': LOGO_ID },
     founder: { '@id': PERSON_ID },
     sameAs: SAME_AS,
+    owns: [
+      {
+        '@type': 'SoftwareApplication',
+        name: 'Neev',
+        url: 'https://onneev.com',
+        applicationCategory: 'BusinessApplication',
+      },
+      {
+        '@type': 'SoftwareApplication',
+        name: 'VeriCite',
+        url: 'https://vericite.ai',
+        applicationCategory: 'EducationalApplication',
+      },
+      {
+        '@type': 'SoftwareApplication',
+        name: 'EffiSite',
+        url: 'https://geteffisite.com',
+        applicationCategory: 'BusinessApplication',
+      },
+    ],
   };
 }
 
@@ -84,9 +93,14 @@ export function websiteNode(): JsonLdNode {
     url: SITE_URL,
     name: 'akaushik.org',
     description:
-      'Portfolio of Abhishek Kaushik — independent engineer building agent-native software.',
+      'The site of Abhishek Kaushik, an AI engineer based in India.',
     publisher: { '@id': ORG_ID },
     inLanguage: 'en',
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${SITE_URL}/.well-known/search?q={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
   };
 }
 
@@ -135,6 +149,18 @@ export function breadcrumbGraph(
   };
 }
 
+// /about: a page about the person, pointing at the same Person node.
+export function profileGraph(): JsonLdNode {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    '@id': `${canonical('/about')}#page`,
+    url: canonical('/about'),
+    mainEntity: { '@id': PERSON_ID },
+    inLanguage: 'en',
+  };
+}
+
 // Article — writing detail page.
 export function articleGraph(slug: string, fm: WritingFrontmatter): JsonLdNode {
   const url = `${SITE_URL}/writing/${slug}`;
@@ -145,13 +171,13 @@ export function articleGraph(slug: string, fm: WritingFrontmatter): JsonLdNode {
     headline: fm.title,
     description: fm.dek,
     datePublished: fm.date,
-    dateModified: fm.date,
+    dateModified: fm.updated ?? fm.date,
     author: { '@id': PERSON_ID },
     publisher: { '@id': ORG_ID },
     mainEntityOfPage: { '@type': 'WebPage', '@id': url },
     url,
     inLanguage: 'en',
-    image: ORG_LOGO,
+    image: `${SITE_URL}${shareImage(slug)}`,
   };
 }
 
@@ -167,17 +193,14 @@ export function caseStudyGraph(slug: string, fm: CaseStudyFrontmatter): JsonLdNo
     headline: fm.title,
     description: fm.dek,
     articleSection: 'Case study',
-    keywords: fm.stack,
+    dateModified: fm.updated,
     author: { '@id': PERSON_ID },
     publisher: { '@id': ORG_ID },
     mainEntityOfPage: { '@type': 'WebPage', '@id': url },
     url,
     inLanguage: 'en',
-    image: ORG_LOGO,
-    about: {
-      '@type': 'Thing',
-      name: fm.evidenceOf,
-    },
+    image: `${SITE_URL}${shareImage(slug)}`,
+    about: { '@type': 'Thing', name: fm.title, ...(fm.site ? { url: fm.site } : {}) },
   };
 }
 

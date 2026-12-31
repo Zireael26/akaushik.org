@@ -76,22 +76,21 @@ describe('structured-data', () => {
     expect(a['url']).toBe('https://akaushik.org/writing/notes-on-agents');
   });
 
-  it('caseStudyGraph marks articleSection as "Case study" and carries the stack as keywords', () => {
+  it('caseStudyGraph is an Article about the product, with its own picture and date', () => {
     const fm: CaseStudyFrontmatter = {
       title: 'Neev',
       dek: 'MSME platform',
       index: '01',
-      tag: 'Modular monolith',
-      year: '2026—now',
-      role: 'CTO',
-      stack: ['Next.js', 'Postgres'],
-      evidenceOf: 'AI for MSMEs',
+      role: 'Founder',
+      site: 'https://onneev.com',
+      updated: '2026-12-31',
     };
     const c = caseStudyGraph('neev', fm);
     expect(c['@type']).toBe('Article');
     expect(c['articleSection']).toBe('Case study');
-    expect(c['keywords']).toEqual(['Next.js', 'Postgres']);
-    expect((c['about'] as { name: string }).name).toBe('AI for MSMEs');
+    expect(c['dateModified']).toBe('2026-12-31');
+    expect(c['about']).toEqual({ '@type': 'Thing', name: 'Neev', url: 'https://onneev.com' });
+    expect(c['image']).toMatch(/^https:\/\/akaushik\.org\/images\/sand\/.+-share\.jpg$/);
     expect(c['@id']).toBe('https://akaushik.org/work/neev#case-study');
   });
 

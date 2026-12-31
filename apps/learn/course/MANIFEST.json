@@ -216,8 +216,8 @@
     },
     {
       "path": "LANGGRAPH-LAB.md",
-      "bytes": 17476,
-      "sha256": "188103c4f368fe55147bde7229ade923c7048660f4bd79378afc0396696e4a74"
+      "bytes": 17721,
+      "sha256": "cb78e54c59555728a7090185417bfe0df570849f9ee8e139827e8e36e5f81070"
     },
     {
       "path": "PROGRESS.md",
@@ -241,8 +241,8 @@
     },
     {
       "path": "VERIFICATION.md",
-      "bytes": 3767,
-      "sha256": "b7161e3ecbbd9c29dc1e8078972bb32b69fe65d2fb74e6b8bb024c96e0613ed0"
+      "bytes": 4123,
+      "sha256": "327df738d1363e834436b67d6b1bdfb9ff276e9be0a6ec27b91080324c4977eb"
     },
     {
       "path": "assessments/TRACE-CASES.md",
@@ -351,13 +351,13 @@
     },
     {
       "path": "labs/requirements-lock.txt",
-      "bytes": 778,
-      "sha256": "5d940de726a61b872945026fa71c4b4362c3f5306e6b4f9624797e7000c19641"
+      "bytes": 94621,
+      "sha256": "8ffb5a151b9e81b515d38ce2d8e63a1dcfc259403f118468a28630276bba57da"
     },
     {
       "path": "labs/requirements.txt",
-      "bytes": 53,
-      "sha256": "4c94b6cbf4ddf8a5a301b2cedad1152e0910ed096dcc38eae5ecc0891592eef8"
+      "bytes": 261,
+      "sha256": "3aefaf631a6b89e06b66289623b1b9990a50d26250fb7ee8e7fe712175a94afc"
     },
     {
       "path": "labs/run_lab.py",
@@ -376,8 +376,8 @@
     },
     {
       "path": "langgraph-example/README.md",
-      "bytes": 1827,
-      "sha256": "56c261506b93e80f114ab668d301e599f9e4ea53e7dc7d1e5984bf7249743325"
+      "bytes": 2154,
+      "sha256": "b0b22ec184b6101a93438a14b66dfb396e724242e83fc230cb9eaf5fa7f0f379"
     },
     {
       "path": "langgraph-example/VERIFIED_RESULTS.json",
@@ -391,13 +391,13 @@
     },
     {
       "path": "langgraph-example/requirements-lock.txt",
-      "bytes": 707,
-      "sha256": "add3dfea9dc177f0a85c957f83c2d14b7a60c9bd9c29b4f0415390ee3b95bfdd"
+      "bytes": 93785,
+      "sha256": "8297e5aa04c7ada7050369a505f0ec16d559db2663b8716ebb74128e949dc8fe"
     },
     {
       "path": "langgraph-example/requirements.txt",
-      "bytes": 18,
-      "sha256": "e889c25728d2c1bed68b763ba73210cfaed1d48dc698f610a3d87958e6b28b53"
+      "bytes": 226,
+      "sha256": "c3c38c77f5d338b86f067e23a6a6befd619b2b9403be835f007aa055fbd3e144"
     },
     {
       "path": "langgraph-example/test_example.py",
@@ -861,8 +861,8 @@
     },
     {
       "path": "tools/requirements-build.txt",
-      "bytes": 97,
-      "sha256": "1153ab66cd07e74abd106221660eb15ba4900aafd9ee988e396ecdb68be3d805"
+      "bytes": 94,
+      "sha256": "5c7bf25ef57b73a0ff1bd01757b80202c80adba9b9f7a6b78245b41975aaead3"
     },
     {
       "path": "tools/verify_all.py",

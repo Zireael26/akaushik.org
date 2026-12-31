@@ -10,6 +10,7 @@ import {
   rewritePatternA,
   rewritePatternB,
   securityHeaders,
+  hidePreview,
 } from './agent-proxy';
 
 /**
@@ -287,5 +288,25 @@ describe('isContractPath', () => {
    */
   it('keeps .md paths in the contract even though they contain a dot', () => {
     expect(isContractPath('/work/neev.md')).toBe(true);
+  });
+});
+
+describe('a preview is never indexed, whatever a route says about itself', () => {
+  const llms = () => new Response('words', { headers: { 'X-Robots-Tag': 'index, follow' } });
+  const plan = (host: string) => planRequest('/work/neev.md', { host, accept: null }, { isProduction: true });
+
+  it('for the answers the contract covers', () => {
+    for (const [host, says] of [['beta.akaushik.org', 'noindex, nofollow, noarchive'], ['akaushik.org', 'index, follow']] as const) {
+      const { headers } = llms();
+      mergeContractHeaders(headers, '/work/neev.md', plan(host));
+      expect(headers.get('X-Robots-Tag')).toBe(says);
+    }
+  });
+
+  it('for the ones it does not: llms.txt, the feed, MCP', async () => {
+    const preview = hidePreview(llms(), 'beta.akaushik.org');
+    expect(preview.headers.get('X-Robots-Tag')).toBe('noindex, nofollow, noarchive');
+    expect(await preview.text()).toBe('words');
+    expect(hidePreview(llms(), 'akaushik.org').headers.get('X-Robots-Tag')).toBe('index, follow');
   });
 });

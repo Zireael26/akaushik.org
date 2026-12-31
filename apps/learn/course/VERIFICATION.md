@@ -1,6 +1,6 @@
 # Verification Record: Complete Edition
 
-Originally verified on 12 September 2026 with Python 3.12.14 and LangGraph 1.2.11 on Linux. Re-verified the same day, after the Fable review edits, with Python 3.12.11 and LangGraph 1.2.11 on macOS; the three PDFs, the offline reader, and the records in `output/` were regenerated in that second pass. The exact runtime packages are in `labs/requirements-lock.txt`.
+Originally verified on 12 September 2026 with Python 3.12.14 and LangGraph 1.2.11 on Linux. Re-verified the same day, after the Fable review edits, with Python 3.12.11 and LangGraph 1.2.11 on macOS; the three PDFs, the offline reader, and the records in `output/` were regenerated in that second pass. Dependency pins were raised on 28 December 2026 to LangGraph 1.2.25 for security fixes; the same 93 tests and 12 lab drivers passed on macOS with those pins, and the records in `output/` were not regenerated. On 31 December 2026 LangSmith and the LangGraph SDK were raised to releases that no longer use orjson; the 93 tests and 12 lab drivers passed again on macOS. `labs/requirements-lock.txt` lists the current pins.
 
 ## Executable evidence
 

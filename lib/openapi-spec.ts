@@ -180,6 +180,21 @@ export const OPENAPI_SPEC = {
               },
             },
           },
+          '429': {
+            description:
+              'Per-IP rate limit exceeded: 60 requests per 60 seconds, then blocked for 60 seconds (-32029)',
+            headers: {
+              'Retry-After': {
+                description: 'Seconds to wait before retrying',
+                schema: { type: 'integer' },
+              },
+            },
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/McpJsonRpcResponse' },
+              },
+            },
+          },
           '413': {
             description: 'Request body exceeds the 1 MiB transport limit',
             content: {
@@ -345,6 +360,7 @@ export const OPENAPI_SPEC = {
           title: { type: 'string' },
           dek: { type: 'string' },
           date: { type: 'string', format: 'date' },
+          updated: { type: 'string', format: 'date' },
           readingTime: { type: 'string' },
           url: { type: 'string', format: 'uri' },
           markdown: { type: 'string', format: 'uri' },
@@ -363,17 +379,15 @@ export const OPENAPI_SPEC = {
       },
       CaseStudy: {
         type: 'object',
-        required: ['slug', 'title', 'dek', 'role', 'year', 'stack', 'url', 'markdown'],
+        required: ['slug', 'title', 'dek', 'role', 'updated', 'url', 'markdown'],
         properties: {
           slug: { type: 'string' },
           title: { type: 'string' },
           dek: { type: 'string' },
           index: { type: 'string' },
-          tag: { type: 'string' },
-          year: { type: 'string' },
           role: { type: 'string' },
-          stack: { type: 'array', items: { type: 'string' } },
-          evidenceOf: { type: 'string' },
+          site: { type: 'string', format: 'uri' },
+          updated: { type: 'string', format: 'date' },
           url: { type: 'string', format: 'uri' },
           markdown: { type: 'string', format: 'uri' },
         },
@@ -439,8 +453,8 @@ export const OPENAPI_SPEC = {
               code: {
                 type: 'integer',
                 description:
-                  '-32700 parse error; -32600 invalid request; -32601 method not found; -32602 invalid params; -32603 internal error.',
-                enum: [-32700, -32600, -32601, -32602, -32603],
+                  '-32700 parse error; -32600 invalid request; -32601 method not found; -32602 invalid params; -32603 internal error; -32029 rate limited.',
+                enum: [-32700, -32600, -32601, -32602, -32603, -32029],
               },
               message: { type: 'string' },
               data: {},

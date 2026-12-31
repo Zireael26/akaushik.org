@@ -1,58 +1,32 @@
 import type { MetadataRoute } from 'next';
-import { getAllPosts } from '@/lib/content';
+import { CANONICAL_ORIGIN } from '@/lib/canonical';
+import { getWork, getWriting, lastChanged } from '@/lib/content';
 
-const SITE_URL = 'https://akaushik.org';
+/**
+ * When a page that is written in code last changed. Search engines use these dates only while they
+ * are true, so change one when the page's words change, and at no other time.
+ */
+const PAGE_CHANGED = { home: '2026-12-31', about: '2026-12-31', docs: '2026-12-31' } as const;
 
-// Parses a "YYYY-MM-DD" writing frontmatter date. Falls back to `now` when
-// the field is missing or unparseable rather than emitting an Invalid Date.
-function writingLastModified(date: string | undefined, now: Date): Date {
-  if (!date) return now;
-  const parsed = new Date(date);
-  return Number.isNaN(parsed.getTime()) ? now : parsed;
-}
+const newest = (dates: string[]): string => dates.reduce((a, b) => (a > b ? a : b));
 
-// Case studies don't carry a precise date field — `year` is editorial copy
-// like "2026 — now", not an ISO date (a `date`/`updated` frontmatter field
-// is deferred editorial work). Pull the leading four-digit year out of that
-// string and anchor to Jan 1 of that year; fall back to `now` if the field
-// is missing or the leading year can't be parsed.
-function caseStudyLastModified(year: string | undefined, now: Date): Date {
-  const match = year ? /\d{4}/.exec(year) : null;
-  if (!match) return now;
-  const parsed = new Date(`${match[0]}-01-01`);
-  return Number.isNaN(parsed.getTime()) ? now : parsed;
-}
-
-// Home is the highest-authority page (everything links to it). Indexes
-// (`/work`, `/writing`) and detail pages get slightly lower priority so
-// search engines prefer surfacing the landing page in SERPs for branded
-// queries.
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
-
-  const casePosts = getAllPosts('case-studies');
-  const writingPosts = getAllPosts('writing');
-
-  const staticEntries: MetadataRoute.Sitemap = [
-    { url: `${SITE_URL}/`, lastModified: now, changeFrequency: 'weekly', priority: 1.0 },
-    { url: `${SITE_URL}/work`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${SITE_URL}/writing`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${SITE_URL}/api/docs`, lastModified: now, changeFrequency: 'monthly', priority: 0.4 },
-  ];
-
-  const caseEntries: MetadataRoute.Sitemap = casePosts.map((post) => ({
-    url: `${SITE_URL}/work/${post.slug}`,
-    lastModified: caseStudyLastModified(post.frontmatter.year, now),
-    changeFrequency: 'monthly',
-    priority: 0.7,
+  const work = getWork().map((post) => ({ path: `/work/${post.slug}`, changed: lastChanged(post.frontmatter) }));
+  const writing = getWriting().map((post) => ({
+    path: `/writing/${post.slug}`,
+    changed: lastChanged(post.frontmatter),
   }));
+  const workChanged = newest(work.map((page) => page.changed));
+  const writingChanged = newest(writing.map((page) => page.changed));
 
-  const writingEntries: MetadataRoute.Sitemap = writingPosts.map((post) => ({
-    url: `${SITE_URL}/writing/${post.slug}`,
-    lastModified: writingLastModified(post.frontmatter.date, now),
-    changeFrequency: 'monthly',
-    priority: 0.6,
-  }));
-
-  return [...staticEntries, ...caseEntries, ...writingEntries];
+  return [
+    // The front page lists the work and the latest posts, so it changes with them.
+    { path: '/', changed: newest([PAGE_CHANGED.home, workChanged, writingChanged]) },
+    { path: '/work', changed: workChanged },
+    ...work,
+    { path: '/writing', changed: writingChanged },
+    ...writing,
+    { path: '/about', changed: PAGE_CHANGED.about },
+    { path: '/api/docs', changed: PAGE_CHANGED.docs },
+  ].map(({ path, changed }) => ({ url: `${CANONICAL_ORIGIN}${path}`, lastModified: changed }));
 }

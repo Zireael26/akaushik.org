@@ -12,7 +12,7 @@ import {
 
 export const MCP_ALLOWED_METHODS = 'POST, OPTIONS';
 
-function responseHeaders(origin: string | null, extra?: Record<string, string>): Headers {
+export function responseHeaders(origin: string | null, extra?: Record<string, string>): Headers {
   const headers = new Headers({
     'Cache-Control': 'no-store',
     'Content-Security-Policy': "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",

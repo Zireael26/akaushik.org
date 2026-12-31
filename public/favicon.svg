@@ -1,16 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-labelledby="title">
-  <title>Abhishek Kaushik</title>
-  <rect width="24" height="24" rx="4.5" fill="#f5f1e8" />
-  <g fill="#13423d">
-    <circle cx="5" cy="12" r="2.2" />
-    <circle cx="19" cy="6" r="2.2" />
-    <circle cx="19" cy="18" r="2.2" />
-  </g>
-  <path
-    d="M 6.8 11 L 17 6.8 M 6.8 13 L 17 17.2"
-    fill="none"
-    stroke="#13423d"
-    stroke-linecap="round"
-    stroke-width="1.1"
-  />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><title>Abhishek Kaushik</title><path fill="#f5a50a" d="M3 27 16 5l13 22z"/><path fill="#d9341a" d="m7.7 19 2.4-4h11.8l2.4 4z"/><path fill="#23408f" d="m3 27 4.1-7h17.8l4.1 7z"/></svg>

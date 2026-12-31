@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { handleMcpHttpRequest } from '@/lib/mcp-http';
+import { limitWorkerMcpRequest } from '@/lib/mcp-rate-limit';
 
 const MAX_REQUEST_BYTES = 1024 * 1024;
 
@@ -93,6 +94,11 @@ export default async function handler(
 ): Promise<void> {
   const method = request.method?.toUpperCase() ?? 'GET';
   const headers = requestHeaders(request);
+  const limited = await limitWorkerMcpRequest(headers);
+  if (limited) {
+    await sendResponse(request, response, limited);
+    return;
+  }
   const rawBody = method === 'POST' ? () => readRawBody(request) : '';
   await sendResponse(request, response, await handleMcpHttpRequest(method, headers, rawBody));
 }
