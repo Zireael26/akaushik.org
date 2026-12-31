@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import type { ActionResult } from '@/app/actions';
+import { MAX_ANSWER_CHARS, normalizeAnswer } from '@/lib/answer';
 import type { SavedAnswer, SelfGrade } from '@/lib/progress';
 
 const GRADES: ReadonlyArray<{ value: SelfGrade; label: string }> = [
@@ -30,21 +31,28 @@ export interface AnswerFormProps {
  */
 export function AnswerForm({ kind, keyValue, prompt, answer, saved, action }: AnswerFormProps) {
   const [response, setResponse] = useState(saved?.response ?? '');
+  // The text this form loaded or last stored. Not `saved`, which refreshes
+  // after every action and may by then hold an answer from another tab.
+  const [baseline, setBaseline] = useState(saved?.response ?? '');
   const [revealed, setRevealed] = useState(saved?.revealed ?? false);
   const [grade, setGrade] = useState<SelfGrade | null>(saved?.selfGrade ?? null);
   const [status, setStatus] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const fieldId = `${kind}-${keyValue}`;
+  const edited = normalizeAnswer(response) !== normalizeAnswer(baseline);
+  const length = normalizeAnswer(response).length;
   const dirty =
-    response !== (saved?.response ?? '') ||
+    edited ||
     revealed !== (saved?.revealed ?? false) ||
     grade !== (saved?.selfGrade ?? null);
 
   function persist(next: { revealed?: boolean; grade?: SelfGrade | null }) {
     const form = new FormData();
     form.set(kind === 'assignment' ? 'lessonNumber' : 'moduleNumber', String(keyValue));
-    form.set('response', response);
+    // Leave an unedited answer out, so Reveal or a grade from a form that
+    // loaded blank or stale cannot overwrite the stored one.
+    if (edited) form.set('response', response);
     form.set('revealed', String(next.revealed ?? revealed));
     const effectiveGrade = next.grade !== undefined ? next.grade : grade;
     if (effectiveGrade) form.set('selfGrade', effectiveGrade);
@@ -52,6 +60,7 @@ export function AnswerForm({ kind, keyValue, prompt, answer, saved, action }: An
     setStatus(null);
     startTransition(async () => {
       const result = await action(form);
+      if (result.ok && edited) setBaseline(response);
       setStatus(result.ok ? 'Saved' : (result.error ?? 'Could not save'));
     });
   }
@@ -89,8 +98,14 @@ export function AnswerForm({ kind, keyValue, prompt, answer, saved, action }: An
             setStatus(null);
           }}
           placeholder="Write your answer before revealing the worked one."
+          aria-describedby={`${fieldId}-limit`}
           spellCheck
         />
+        <p className="px-saved-note" id={`${fieldId}-limit`}>
+          {length > MAX_ANSWER_CHARS
+            ? `${length.toLocaleString('en-US')} of ${MAX_ANSWER_CHARS.toLocaleString('en-US')} characters. Shorten it to save.`
+            : `Up to ${MAX_ANSWER_CHARS.toLocaleString('en-US')} characters.`}
+        </p>
       </div>
 
       <div className="px-quiz-actions">

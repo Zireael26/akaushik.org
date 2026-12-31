@@ -217,6 +217,13 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 - 2026-09-07: Reworded a historical placeholder-link example in a component
   comment so the active-UI validator does not mistake it for a rendered link.
 
+- 2026-12-26: Learn no longer loses a saved answer when Reveal or a self-grade
+  is pressed in a form that loaded without it, for example a tab opened before
+  the answer was written. The form now sends the answer only when it was edited,
+  and the save keeps the stored one otherwise. Answers over 20,000 characters
+  are refused with a message instead of being cut and reported as saved, and
+  the form shows the limit. `apps/learn` has its first tests (`pnpm test`).
+
 - 2026-08-24 — The GitHub stats cron would have failed on its first run in
   production, and nothing local could have told us. GitHub rejects an API
   request that carries no `User-Agent`: measured, `curl -A ''

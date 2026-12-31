@@ -11,6 +11,7 @@ import {
   type SelfGrade,
 } from '@/lib/progress';
 import { LESSON_SLUGS, MODULE_NUMBERS, lessons } from '@/lib/course';
+import { MAX_ANSWER_CHARS, normalizeAnswer } from '@/lib/answer';
 
 export interface ActionResult {
   ok: boolean;
@@ -29,8 +30,21 @@ function grade(value: unknown): SelfGrade | null {
   return SELF_GRADES.includes(value as SelfGrade) ? (value as SelfGrade) : null;
 }
 
-function text(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
+/** The submitted answer, or null when the form left it out because it was not edited. */
+function answer(formData: FormData): string | null {
+  const value = formData.get('response');
+  return typeof value === 'string' ? normalizeAnswer(value) : null;
+}
+
+/** Refuses an answer that does not fit, before anything is written. */
+function tooLong(response: string | null): ActionResult | null {
+  if (response === null || response.length <= MAX_ANSWER_CHARS) return null;
+  const length = response.length.toLocaleString('en-US');
+  const limit = MAX_ANSWER_CHARS.toLocaleString('en-US');
+  return {
+    ok: false,
+    error: `Not saved. This answer has ${length} characters and the limit is ${limit}.`,
+  };
 }
 
 export async function setLessonStatusAction(slug: string, status: LessonStatus | null): Promise<ActionResult> {
@@ -50,9 +64,12 @@ export async function saveAssignmentAction(formData: FormData): Promise<ActionRe
   const reader = await requireReader();
   const lessonNumber = Number(formData.get('lessonNumber'));
   if (!LESSON_NUMBERS.has(lessonNumber)) return { ok: false, error: 'Unknown lesson' };
+  const response = answer(formData);
+  const refused = tooLong(response);
+  if (refused) return refused;
 
   await saveAssignmentAnswer(reader.accountId, lessonNumber, {
-    response: text(formData.get('response')),
+    response,
     revealed: formData.get('revealed') === 'true',
     selfGrade: grade(formData.get('selfGrade')),
   });
@@ -65,9 +82,12 @@ export async function saveAssessmentAction(formData: FormData): Promise<ActionRe
   const reader = await requireReader();
   const moduleNumber = Number(formData.get('moduleNumber'));
   if (!MODULE_NUMBERS.has(moduleNumber)) return { ok: false, error: 'Unknown module' };
+  const response = answer(formData);
+  const refused = tooLong(response);
+  if (refused) return refused;
 
   await saveAssessmentAnswer(reader.accountId, moduleNumber, {
-    response: text(formData.get('response')),
+    response,
     revealed: formData.get('revealed') === 'true',
     selfGrade: grade(formData.get('selfGrade')),
   });
