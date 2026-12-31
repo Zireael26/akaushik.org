@@ -9,31 +9,18 @@
   // 2026-08-15 is the date already proven on this account by the gaurijha-com
   // Worker. nodejs_compat is implied from 2026-08-04 onward and is kept
   // explicit only because @opennextjs/cloudflare documents it as required;
-  // Wrangler ignores the redundant flag.
+  // Wrangler ignores the redundant flag. enable_request_signal tells /api/ask when a visitor
+  // leaves, so it can stop the AI call; it is the default only from 2026-11-17.
   "compatibility_date": "2026-08-15",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": ["nodejs_compat", "enable_request_signal"],
   "account_id": "ca127da6bde0b3d48082bdd84132dc09",
 
-  // Daily GitHub-stats refresh, 04:17 UTC — the same slot the GitHub Actions
-  // schedule (`.github/workflows/stats.yml`, retained until the Worker path
-  // has proven itself in production) used to own. The handler is `scheduled`
-  // on the default export of worker/index.ts; it fetches the contribution
-  // snapshot from the GitHub GraphQL API with GH_STATS_TOKEN and writes it to
-  // STATS_KV. The top-level block exists so `wrangler deploy` without --env
-  // still gets a working config; preview and production carry their own.
+  // No scheduled work. The empty list is on purpose: without it Cloudflare would keep the old daily
+  // GitHub job on both Workers. Its KV namespaces and the GH_STATS_TOKEN secret are no longer read.
   //
-  // Created 2026-08-25 on account ca127da6: `akaushik-org-stats` (production)
-  // and `akaushik-org-stats-preview`. Namespace ids are account-scoped
-  // identifiers, not secrets — the only secret in this feature is
-  // GH_STATS_TOKEN, which is a wrangler secret and never appears in this file.
-  //
-  // This top-level binding is the production namespace on purpose: the
-  // `production` env below reuses the *same worker name* as the top level
-  // (`akaushik-org`), so a bare `wrangler deploy` with no `--env` already
-  // targets the live Worker. Binding the preview namespace here would not
-  // make that safer, only harder to read. Always deploy with `--env`.
-  "triggers": { "crons": ["17 4 * * *"] },
-  "kv_namespaces": [{ "binding": "STATS_KV", "id": "70cd5d23d1cb419ea822c5a5738a253c" }],
+  // The `production` env below has the same worker name as this top level, so a bare
+  // `wrangler deploy` targets the live Worker. Always deploy with `--env`.
+  "triggers": { "crons": [] },
 
   // Per-IP limit on /api/mcp, applied by the handler (lib/mcp-rate-limit.ts). Bindings are
   // not inherited, so each env repeats it. The namespace id is any integer
@@ -47,8 +34,19 @@
     }
   ],
 
-  // Everything Next prerendered — including all 20 satori OG cards, which are
-  // generated at build time in Node and never rendered inside the Worker.
+  // The AI behind the front page's question box (worker/ask.ts). It is on only where
+  // ASK_AI_ENABLED is exactly "true": in the two envs below, not here. To stop it at once, set it to
+  // anything else and deploy, or change the variable in the dashboard. ANTHROPIC_API_KEY is a secret on each Worker and is never written here.
+  // ASK_DAILY_USD is what all visitors together may spend in one UTC day.
+  //
+  // AskLedger is a SQLite-backed Durable Object with one instance. Each Worker has its own, so
+  // preview and production never share a budget. Bindings and vars are not inherited, so every
+  // env repeats them; the migration is inherited.
+  "vars": { "ASK_AI_ENABLED": "false", "ASK_ORIGINS": "https://akaushik.org", "ASK_DAILY_USD": "3" },
+  "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }] },
+  "migrations": [{ "tag": "ask-ledger-v1", "new_sqlite_classes": ["AskLedger"] }],
+
+  // The pictures, the fonts, the hashed scripts and what Next prerendered.
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
@@ -65,8 +63,9 @@
     "preview": {
       "name": "akaushik-org-preview",
       "routes": [{ "pattern": "beta.akaushik.org", "custom_domain": true }],
-      "triggers": { "crons": ["17 4 * * *"] },
-      "kv_namespaces": [{ "binding": "STATS_KV", "id": "d161daaa970f4223abbde07120038654" }],
+      "triggers": { "crons": [] },
+      "vars": { "ASK_AI_ENABLED": "true", "ASK_ORIGINS": "https://beta.akaushik.org", "ASK_DAILY_USD": "3" },
+      "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }] },
       "ratelimits": [
         {
           "name": "MCP_RATE_LIMITER",
@@ -107,8 +106,9 @@
         { "pattern": "akaushik.org/*", "zone_name": "akaushik.org" },
         { "pattern": "www.akaushik.org/*", "zone_name": "akaushik.org" }
       ],
-      "triggers": { "crons": ["17 4 * * *"] },
-      "kv_namespaces": [{ "binding": "STATS_KV", "id": "70cd5d23d1cb419ea822c5a5738a253c" }],
+      "triggers": { "crons": [] },
+      "vars": { "ASK_AI_ENABLED": "true", "ASK_ORIGINS": "https://akaushik.org", "ASK_DAILY_USD": "3" },
+      "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }] },
       "ratelimits": [
         {
           "name": "MCP_RATE_LIMITER",

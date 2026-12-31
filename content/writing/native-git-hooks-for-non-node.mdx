@@ -1,56 +1,68 @@
 ---
-title: "Native git hooks for projects without a Node runtime"
-dek: When husky is the wrong tool. Wiring pre-commit, commit-msg, and pre-push enforcement into a Unity game and a Go-first monorepo without inventing a package.json just to install lint-staged.
+title: "Husky vs native git hooks, with or without Node"
+dek: "Which one to pick, a hook you can copy, and why 33 of our 54 checkouts had a hook that approved everything."
 date: 2026-05-24
-art: agent-process
+updated: 2026-12-31
+work: trellis
 ---
 
-# Native git hooks for projects without a Node runtime
+# Husky vs native git hooks, with or without Node
 
-> When husky is the wrong tool. Wiring pre-commit, commit-msg, and pre-push enforcement into a Unity game and a Go-first monorepo without inventing a package.json just to install lint-staged.
+Use Husky if everyone who touches the repo already runs `npm install`, because that is the command that switches the hooks on and nobody has to remember a second one. If there is no `package.json`, don't add one for this: git can run hooks from any tracked folder once you set `core.hooksPath`. Underneath, they are the same thing. Husky sets that same git option for you, from a [`prepare` script](https://typicode.github.io/husky/get-started.html).
 
-Trellis has a git-boundary tier: pre-commit, commit-msg, and pre-push. On every Node project it leans on husky. Twice now husky has been the wrong fit. Lume is a Unity game; ClusterBid is a Go workspace with five services, a Next frontend, and a Python tree on the way. Both forced the same workaround, and the workaround is the post.
+| | Husky | Native hooks |
+|---|---|---|
+| Switched on by | `npm install` | one `git config` command in every clone |
+| In a new git worktree | off until you install there | on, if the folder is tracked |
+| Only checking changed files | usually lint-staged | a few lines of shell that you write |
 
----
+What decides it in practice is how each one fails, and we found that out in a Node project that had 54 registered checkouts at the time, one main folder and the rest worktrees.
 
-## The shape husky assumes
+## 33 hooks that approved everything
 
-Husky wants a `package.json`. It registers hooks through a `prepare` script that runs on `npm install`, and almost every project that ships husky also ships lint-staged for the "only re-run on changed files" half. That stack is the right answer when Node is already a first-class citizen of the repo.
+In August 2026 an agent went through all 54 and gave each commit-message hook two messages, one with a made-up scope that had to be refused and one that had to pass. Ten checkouts got both right. Eleven had no hook at all. The other 33 had the hook, ran it, and accepted the bad message, because commitlint wasn't installed in that checkout and the script was written to print a line about skipping and exit 0. If we had counted hook files, we would have called those 33 healthy.
 
-It is the wrong answer with no meaningful root `package.json` to mount it on. Inventing a stub manifest whose only job is hosting husky buys you a dev-dependency lockfile to babysit, a `node_modules/` to gitignore, and a Node toolchain you do not otherwise need.
+The missing ones fit how Husky works. It points git at `.husky/_`, which is generated and ignored, so a fresh worktree doesn't have the folder until you install there, and git treats a missing hooks folder as "no hooks". (Six of the 54 pointed at temporary folders that had been deleted, and some of the eleven may be those.)
 
----
+Our first repair was to make `core.hooksPath` an absolute path to the main checkout, which gave every worktree a hook and also gave every worktree the *wrong* hook, since the main checkout was sitting on a branch 672 commits behind and still had the version that skips. Then somebody ran `pnpm install`, which put the relative path back without mentioning it, and that is how the mistake came to light. The setup that works is the boring default: leave the path relative and run the install in each worktree.
 
-## The native alternative
+## A native hook without Node
 
-Git supports this directly. Set `core.hooksPath` to a tracked directory, commit shell scripts into it, and the same enforcement lives in plain `sh`:
+I went native for a Unity game, where a `package.json` would have existed only to install the hook runner. This one goes in `.githooks/commit-msg`:
 
 ```sh
+#!/bin/sh
+first=$(head -n 1 "$1")
+case "$first" in
+  # git writes these messages itself
+  "Merge "*|"Revert "*|"fixup! "*|"squash! "*|"amend! "*) exit 0 ;;
+esac
+printf '%s\n' "$first" | grep -Eq '^(feat|fix|docs|chore|refactor|test)(\([a-z0-9-]+\))?!?: .+' && exit 0
+echo "commit-msg: use 'type(scope): what changed'" >&2
+exit 1
+```
+
+```sh
+chmod +x .githooks/commit-msg
 git config core.hooksPath .githooks
 ```
 
-The directory holds executable scripts named for the hook events, such as `.githooks/commit-msg` and `.githooks/pre-push`. Because they are tracked in git, enforcement is visible in repo state and survives any clone. The trade is one extra line in `README.md` for shedding the entire Node bootstrap.
+The `case` lines are there because the first draft refused an ordinary `git merge --no-ff`: git writes "Merge branch …" itself and that isn't in the pattern. On git 2.56 this version lets merges, reverts and fixup, squash and amend commits through, along with anything a person types that happens to start with "Merge ".
 
-Lume runs this against Unity. ClusterBid runs it with `make vet && make lint` inside the pre-push body, where the root `Makefile` fans out across the Go workspace, the Next frontend, and Python when it lands. No husky, no `prepare` script, no dev-dependency drift.
+Two things can still switch it off. If the file loses its executable bit, git prints a hint and accepts the commit anyway. And although the files arrive with a clone, `core.hooksPath` doesn't, because it lives in local config; I had this wrong in the first version of this post. So the `git config` line belongs in your setup script. Git 2.54 added [hooks defined in config](https://git-scm.com/docs/git-hook), several per event, but local config has the same problem with clones.
 
----
+If you'd rather not write your own, there is a [longer one in plain shell](https://github.com/Zireael26/trellis/blob/main/core-rules/githooks/commit-msg) in Trellis, the kit I use across projects. It replaced a commitlint wrapper that turned out to work in only two of the seven projects that called it.
 
-## Deferring pre-commit is not skipping discipline
+Any hook on a laptop can be skipped with `--no-verify`, so the checks that matter should run again in CI. And if your hook runs git on some *other* repository, read [what GIT_DIR did to ours](/writing/git-c-git-dir-hooks) first.
 
-Both projects ship `.githooks/commit-msg` and `.githooks/pre-push` and nothing else. The `pre-push` is non-negotiable. It carries the Trellis PR-flow guard that blocks direct pushes to `main`, with `TRELLIS_ALLOW_MAIN_PUSH=1` as the audited emergency override. That is the load-bearing hook in the tier.
+## Test the refusal
 
-`pre-commit` is the slot I deliberately leave empty. The canonical Node profile runs lint-staged here; the Unity equivalent would be a validator I have one witness for, and the polyglot equivalent a Go-plus-Python-plus-Next composite I have one witness for. Rule of Three says n=1 is the danger zone. Until a second project demands the same shape, the slot stays empty.
+Run this in the checkout you work in, worktree included:
 
-The canonical six gates still run on every PR via the process-gate skill server-side. Local pre-commit is fast feedback, not enforcement. Deferring it slows the inner loop slightly; it does not weaken the regime.
+```sh
+echo "nope" > /tmp/bad; echo "docs: probe" > /tmp/good
+git hook run commit-msg -- /tmp/bad;  echo "want non-zero: $?"
+git hook run commit-msg -- /tmp/good; echo "want zero: $?"
+```
 
----
-
-## What you give up
-
-Two real costs. First, lint-staged itself: the "only the files I just touched" filter is a few lines of shell, `git diff --cached --name-only --diff-filter=ACMR` piped through `grep` into the linter, but you do have to write it. Second, the `prepare`-script auto-install: a fresh clone needs the developer to set `core.hooksPath` once, and that line lives in the README rather than firing automatically.
-
-Both are real friction. Both beat dragging a Node toolchain into a Unity project or a Go monorepo solely to host a hook runner.
-
----
-
-The companion piece this week, on stack profiles for the process-gate skill, covers the other half: how the canonical six gates adapt when the underlying stack is not a Node app. Together they are how Trellis enforces itself on projects that look nothing like a Node app.
+A hook that accepts both is the case described above. If both come back as 1 and git says it "cannot find a hook named commit-msg", there isn't one; if both are refused by your own message, the pattern is wrong.

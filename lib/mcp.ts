@@ -13,7 +13,7 @@ export const MCP_SUPPORTED_PROTOCOL_VERSIONS = [
   MCP_FALLBACK_PROTOCOL_VERSION,
 ] as const;
 export const MCP_ENDPOINT = `${CANONICAL_ORIGIN}/api/mcp`;
-export const MCP_SERVER_VERSION = '1.0.0';
+export const MCP_SERVER_VERSION = '1.2.0';
 export const MCP_MAX_BATCH_SIZE = 32;
 
 export const JSON_RPC_ERROR_CODES = {
@@ -48,12 +48,12 @@ export const MCP_TOOLS = [
         title: { type: 'string' },
         dek: { type: 'string' },
         role: { type: 'string' },
-        year: { type: 'string' },
-        stack: { type: 'array', items: { type: 'string' } },
+        site: { type: 'string', format: 'uri' },
+        updated: { type: 'string', format: 'date' },
         url: { type: 'string', format: 'uri' },
         markdown: { type: 'string' },
       },
-      required: ['slug', 'title', 'dek', 'role', 'year', 'stack', 'url', 'markdown'],
+      required: ['slug', 'title', 'dek', 'role', 'updated', 'url', 'markdown'],
       additionalProperties: false,
     },
     annotations: {
@@ -65,8 +65,8 @@ export const MCP_TOOLS = [
   },
   {
     name: 'get_availability',
-    title: 'Get project availability',
-    description: 'Return current public project availability and contact details.',
+    title: 'Get contact details',
+    description: 'Return the address to write to about a project. It says nothing about free time.',
     inputSchema: {
       type: 'object',
       properties: {},
@@ -75,12 +75,10 @@ export const MCP_TOOLS = [
     outputSchema: {
       type: 'object',
       properties: {
-        status: { type: 'string', const: 'open' },
-        capacity: { type: 'string', const: 'one project this quarter' },
         contactUrl: { type: 'string', format: 'uri' },
         email: { type: 'string', format: 'email' },
       },
-      required: ['status', 'capacity', 'contactUrl', 'email'],
+      required: ['contactUrl', 'email'],
       additionalProperties: false,
     },
     annotations: {
@@ -131,8 +129,8 @@ type CaseStudyResult = {
   title: string;
   dek: string;
   role: string;
-  year: string;
-  stack: string[];
+  site?: string;
+  updated: string;
   url: string;
   markdown: string;
 };
@@ -161,14 +159,14 @@ export function lookupPublishedCaseStudy(
   const post = sources.readCaseStudy(published.slug);
   if (!post || post.frontmatter.draft === true) return null;
 
-  const { title, dek, role, year, stack } = published.frontmatter;
+  const { title, dek, role, site, updated } = published.frontmatter;
   return {
     slug: published.slug,
     title,
     dek,
     role,
-    year,
-    stack,
+    ...(site ? { site } : {}),
+    updated,
     url: `${CANONICAL_ORIGIN}/work/${published.slug}`,
     markdown: post.content.trim(),
   };
@@ -418,8 +416,6 @@ function callTool(id: JsonRpcRequestId, params: unknown, services: McpServices):
       body: jsonRpcSuccess(
         id,
         toolResult({
-          status: 'open',
-          capacity: 'one project this quarter',
           contactUrl: `${CANONICAL_ORIGIN}/#contact`,
           email: 'hello@akaushik.org',
         }),
@@ -451,7 +447,7 @@ function dispatchMcpMethod(
             title: 'akaushik.org portfolio MCP',
             version: MCP_SERVER_VERSION,
           },
-          instructions: 'Read-only access to published case studies and public availability.',
+          instructions: 'Read-only access to published case studies and contact details.',
         }),
       };
     }

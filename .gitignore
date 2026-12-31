@@ -126,3 +126,8 @@ apps/learn/lib/generated/
 
 # Private client planning and local qualification receipts; public app is in apps/.
 /specs/007-friendsof/
+
+# Made from sand/, client/ and styles/ by scripts/build-sand.ts.
+/public/sand/
+/public/assets/
+/lib/site-assets.generated.ts

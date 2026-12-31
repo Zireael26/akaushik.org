@@ -1,5 +1,6 @@
-import { ABOUT_COPY } from '@/lib/about-copy';
+import { ABOUT_LINE, ABOUT_PARAGRAPHS } from '@/lib/about';
 import { getAllPosts, getPost } from '@/lib/content';
+import { absoluteLinks } from '@/lib/markdown';
 import { SERVICES } from '@/lib/services';
 
 export const dynamic = 'force-dynamic';
@@ -14,23 +15,13 @@ function corpus(): Doc[] {
   const docs: Doc[] = [
     {
       title: 'About Abhishek Kaushik',
-      url: 'https://akaushik.org/',
-      text: `${ABOUT_COPY.kicker}\n${ABOUT_COPY.lede}\n${ABOUT_COPY.paragraphs.join('\n')}`,
+      url: 'https://akaushik.org/about',
+      text: absoluteLinks([ABOUT_LINE, ...ABOUT_PARAGRAPHS].join('\n')),
     },
-    {
-      title: 'Products and Studios',
-      url: 'https://akaushik.org/llms.txt',
-      text: [
-        'Neev (https://onneev.com): Operations platform for Indian distributors and wholesalers turning WhatsApp orders, voice notes, and handwritten chits into structured drafts, inventory, and GST invoices.',
-        'VeriCite (https://vericite.ai): Document-grounded AI assistant for schools, colleges, and institutions with page-level citations, strict abstention, and human escalation.',
-        'EffiSite (https://geteffisite.com): AI-native operations and site management platform.',
-        'Educational studios: Dime Signature (https://dimesignature.com), Factor of Awe (https://factorofawe.com), Halo Slip (https://haloslip.com), Hello Wafer (https://hellowafer.com), Monsoon & Mast (https://monsoonandmast.com), Pebble Pockets (https://pebblepockets.com), Peer Reps (https://peerreps.com).',
-      ].join('\n'),
-    },
-    ...SERVICES.map((s) => ({
-      title: `Service: ${s.title}`,
-      url: 'https://akaushik.org/#services',
-      text: `${s.lede}\n${s.list.map((r) => `${r.label}: ${r.value}`).join('\n')}`,
+    ...SERVICES.map((service) => ({
+      title: `Service: ${service.title}`,
+      url: 'https://akaushik.org/about#services',
+      text: service.body,
     })),
   ];
 

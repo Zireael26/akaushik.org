@@ -1,11 +1,11 @@
 ---
-title: "Renaming six projects on the same day"
+title: "Renaming four projects on the same day"
 dek: A retro on the 2026-04-24 mass rename across directories, GitHub repos, hook configs, and scheduled-audit paths, plus the registry-first pattern that made the rest tractable.
 date: 2026-05-26
-art: operations
+work: trellis
 ---
 
-# Renaming six projects on the same day
+# Renaming four projects on the same day
 
 > A retro on the 2026-04-24 mass rename across directories, GitHub repos, hook configs, and scheduled-audit paths, plus the registry-first pattern that made the rest tractable.
 
@@ -33,7 +33,7 @@ Lesson, said plainly: if you have a single source of truth that something automa
 
 The friendly parts first. GitHub repo renames are transparent. GitHub keeps a redirect from the old URL forever, existing clones keep working, and `.git/config` auto-rewrites the remote URL on the next fetch. I had braced for pain there and got none.
 
-The on-disk directory rename was where the day got expensive. Every absolute path written into a `CLAUDE.md`, every IDE workspace file, every shell alias, every `cd /Users/abhishek/projects/personal/<old>` muscle-memory broke at once.
+The on-disk directory rename was where the day got expensive. Every absolute path written into a `CLAUDE.md`, every IDE workspace file, every shell alias, every `cd ~/projects/personal/<old>` muscle-memory broke at once.
 
 Three categories of breakage I didn't see coming:
 

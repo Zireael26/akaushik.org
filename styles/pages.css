@@ -1,0 +1,65 @@
+/* The reading pages. */
+header.site{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 1.6rem;padding:calc(var(--pad)*.55 + env(safe-area-inset-top)) var(--right) 0 var(--left)}
+.home{font-weight:700;font-stretch:112%;text-decoration-line:none;min-height:44px;display:inline-flex;align-items:center}
+main{--col:42rem;padding:clamp(1.6rem,5vw,4.2rem) var(--right) 3rem var(--left);max-width:calc(var(--col) + var(--left) + var(--right));margin:0 auto}
+main.wide{--col:80rem}main.about{--col:66rem}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;font-weight:740;font-stretch:112%;text-wrap:balance;margin:0}
+/* a phone needs three lines, where "balance" leaves two short words alone in the middle. Title.tsx keeps the end together. */
+@media (max-width:699px){article>h1,.posts h2{text-wrap:wrap}}
+@media (min-width:1100px){article>h1{margin-right:-10rem}}
+h1{font-size:clamp(2.2rem,1.4rem + 3.4vw,4rem);line-height:1.02;margin-left:-.03em}
+h2{font-size:clamp(1.5rem,1.3rem + .8vw,1.95rem)}
+h3{font-size:1.22rem;letter-spacing:-.01em}
+.lede{font-size:clamp(1.2rem,1.1rem + .5vw,1.45rem);line-height:1.38;color:var(--soft);margin:.9rem 0 0;max-width:36rem;text-wrap:pretty}
+.by,.small{color:var(--soft);font-size:1rem;margin:.8rem 0 0}
+.crumb{margin:0 0 .7rem;font-weight:560}.crumb a{min-height:44px;display:inline-flex;align-items:center}
+/* the picture stands on the page: its edges fade into the ground */
+.sand{display:block;width:100%;height:auto;aspect-ratio:16/10;mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#0000,#000 9%,#000 88%,#0000);mask-composite:intersect}
+article>.sand{width:min(100vw,65rem);margin:.8rem 0 1.2rem;margin-left:calc(50% - min(50vw,32.5rem))}
+.prose{font-size:clamp(1.13rem,1.08rem + .22vw,1.25rem);line-height:1.62}
+.prose>*{margin:0}.prose>*+*{margin-top:1.15em}
+.prose p,.prose li{text-wrap:pretty;overflow-wrap:break-word}
+.prose>h2{margin-top:2.3em;margin-bottom:-.2em}.prose>h3{margin-top:1.9em;margin-bottom:-.3em}
+.prose ul,.prose ol{padding-left:1.35em}.prose li+li{margin-top:.45em}.prose li::marker{color:var(--soft)}
+.prose strong{font-weight:680}
+.prose blockquote{margin-inline:0;padding-left:1.1em;border-left:.28em solid var(--mark);color:var(--soft)}
+.prose img{max-width:100%;height:auto}
+.prose hr{border:0;border-top:2px solid var(--line);margin-block:2.4em}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:.86em}
+:not(pre)>code{background:#d6dcdc;padding:.12em .34em;border-radius:3px;overflow-wrap:anywhere}
+.prose figure{margin-inline:0}
+.prose pre{background:#f1f3f2;padding:1.05rem 1.2rem;overflow-x:auto;border-radius:3px;line-height:1.55;tab-size:2;font-size:.8em}
+.prose pre code{font-size:inherit;display:grid;background:none}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.93em;line-height:1.4}
+th{text-align:left;font-weight:680}th,td{padding:.55em 1.1em .55em 0;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{border-bottom:3px solid var(--ink)}
+.visit{margin:2.2rem 0 0;font-size:1.15rem}.visit a{font-weight:640}
+.onward{margin-top:clamp(3rem,7vw,5rem);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:2.2rem 3rem}
+.onward h2{font-size:1.06rem;font-weight:560;font-stretch:100%;letter-spacing:0;color:var(--soft)}
+.onward ul{list-style:none;margin:0;padding:0}.onward li,.onward p{margin:.7rem 0 0}.onward li{text-wrap:balance}.onward .nb{display:inline;color:inherit}
+.onward a{font-weight:640;font-size:1.2rem;line-height:1.3}.onward span{display:block;color:var(--soft);margin-top:.3rem}
+/* /work: seven things, two to a row, the second column a little lower */
+.shelf{list-style:none;padding:0;margin:clamp(1rem,3vw,2.4rem) 0 0;display:grid;gap:2.6rem clamp(1.5rem,5vw,5rem)}
+.shelf li{position:relative}.shelf h2{font-size:clamp(1.7rem,1.3rem + 1.4vw,2.5rem);margin-top:-.4rem}
+.shelf p{margin:.45rem 0 0;max-width:30rem}.shelf .small{margin-top:.35rem}
+.shelf h2 a::after,.posts h2 a::after{content:"";position:absolute;inset:0}
+.shelf h2 a,.posts h2 a{text-decoration-color:transparent}.shelf h2 a:hover,.posts h2 a:hover{text-decoration-color:var(--mark)}
+@media (min-width:800px){.shelf{grid-template-columns:1fr 1fr}.shelf li:nth-child(even){margin-top:5rem}.shelf li:nth-child(odd):not(:first-child){margin-top:-2.5rem}}
+.posts{list-style:none;padding:0;margin:clamp(1rem,3vw,2.2rem) 0 0;max-width:62rem}
+.posts li{position:relative;display:grid;grid-template-columns:1fr clamp(7.5rem,30vw,18.5rem);gap:1rem clamp(.8rem,4vw,3.5rem);align-items:center;padding:.7rem 0}
+.posts h2{font-size:clamp(1.28rem,1.05rem + 1.1vw,1.85rem);line-height:1.12}.posts p{margin:.5rem 0 0;max-width:34rem;text-wrap:pretty}
+.me{display:grid;gap:2rem clamp(2rem,6vw,5rem)}.me .prose{margin-top:1.8rem}
+.me img{width:100%;height:auto;border-radius:3px;max-width:24rem}
+@media (min-width:800px){.me{grid-template-columns:1fr minmax(15rem,21rem);align-items:start}.me img{margin-top:.6rem}}
+.services,.contact{margin-top:clamp(3.4rem,8vw,5.5rem);max-width:42rem;scroll-margin-top:1.5rem}
+.services>p,.contact>p{font-size:1.15rem;line-height:1.55;margin:.9rem 0 0}
+.services dl{margin:1.7rem 0 0}.services dl div+div{margin-top:1.5rem}.services dt{font-weight:680;font-size:1.22rem}.services dd{margin:.25rem 0 0;font-size:1.13rem;line-height:1.55}
+.contact .mail a{font-weight:640;font-size:1.5rem}.contact ul{list-style:none;padding:0;margin:.8rem 0 0}.contact li a{min-height:44px;display:inline-flex;align-items:center;font-weight:560}
+main.about~footer.site .mail{display:none}
+.lost{--col:65rem;padding-top:0}.lost .sand{margin-bottom:-.5rem}
+.docs h2{margin-top:3.2rem}.docs h3{margin-top:2.2rem;overflow-wrap:anywhere}.docs h4{margin:1.3rem 0 0;font-weight:640;font-size:1.05rem}.docs p{margin:.6rem 0 0;overflow-wrap:break-word}
+.docs dl{margin:.6rem 0 0;display:grid;grid-template-columns:minmax(6rem,13rem) 1fr;gap:.45rem 1.2rem}.docs dt{font-weight:560;overflow-wrap:anywhere}.docs dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.docs .toc{list-style:none;padding:0;margin:1rem 0 0}.docs .toc a{min-height:36px;display:inline-flex;align-items:center;overflow-wrap:anywhere}
+@media (max-width:480px){.docs dl{grid-template-columns:1fr;gap:.1rem}.docs dd{margin-bottom:.7rem}}
+@media print{.sand{max-width:12cm}}

@@ -35,50 +35,19 @@ export default defineConfig({
       // The production monitor's validation/request core and full CLI contract
       // are coverage-gated through an injected in-process transport.
       include: ['lib/**/*.ts', 'scripts/check-production-lib.mjs', 'scripts/check-production.mjs'],
-      // about-copy + services are pure data constants; stats reads JSON at
-      // module load; mdx-options + structured-data fall back to defaults
-      // that fire only inside RSC rendering. Skip the data-shaped modules
-      // so coverage thresholds reflect real branching logic rather than
-      // const literals + config plumbing.
       exclude: [
         'lib/**/*.test.ts',
-        'lib/about-copy.ts',
+        // Words, with no behaviour to test.
         'lib/services.ts',
-        'lib/mdx-options.ts',
+        'lib/about.ts',
+        'lib/profile.ts',
 
         // Generated. `lib/mdx/generated/**` is emitted by
         // scripts/build-mdx-modules.ts on every prebuild/pretest and is not
         // checked in; measuring coverage of a file this repo does not author
         // says nothing about this repo.
         'lib/mdx/generated/**',
-
-        // The canvas mount engines. Each one is `mount(canvas) => dispose`:
-        // it reads element geometry and devicePixelRatio, attaches listeners,
-        // opens a requestAnimationFrame loop and paints. There is no return
-        // value to assert on and no seam that is not the DOM itself, so a
-        // vitest "test" of these would be a test of a jsdom canvas stub —
-        // green regardless of whether the real thing draws anything.
-        //
-        // They are covered, and by the only thing that can cover them:
-        // e2e/canvas.spec.ts asserts each field mounts and is sized by the
-        // engine rather than left at the 300x150 HTML default, and
-        // e2e/reduced-motion.spec.ts samples the canvas twice a second apart
-        // to prove it moves when motion is allowed and holds still when it is
-        // not. That is a stronger claim than any unit test here could make.
-        //
-        // Deliberately narrow: this excludes the mount engines and NOT the
-        // pure drawing functions beside them. `lib/pixel/sources.ts`,
-        // `stages.ts` and `neural.ts` are ordinary functions over a 2D context
-        // and stay in scope — they were the reason coverage failed, and the fix
-        // was `lib/pixel/sources.test.ts`, not a wider exclusion.
-        'lib/scenes/**',
-        'lib/pixel/field.ts',
-
-        // A test helper, not production code. `stub-context.ts` lives in lib/
-        // rather than beside one test because three test files need it, and
-        // measuring its coverage would report on the instrument rather than on
-        // what it measures.
-        'lib/pixel/stub-context.ts',
+        'lib/*.generated.ts',
       ],
       reporter: ['text', 'html'],
       thresholds: {

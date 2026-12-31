@@ -1,0 +1,80 @@
+---
+title: "Python regex breaks Hindi words: how to fix it"
+dek: "Why the usual word pattern cuts Hindi into pieces, and a small function that does not. JavaScript has the same trap."
+date: 2026-12-31
+work: neev
+---
+
+# Python regex breaks Hindi words: how to fix it
+
+Python's `\w` leaves out Hindi vowel signs, so `\w+` splits words wherever there is one. Keep letters, marks and numbers instead (the Unicode categories that start with L, M and N):
+
+```python
+import unicodedata
+
+def words(text):
+    text = unicodedata.normalize("NFC", text)
+    text = text.replace("\u200c", "").replace("\u200d", "")
+    kept = (c if unicodedata.category(c)[0] in "LMN" else " " for c in text)
+    return "".join(kept).split()
+```
+
+Four words now stay four words. Compare:
+
+```python
+words("हिन्दी भाषा में कैलकुलेटर")
+# ['हिन्दी', 'भाषा', 'में', 'कैलकुलेटर']
+
+import re
+re.findall(r"\w+", "हिन्दी भाषा में कैलकुलेटर")
+# ['ह', 'न', 'द', 'भ', 'ष', 'म', 'क', 'लक', 'ल', 'टर']
+```
+
+If you would rather not own that function, the [`regex`](https://pypi.org/project/regex/) package gives the right four words with a plain `\w+`.
+
+## Why Python's Unicode \w misses Hindi vowels
+
+A vowel that follows a consonant in Devanagari is written as a sign attached to it, and Unicode stores the sign as a separate character. So हि is the letter ह followed by the mark ि. [Python defines](https://docs.python.org/3/library/re.html) `\w` as whatever `str.isalnum()` accepts, plus the underscore, and a mark isn't alphanumeric. Tamil, Bengali and Punjabi break in the same way. English never shows the problem, and French hardly ever does, because é is usually stored as a single letter.
+
+Whole-word search goes wrong for the same reason. `re.search(r"\bमें\b", "घर में है")` returns `None`, since में ends in a mark and Python sees no word edge after it.
+
+## How a lotus became Komal's mistake
+
+I have a small tool that checks my own websites, and one of its jobs is to say whether two pieces of text on a page are about the same thing. It counts them as similar when they share at least half of the shorter one's distinct words. A second AI model, reviewing the code, tried two Hindi phrases on it:
+
+- कमल का फूल (lotus flower) became कमल, क, फ, ल
+- कोमल की भूल (Komal's mistake) became क, मल, क, भ, ल
+
+Without the vowels, का and की are both क, and the ends of फूल and भूल are both ल. That is two shared pieces out of four, so the tool called a flower and a mistake the same text. Whole words go the same way: दिन (day) and दीन (poor) both come out as द, न.
+
+All 20 of the tool's tests were passing at the time, and none had any Hindi in it. The same review found that a link with Hindi in its path, like `/हिंदी-लिंक/`, crashed the checker, because Python's built-in HTTP client wants ASCII; `urllib.parse.quote(path, safe="/%")` before the request takes care of it. (Yes, हिन्दी and हिंदी are both correct spellings, and to this function they are different words.)
+
+## The invisible characters
+
+`\u200d` and `\u200c`, the zero-width joiner and non-joiner, control whether a consonant is drawn as a half letter or with a visible halant, the small stroke under a letter. Ordinary spelling doesn't need them, and क्या is complete without one, but keyboards and copied text sometimes put them in, and then the word splits in two at a place where you can see nothing. That is why the function removes them, and why our first repair, which didn't, needed a second.
+
+Run the same function on the text and on whatever you are searching for, or the two will not match. Use the result only for matching and counting, and show people the original. And don't take this as a general solution for every script: in Persian the non-joiner is part of normal spelling, and Chinese, Japanese and Thai don't put spaces between words at all.
+
+You may see `[\w\u0900-\u097F]+` suggested as a shorter fix. It keeps the vowels, but the danda (।) is in that range too, so गया। keeps its full stop.
+
+## JavaScript
+
+There `\w` is ASCII only and finds nothing in Hindi. `\p{L}` by itself repeats Python's mistake, so add `\p{M}`:
+
+```js
+const words = (s) => s
+  .normalize('NFC')
+  .replace(/[\u200c\u200d]/g, '')
+  .match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+```
+
+## Check your clean-up code first
+
+A bad search can be fixed later. A line like this one, run on input before it is saved, can't:
+
+```python
+re.sub(r"[^\w\s]", "", "हिन्दी भाषा")
+# 'हनद भष'
+```
+
+Search your code for `[^\w` and `[^a-zA-Z0-9`, and put one Hindi sentence in the tests. "मैं हिन्दी पढ़ता हूँ।" is a good one, since it has vowel signs, a joined consonant and a danda. At [Neev](/work/neev) an order can arrive as a Hinglish voice note, so for us this isn't a corner case.

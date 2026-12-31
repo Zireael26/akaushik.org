@@ -1,0 +1,43 @@
+/* What this site adds to the sand's own page. */
+header{padding:calc(var(--pad)*.7 + env(safe-area-inset-top)) var(--right) 0 var(--left);flex-wrap:wrap;gap:0 1.6rem}
+.more{font-weight:640}
+article p:has(>.more){margin-top:1rem}
+.list strong{font-weight:640;font-size:1.16rem}
+.titles a{text-decoration-color:transparent}.titles a:is(:hover,:focus-visible){text-decoration-color:var(--mark)}
+.steps p:empty{display:none}
+.titles li{text-wrap:balance}
+
+/* one plain document */
+.plain h1{font-size:clamp(2.9rem,11vw,8rem);line-height:.9;max-width:none;margin-left:-.045em}
+.plain h1 span{display:block}
+.plain main>h1{margin-bottom:calc(1.2rem - clamp(3rem,7vw,5.5rem))}
+.plain .titles li{max-width:40rem}
+.plain main{padding:var(--pad) var(--right) var(--pad) var(--left);margin:0}
+.plain article p{max-width:34rem}
+.plain #sound,.plain [data-copy]{display:none}
+
+/* the live world: the same words, one panel at a time */
+.live nav.site,.live footer.site{display:none}
+/* the name in type holds the place until the name in sand stands */
+.live h1{position:fixed;inset:0;width:auto;height:62dvh;overflow:visible;clip-path:none;white-space:normal;display:grid;place-content:center;text-align:center;pointer-events:none;font-size:min(12.6vw,25dvh);line-height:.86;font-weight:760;color:var(--indigo);letter-spacing:-.03em;transition:opacity .35s}
+.live h1 span{display:block}
+.live #matter.on~main>h1{opacity:0}
+/* the sand gave up: only its canvas and its sound go, and no word moves */
+.live canvas[hidden],.live #sound[hidden]{display:block;visibility:hidden}
+.live main:not(:has(#p-name.on))>h1{display:none}
+@media (orientation:portrait){.live h1{height:56dvh;font-size:min(18.5vw,12dvh)}}
+@media (min-width:761px){body.live main,body.live main:has(#p-name.on){left:var(--left)}}
+.live #dock{left:var(--left);right:var(--right);bottom:calc(max(var(--pad)*.55,env(safe-area-inset-bottom)))}
+@media (min-width:761px) and (max-height:520px){.live:has(main>article.on:not(#p-name)) #ask{max-width:22rem}}
+/* the question about counting visits: in the top row where it fits, else just under it */
+.live .visit-choice{position:static;min-height:0;padding:0;background:none;box-shadow:none}
+.live .visit-choice button{margin-block:-10px}
+@media (max-width:799px),(max-width:999px) and (min-height:521px){.live .visit-choice{position:absolute;inset:100% 0 auto;justify-content:flex-start;padding:0 var(--right) 0 var(--left);min-height:36px}.live .visit-choice button{margin-block:0}}
+@media (prefers-reduced-motion:reduce){.live h1{transition:none}}
+
+/* little room: the words give way so that the name in sand stands clear of them */
+.live header .home,.live .tools button{white-space:nowrap}
+@media (max-width:400px){.live header{flex-wrap:nowrap;gap:0 .7rem}.live .tools{gap:.9rem}.live .tools button{font-size:.92rem}}
+@media (max-width:350px){.live header .home{font-size:.95rem}.live .tools button{font-size:.85rem}}
+@media (orientation:portrait) and (max-height:700px){.live #p-name .lead{font-size:1.22rem}.live #read{font-size:.92rem}.live #q{font-size:1.2rem}.live h1{height:50dvh}}
+@media (orientation:landscape) and (max-height:520px){.live main:has(#p-name.on){width:auto;right:var(--right);bottom:calc(var(--dock) + .35rem)}.live #p-name .lead{font-size:1.12rem;text-wrap:nowrap}.live #read{font-size:.92rem}.live h1{height:52dvh}}

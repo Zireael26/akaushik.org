@@ -5,9 +5,9 @@
     "protocolStandard": false
   },
   "name": "akaushik.org",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "status": "ready-pending-rate-limit",
-  "description": "Read-only access to published portfolio case studies and current project availability.",
+  "description": "Read-only access to published portfolio case studies and contact details.",
   "endpoint": "https://akaushik.org/api/mcp",
   "protocolVersion": "2025-11-25",
   "supportedProtocolVersions": ["2025-11-25", "2025-06-18", "2025-03-26"],
@@ -64,12 +64,12 @@
             "title": { "type": "string" },
             "dek": { "type": "string" },
             "role": { "type": "string" },
-            "year": { "type": "string" },
-            "stack": { "type": "array", "items": { "type": "string" } },
+            "site": { "type": "string", "format": "uri" },
+            "updated": { "type": "string", "format": "date" },
             "url": { "type": "string", "format": "uri" },
             "markdown": { "type": "string" }
           },
-          "required": ["slug", "title", "dek", "role", "year", "stack", "url", "markdown"],
+          "required": ["slug", "title", "dek", "role", "updated", "url", "markdown"],
           "additionalProperties": false
         },
         "annotations": {
@@ -81,8 +81,8 @@
       },
       {
         "name": "get_availability",
-        "title": "Get project availability",
-        "description": "Return current public project availability and contact details.",
+        "title": "Get contact details",
+        "description": "Return the address to write to about a project. It says nothing about free time.",
         "inputSchema": {
           "type": "object",
           "properties": {},
@@ -91,12 +91,10 @@
         "outputSchema": {
           "type": "object",
           "properties": {
-            "status": { "type": "string", "const": "open" },
-            "capacity": { "type": "string", "const": "one project this quarter" },
             "contactUrl": { "type": "string", "format": "uri" },
             "email": { "type": "string", "format": "email" }
           },
-          "required": ["status", "capacity", "contactUrl", "email"],
+          "required": ["contactUrl", "email"],
           "additionalProperties": false
         },
         "annotations": {

@@ -1,20 +1,53 @@
 ---
-title: Migrating from Fastembed ONNX to Hugging Face TEI
-dek: The specific trade-offs, the retrieval quality delta on an institutional corpus, and why the infra complexity was worth it.
+title: "Fastembed to TEI: a correction"
+dek: "I wrote that this move improved retrieval quality. There was never a measurement. Here is what the repository shows instead."
 date: 2026-02-18
-art: retrieval
+updated: 2026-12-31
+work: vericite
 ---
 
-# Migrating from Fastembed ONNX to Hugging Face TEI
+# Fastembed to TEI: a correction
 
-> The specific trade-offs, the retrieval quality delta on an institutional corpus, and why the infra complexity was worth it.
+This post used to say that moving our embeddings from Fastembed to Hugging Face's Text Embeddings Inference (TEI) made retrieval measurably better. We never measured that, so please ignore it if you read it here before. The same model should return the same vectors from either server. What you get from the move is memory back in your app, in exchange for one more service to run.
 
-Fastembed ONNX on CPU is a reasonable starting point for a RAG system. Easy to install, model catalog covers the obvious choices, and you can have a working embedding pipeline in an afternoon without standing up extra infrastructure. For VeriCite's early proof-of-concept it was the right call.
+The date at the top doesn't hold up either. It says February, but our code for calling TEI was written on 13 April and the post first appeared on this site a week after that. I have left the date alone, since changing it now would only hide the mistake.
 
-It stopped being the right call when retrieval quality became the constraint. The model catalog that is practical to serve through Fastembed doesn't include `paraphrase-multilingual-MiniLM-L12-v2` at the throughput we needed on an institutional corpus, and it doesn't include a cross-encoder reranker like `BAAI/bge-reranker-v2-m3` at all. Reranking matters disproportionately on the kind of corpus VeriCite deals with: documents where lexical overlap between a query and the relevant passage is low, and a bi-encoder's cosine similarity is a noisy signal.
+## Why we moved, and how long it lasted
 
-Hugging Face TEI gives you both. Purpose-built inference server for text embeddings and rerankers, batching tuned for GPU throughput. The cost is operational: GPU nodes to run, batching configuration to manage, k8s manifests to ship for a TEI sidecar alongside Qdrant. Real infra complexity, and it doesn't pay for itself unless retrieval quality is actually on the critical path.
+VeriCite answers questions from an institution's own documents, and in March both of its models ran inside the main Python service: about 900 MB for embeddings through Fastembed and 400 MB for a reranker, on a machine with 2.8 GB to spare for everything. On 16 March the service was being killed for running out of memory. Five days later we tried to switch the embeddings to `multilingual-e5-base` and had to put the old model back the same day, because Fastembed doesn't support it. ([Its list](https://qdrant.github.io/fastembed/examples/Supported_Models/) has the large e5, which at 2.24 GB was no use to us.)
 
-In this case it was. Retrieval quality on the institutional corpus improved measurably after the migration, most visibly on queries whose vocabulary diverged from the relevant document's. That is the problem the cross-encoder solves: it sees the full (query, passage) pair instead of comparing independent embeddings. Bi-encoder for the neighbourhood, reranker for the door.
+So on 18 April the embeddings moved to TEI, with the model we had wanted, and a small reranker followed the next day. By 4 May neither was in use. A hosted model made the embeddings and Voyage did the reranking, which means the setup this post was written to praise ran for about two weeks.
 
-Infra overhead is now a fixed cost. The model options going forward are wide open.
+We could have known whether quality changed. There is a script in the repository that embeds the same sentences on both servers and wants an average cosine similarity of 0.999 or better, with nothing below 0.99, and if you change only the server that is the check to run. I can find no saved result from it. By the time TEI went live we had changed the model as well, from 384 dimensions to 768, so the vectors were never going to match and everything had to be embedded again.
+
+All we ran was a smoke test of the reranker, five questions in English and Hindi. It reordered the results for at least one of them and took between 200 and 1,600 ms, which the commit message describes as within a budget of 150 to 300.
+
+## If Text Embeddings Inference (TEI) runs out of memory at start-up
+
+Look at the batch size before you buy a bigger machine. TEI warms up with a full batch, [16,384 tokens by default](https://github.com/huggingface/text-embeddings-inference), and on a CPU that can need far more memory than the model itself. We had `gte-multilingual-reranker-base`, about 600 MB on disk, die during warm-up with a 6 GB limit. With this it started inside 4 GB:
+
+```sh
+--max-batch-tokens 8192
+```
+
+(That was on the morning of 3 May. By noon we had switched to Voyage.)
+
+Our first choice, `bge-reranker-v2-m3`, never got that far. It is about 2.3 GB, its repository had no ONNX files, and the fallback loader ran out of memory even with 8 GB. The old post implied that we served it from TEI, and we never did.
+
+## The kind of test it should have had
+
+On 2 October we had to choose between four Voyage rerankers, and this time we wrote the test first. We cut 62 of our public help articles into 357 pieces and wrote 105 questions: 70 that the articles answer, 20 that sound as if they should and don't, and 15 about something else altogether. Keyword search picked 40 candidates for each question and every model ranked the same 40. We refuse to answer when nothing scores 0.45 or more.
+
+| | 2.5-lite | 3-lite | 2.5 | 3 |
+|---|---|---|---|---|
+| Right piece ranked first | 95.7% | 97.1% | 97.1% | 97.1% |
+| Near-miss questions refused | 60% | 65% | 70% | 85% |
+| Unrelated questions refused | 100% | 73% | 93% | 100% |
+
+We were on 2.5-lite, and 3-lite looks like the obvious upgrade: same price, slightly better at finding the right piece. Voyage says the new scores are calibrated to match the old ones, and on average they are, within about 0.013. The trouble is where the difference falls. Generic "how do I" questions that had nothing to do with our product gained the most, and a question about a sourdough recipe went from 0.31 to 0.50, which is past our cut-off. We would have started answering it.
+
+We took the full rerank-3 and left the cut-off alone. Fifteen unrelated questions on one set of help pages is a small sample, so I wouldn't use these numbers to choose a model for anything else, but I would copy the third row. If your system is supposed to say "I don't know", test it on questions it should refuse, because a ranking score on its own will not show you that.
+
+## Which one to use
+
+Fastembed is fine while you have one copy of the service, enough memory, and a model that is on its list. TEI earns its keep once several copies would each load the same weights, or when you need a model that Fastembed can't run. If your documents are allowed to leave your servers, price a hosted model before doing either. The rest of the product is described [here](/work/vericite).

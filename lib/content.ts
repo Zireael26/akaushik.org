@@ -1,18 +1,18 @@
 import { CONTENT_BUNDLE } from './content-bundle.generated';
-import { asWritingArt, type WritingArt } from './pixel/topics';
 import { getReadingTime } from './reading-time';
+import { MERGED_POSTS } from './redirects';
 
 export type ContentType = 'case-studies' | 'writing';
 
 export type CaseStudyFrontmatter = {
   title: string;
   dek: string;
+  /** Place in the list, "01" first. */
   index: string;
-  tag: string;
-  year: string;
   role: string;
-  stack: string[];
-  evidenceOf: string;
+  /** The product's own site. */
+  site?: string;
+  updated: string;
   draft?: boolean;
 };
 
@@ -20,16 +20,15 @@ export type WritingFrontmatter = {
   title: string;
   dek: string;
   date: string;
+  /** Set only when the post really changed. Feeds the sitemap, the schema and the byline. */
+  updated?: string;
   readingTime?: string;
   draft?: boolean;
   unlisted?: boolean;
-  /**
-   * Topic art for the route strip, from the closed vocabulary in
-   * `lib/pixel/topics.ts`. Optional: an absent value renders the trellis
-   * fallback and the content-bundle build warns about it; an unknown value
-   * is a typo and fails the content-bundle build.
-   */
-  art?: WritingArt;
+  /** The one /work page this post belongs to. */
+  work?: string;
+  /** Up to two posts to read next. Without it the nearest ones by work and date are used. */
+  related?: string[];
 };
 
 export type FrontmatterFor<T extends ContentType> = T extends 'case-studies'
@@ -48,10 +47,9 @@ export type Post<T extends ContentType> = {
  * This used to `readFileSync` out of `content/` at request time, which is fine
  * on a Node server and impossible on Cloudflare Workers — `node:fs` there is an
  * empty per-request scratch space, so every content page 404'd. The pages
- * cannot be prerendered around the problem either: `app/layout.tsx` reads
- * `headers()` for the CSP nonce (ADR-0014), which makes the whole route tree
- * dynamic. `scripts/build-content-bundle.ts` inlines the MDX instead, and runs
- * in `prebuild`.
+ * pages are rendered per request, because the CSP nonce changes each time
+ * (ADR-0014). `scripts/build-content-bundle.ts` inlines the MDX instead, and
+ * runs in `prebuild`.
  *
  * The path-traversal guard that used to live in `getPost` is gone with the
  * filesystem: a key either is in the bundle or is not, and `..` is not a key.
@@ -184,6 +182,7 @@ export function getPostSlugs(type: ContentType): string[] {
   return Object.keys(CONTENT_BUNDLE)
     .filter((key) => key.startsWith(prefix))
     .map((key) => key.slice(prefix.length))
+    .filter((slug) => type !== 'writing' || !Object.hasOwn(MERGED_POSTS, slug))
     .sort();
 }
 
@@ -196,17 +195,6 @@ export function getPost<T extends ContentType>(
   if (raw === undefined) return null;
   const { data, content } = parseFrontmatter(raw);
   const frontmatter = data as FrontmatterFor<T>;
-  if (type === 'writing') {
-    // `art` is a closed vocabulary, not a free string: normalise it here so
-    // every consumer sees WritingArt | undefined, never an arbitrary value.
-    const fm = frontmatter as WritingFrontmatter;
-    const art = asWritingArt(fm.art);
-    if (art) {
-      fm.art = art;
-    } else {
-      delete fm.art;
-    }
-  }
   return {
     slug,
     frontmatter,
@@ -256,4 +244,56 @@ export function getAllPostsWithReadingTime<T extends ContentType>(
       const fm = p.frontmatter as { draft?: boolean; unlisted?: boolean };
       return (includeDrafts || fm.draft !== true) && (includeUnlisted || fm.unlisted !== true);
     });
+}
+
+/** Case studies in their reading order. */
+export function getWork(): Array<Omit<Post<'case-studies'>, 'content'>> {
+  return getAllPosts('case-studies').sort((a, b) =>
+    a.frontmatter.index.localeCompare(b.frontmatter.index),
+  );
+}
+
+/** Published posts, the last written or changed first. On the same day, the newer post comes first. */
+export function getWriting(): Array<Omit<Post<'writing'>, 'content'> & { readingTime: string }> {
+  return getAllPostsWithReadingTime('writing').sort(
+    ({ frontmatter: a }, { frontmatter: b }) =>
+      lastChanged(b).localeCompare(lastChanged(a)) || b.date.localeCompare(a.date),
+  );
+}
+
+/** When a post last changed: its `updated` date, or the day it came out. */
+export function lastChanged(fm: { date?: string; updated?: string }): string {
+  return fm.updated ?? fm.date ?? '';
+}
+
+/**
+ * Two posts to read after this one. The author's own choice first, then posts about the same work,
+ * then the ones closest in date.
+ */
+export function relatedPosts(slug: string): Array<{ slug: string; title: string; dek: string }> {
+  const post = getPost('writing', slug);
+  if (!post) return [];
+  const others = getWriting().filter((other) => other.slug !== slug);
+  const day = (iso: string) => new Date(iso).getTime();
+  const near = [...others].sort((a, b) => {
+    const same = (fm: WritingFrontmatter) => Number(fm.work === post.frontmatter.work);
+    return (
+      same(b.frontmatter) - same(a.frontmatter) ||
+      Math.abs(day(a.frontmatter.date) - day(post.frontmatter.date)) -
+        Math.abs(day(b.frontmatter.date) - day(post.frontmatter.date))
+    );
+  });
+  const chosen = (post.frontmatter.related ?? [])
+    .map((name) => others.find((other) => other.slug === name))
+    .filter((other): other is (typeof others)[number] => other !== undefined);
+  return [...new Set([...chosen, ...near])]
+    .slice(0, 2)
+    .map(({ slug: name, frontmatter }) => ({ slug: name, title: frontmatter.title, dek: frontmatter.dek }));
+}
+
+/** The work page a post points to. */
+export function workFor(fm: WritingFrontmatter): { slug: string; title: string; dek: string } {
+  const work = getWork();
+  const found = work.find((item) => item.slug === fm.work) ?? work.find((item) => item.slug === 'trellis')!;
+  return { slug: found.slug, title: found.frontmatter.title, dek: found.frontmatter.dek };
 }

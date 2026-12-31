@@ -1,42 +1,43 @@
 ---
-title: Notes on bringing AI to an MSME
-dek: WhatsApp, paper ledgers, Tally, and a few spreadsheets. What actually moves the needle, and what doesn't.
+title: "AI for MSMEs in India: let it type, not decide"
+dek: "What we learned building Neev for distributors: which work to give the AI, which to keep, and a plan with automatic confirmation that we dropped."
 date: 2026-03-20
-art: field-work
+updated: 2026-12-31
+work: neev
 ---
 
-# Notes on bringing AI to an MSME
+# AI for MSMEs in India: let it type, not decide
 
-> WhatsApp, paper ledgers, Tally, and a few spreadsheets. What actually moves the needle, and what doesn't.
+For a small distributor in India, the safest first use of AI is typing. Orders come in as WhatsApp messages, voice notes and photos of handwritten slips, and somebody types them up. Let the software make the draft and let a person confirm it. The minutes saved are real, but they are small next to the cost of one wrong delivery to a customer who buys on credit, so the final yes should stay with people.
 
-## A textile distributor's paper stack is a deliberate choice
+I came to that view while building [Neev](/work/neev) for FMCG, pharma and dairy distributors, and our first plan said the opposite.
 
-The textile distributor I spent time with last year wasn't running his business badly. He was running it the way it works. WhatsApp threads with buyers and suppliers. Paper ledgers for stock. Tally for the accountant. A few shared spreadsheets for the delivery schedule. Every part of that stack is a decision that has already worked well enough to survive. Any pitch for AI has to reckon with that.
+## The version that confirmed orders by itself
 
-## Why replacing an MSME's existing system fails
+In our first plan an order could go through untouched. The model had to be at least 92% confident, the customer had to be known, the total had to be ₹50,000 or less with nothing perishable in it, staff had to have confirmed fifty orders by hand first, and there were five minutes to undo it. We were going to promise five seconds of review per order.
 
-The most common mistake in bringing AI to a business like this is treating the existing system as a problem to be replaced. It isn't. It's a working equilibrium built on trust, cash-flow timing, and muscle memory. An AI that demands new behaviour in exchange for its benefits won't get adopted. The cost of the change is immediate and concrete; the benefit is distant and abstract.
+It reads like a careful design until you ask where 92% came from. We hadn't launched, so we had no real messages to check the model against, and nobody could say how many wrong orders a 92 would let through. The undo has a hole too, since it only works if someone notices within five minutes, and the busiest days are the ones when nobody has the time. We dropped it in May 2026. Today an order exists only after a person has confirmed it, either the distributor's own staff or, for an estimate we send back, the buyer. The promise became thirty seconds.
 
-## Which AI applications earn their place in a distributor's workflow
+I wouldn't rule it out for ever. We wrote down what would have to be true: four weeks or more of records showing how often staff correct the drafts, a business that asks for it, and fewer than one wrong confirmation in two hundred. If a supplier offers you automatic ordering, those are fair things to ask them for.
 
-What does earn its place is anything that removes typing, removes memory load, or closes the gap between what happened and what got recorded. Three applications clear that bar today.
+## Most of the work isn't AI
 
-### Voice and photo order capture
+People write "10 maggi 70 wala" or "50 lit full cream", and the software has to find one row in a price list with hundreds or thousands of them. Handing the whole list to a model works in a demo, but it gets slower and more expensive as the list grows, and it ignores the best clue there is, which is what this shop meant last time.
 
-A distributor can speak an order or photograph it, and the AI does the transcription and structuring. The typing goes away and the record still gets made.
+So the first thing we look at is that buyer's own history. If they have used these words before and somebody confirmed the match, we use it. Next come phrases that hold for the whole business, then products with a similar spelling. Only when there is still no clear winner does a model get asked, and it has to pick from five candidates, so it can't invent a product that doesn't exist.
 
-### Reconciliation across the ledger and the WhatsApp thread
+The history is also the easiest part to get wrong. Suppose "full cream" from one dairy shop is matched to the one-litre pack when they meant the half-litre. If the software learned from that one tap, every later order from that shop would arrive wrong and look certain, because a remembered match doesn't pass through any of the later steps. Our design therefore asks for a deliberate confirmation before it remembers a phrase, lets the business see and delete what has been remembered for each buyer, and trusts old, unused matches less. If you are buying rather than building, ask to see that list.
 
-Reconciliation help is for the operator who keeps stock in a paper ledger and confirms it over WhatsApp: here's what the ledger says, here's what the WhatsApp thread says, here are the two discrepancies.
+## Two ways in, when we had planned six
 
-### Summarisation over the operator's own data
+The first plan took orders from WhatsApp text, WhatsApp photos, WhatsApp voice, SMS, and both voice and photos inside our own app. In May we cut that to Telegram and email. It was an odd choice for this market, but our WhatsApp approval had no date on it, voice and handwriting each needed work of their own, and there was one developer.
 
-Summarisation runs over the operator's own ledgers, orders, and threads rather than over some generic corpus. What it answers are questions about this business, not questions about businesses like it.
+It turned out well for a reason we hadn't planned. By July the approval had come through, and the model we were already using for text could take photos and voice notes directly, so the separate speech system in the old plan never had to be built.
 
-## Which decisions AI should not automate for an MSME
+Voice and photos do get a stricter gate. When the model scores its own reading of a voice note below 0.80, or a photo below 0.75, we put the original in front of a person, who types it the way they always have. Those numbers are starting points that we have not yet tuned.
 
-What doesn't earn its place yet is autonomous decisioning on anything contested. When a buyer disputes a quantity or a supplier adjusts an invoice the resolution is relational, not informational. The operator has to be in that conversation. An AI trying to close it will get turned off.
+I don't have an accuracy figure that I would publish yet. When someone shows you theirs, bring your own blurred photo and your own noisy voice note, and see whether the software admits that it can't read them.
 
-## How Neev applies this
+## Before you pay for anything
 
-That thinking now shapes Neev, an operations platform for Indian FMCG, pharma and dairy distributors. The design constraint is that nothing in the workflow should require the operator to learn a new mental model. Harder than it sounds.
+There are around 63 million small unincorporated businesses in India outside farming and construction, going by the [survey of 2015-16](https://www.mospi.gov.in/sites/default/files/press_release/press_noteNSS_KI_73_2.34_29jun17.pdf), and plenty of them don't need this. You can find out about yours in a day. Take one day's orders and count two things: how many were typed more than once, and how many changed between the message and the bill. If both numbers are low, keep your money. If the second is high, typing isn't your main problem, and you should look first at how changes reach the person who makes the bill.

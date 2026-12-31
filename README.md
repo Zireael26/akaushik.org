@@ -1,92 +1,73 @@
 # akaushik.org
 
-Abhishek Kaushik's personal portfolio — a sales-artifact-grade site for an AI engineer who ships agent systems for production. The thesis: AI systems for businesses that haven't met AI yet.
+The site of Abhishek Kaushik, an AI engineer in India. The front page is a scene of coloured sand: you can push it, and ask it for things. Everything else is plain pages about the work, with essays.
 
-**Live:** https://akaushik.org · `akaushik.dev` 308-redirects here per [`docs/adr/0003-domain-and-canonical-url.md`](docs/adr/0003-domain-and-canonical-url.md). (Legacy host `developerabhishek.live` registration lapsed 2026-05-19 — see the ADR Outcome addendum.)
+**Live:** https://akaushik.org. `akaushik.dev` redirects here ([ADR-0003](docs/adr/0003-domain-and-canonical-url.md)).
 
-The portfolio is itself a case study in the engineering process it advertises. The PRD, ROADMAP, ADRs, and CHANGELOG are public artefacts; every non-trivial change ships with the matching sibling docs. Process-gate scripts enforce the discipline at pre-commit.
+## What it is made of
 
-## Stack
+| Part | Choice |
+| --- | --- |
+| Host | Cloudflare Workers, through [OpenNext](open-next.config.ts) and [wrangler.jsonc](wrangler.jsonc). Moved from Vercel in August 2026 ([ADR-0018](docs/adr/0018-retrofit-nextjs-on-cloudflare.md)) |
+| Framework | Next.js 16.5. Pages are drawn on the server and send no React to the browser ([ADR-0026](docs/adr/0026-plain-pages-and-a-sand-front-page.md)) |
+| Front page | WebGL2 sand, in `sand/` |
+| Styles | Three plain CSS files in `styles/`, sent inside each page |
+| Content | MDX in `content/`, compiled at build time |
+| Language | TypeScript 6, strict |
+| Tools | pnpm 12.23, Node 26 (26.14.0 or later) |
 
-| Layer | Choice | Reason |
-| --- | --- | --- |
-| Framework | Next.js 16.5 (App Router) | Stable server/client boundary; edge-ready |
-| Language | TypeScript 6.0 (strict, `noUncheckedIndexedAccess`) | Catches every shape drift |
-| UI | React 19.3 | Server components + Actions |
-| Styling | Tailwind 4 (CSS-first, tokens under `@theme` in `app/globals.css`) | No `tailwind.config.ts` |
-| 3D | raw `three` | Hero `AgentGraph` scene; wrapper libraries were removed after ADR-0012 |
-| Content | MDX via `next-mdx-remote@6` | Case studies + writing |
-| Motion (case study cards / writing loops) | HyperFrames-rendered MP4 + webp | Deterministic cinema-grade output |
-| Package manager | pnpm 12.23 | Pinned in `package.json`, with explicit release-age policy |
-| Runtime | Node 26 (>=26.14.0) | `.nvmrc` and `package.json` |
-| Host | Vercel | Next.js `proxy.ts` for Link headers + content negotiation |
-
-## Local development
+## Run it
 
 ```bash
-# one-time
 npm install --global pnpm@12.23.0   # Node 26 has no Corepack
 pnpm install
 
-# run
-pnpm dev          # native app: http://localhost:3100 (Turbopack)
-pnpm typecheck
-pnpm lint
-pnpm test         # vitest unit tests
-pnpm test:e2e     # isolated Playwright server: http://localhost:3100
-pnpm build && pnpm start  # native production server: http://localhost:3100
+pnpm dev                    # http://localhost:3100
+pnpm typecheck && pnpm lint && pnpm test
+pnpm test:e2e               # builds, starts and tests the production site on port 3100
+pnpm cf:build               # the Worker build
+pnpm cf:preview             # the Worker build, run locally
 ```
 
-`pnpm dev` and `pnpm start` run `scripts/local-infra-preflight.sh` before the
-application binds its fixed port. The wrapper resolves `SHARED_INFRA_ROOT` from
-an environment override or `$HOME/projects/shared-infra`, then delegates the
-project-scoped port preflight to shared infrastructure.
+`pnpm dev` and `pnpm start` first run `scripts/local-infra-preflight.sh`, which checks the port through a shared-infrastructure folder next to this repository. Without that folder, use `pnpm generate && pnpm exec next dev --turbo -p 3100`.
 
-The shared-infrastructure declaration is explicitly `services: {}`: akaushik.org
-consumes no shared PostgreSQL, Redis, MinIO, or Mailpit service. Startup runs the
-port preflight only; it does not start the shared service runtime.
+React is left out only in a production build, so judge speed there, not in `pnpm dev`.
 
-## Repository layout
+## Change it
+
+| To | Do |
+| --- | --- |
+| Change the sand | Edit `sand/`. It is the only source |
+| Bring in finished posts | `node scripts/import-posts.mjs /path/to/posts` |
+| Draw the pictures for new posts | `pnpm sand:stills` (needs a graphics card; commit the files) |
+| Change the email or a profile link | `lib/profile.ts`, the only place they are written |
+| Merge or move a post | `lib/redirects.ts` |
+| Switch the AI answers on or off | `ASK_AI_ENABLED` in `wrangler.jsonc`, one line for each env, then deploy. Anything but `"true"` is off |
+
+`sand/` began as a copy of another repository. That one is no longer used: fix the sand here, and never copy it in again. What ties it to the site's pages is in `scripts/sand-adapt.ts` and `client/`, and the build stops if a change no longer fits.
+
+## Where things are
 
 ```
-/app                  App Router (layout, pages, route handlers, .well-known/, api/, sitemap)
-/components           Section components, raw Three.js scene, media, SEO islands
-/content              MDX case studies + writing posts
-/lib                  Content loader, structured-data builders, canonical helper, stats reader
-/public               Static assets, agent-skills, mcp.json, init-theme.js
-/scripts              process-gate, agent-skills index build, fetch-github-stats, HyperFrames render
-/docs                 PRD, ROADMAP, AGENT_READINESS, CHANGELOG, ADRs (10+), bundle budget, SEO program
-/e2e                  Playwright specs (home, work, theme, canvas, reduced-motion, content-negotiation)
-/_reference           Frozen Claude Design prototype (read-only)
-/.claude/primers      Claude feature primers for stable subsystems
-/.agents/primers      Codex feature-primer mirror
+pages/        every page, and api/mcp
+components/   the page shell, the sand pictures, post text
+app/          route handlers: feed, sitemap, robots, llms.txt, Markdown copies, JSON
+worker/       the Cloudflare entry, and /api/ask
+sand/         the front page's 3D world, and the AI's answers
+client/       the few scripts that run in the browser
+content/      case studies and posts
+lib/          content loading, schema, links, dates, MCP
+styles/       base, reading pages, front page
+scripts/      builds and checks
+e2e/          Playwright tests
+docs/         decisions (adr/), changelog, search notes
+apps/         separate private subdomains, each with its own Worker
 ```
 
-## Process gates
+## Rules for changes
 
-Every non-trivial change ships with:
+A change to code or content needs an entry in [docs/CHANGELOG.md](docs/CHANGELOG.md). A decision that is hard to undo needs an ADR in `docs/adr/`. A pre-commit hook checks both. `main` takes pull requests only.
 
-1. An **ADR** under `docs/adr/` if the decision is architectural
-2. An updated **ROADMAP.md** if scope shifts
-3. A **CHANGELOG.md** entry under `[Unreleased]`
-4. A passing **`pnpm process:check`**
-5. A Conventional Commit message
+## For programs
 
-Pre-commit (husky) runs the gate. Direct push to `main` is blocked by GitHub branch protection (PR required; `verify`/`test`/`audit` must pass) — server-side, not a local hook. CI (`.github/workflows/`) runs `verify` (typecheck + lint + build + process-gate) on every PR.
-
-## Agent readiness
-
-The site passes Cloudflare's [isitagentready.com](https://isitagentready.com/) across all four dimensions (Discoverability, Content, Bot Access Control, Capabilities). Implementation contract: [`docs/AGENT_READINESS.md`](docs/AGENT_READINESS.md). Live snapshot directory: [`docs/agent-readiness-snapshots/`](docs/agent-readiness-snapshots/).
-
-The full corpus is also available as Markdown at [`/llms.txt`](https://akaushik.org/llms.txt) and [`/llms-full.txt`](https://akaushik.org/llms-full.txt); every content page responds to `Accept: text/markdown` and has a `.md` suffix alternate.
-
-## Links
-
-- LinkedIn · [abhishek26k](https://linkedin.com/in/abhishek26k)
-- GitHub · [Zireael26](https://github.com/Zireael26)
-- X · [@abhi2601k](https://x.com/abhi2601k)
-- Email · `hello@akaushik.org`
-
-## License
-
-Source code: MIT. Written content and case studies: CC BY-NC 4.0 (learn from them; do not republish as your own).
+Every page has a Markdown copy: add `.md` to its address, or send `Accept: text/markdown`. There is also [`/llms.txt`](https://akaushik.org/llms.txt), a [JSON API](https://akaushik.org/api/docs) and a small read-only MCP server at `/api/mcp`. The contract is in [docs/AGENT_READINESS.md](docs/AGENT_READINESS.md).

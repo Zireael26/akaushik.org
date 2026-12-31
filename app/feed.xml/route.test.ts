@@ -91,11 +91,10 @@ describe('GET /feed.xml', () => {
     expect(feedUpdated).toBe(newestEntry);
   });
 
-  it('excludes drafts and unlisted posts', async () => {
+  it('excludes drafts and merged posts', async () => {
     const { body } = await feed();
-    // `detection-is-not-continuity` is `unlisted: true`; `_test-draft` is a
-    // draft. Both are reachable by URL and neither is announced.
-    expect(body).not.toContain('/writing/detection-is-not-continuity');
+    expect(body).toContain('/writing/detection-is-not-continuity');
+    expect(body).not.toContain('/writing/trellis-1-0-rc');
     expect(body).not.toContain('/writing/_test-draft');
   });
 

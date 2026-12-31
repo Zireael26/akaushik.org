@@ -1,0 +1,104 @@
+---
+title: "Why git -C changed the wrong repo in a hook"
+dek: "Our pre-push check deleted eight worktrees, including the one it was running in. GIT_DIR was set, and git -C does not override it."
+date: 2026-12-31
+work: trellis
+---
+
+# Why git -C changed the wrong repo in a hook
+
+On 31 August 2026 a `git push` from one of my worktrees started deleting the others. Eight were gone within minutes. One was the worktree the push had come from, and another had been created two minutes earlier.
+
+The push had set off our pre-push check, the check had run the test suite, and the tests make small throwaway repositories, do things to them and delete them. Most of those commands, including the one that removes a worktree, were written with `git -C` and the sandbox's path. They went to the real repository all the same, because git had set `GIT_DIR` for the hook, and when `GIT_DIR` is set, `-C` only changes the folder that git starts in.
+
+If that is your problem too, clear the variables for the command that is meant for the other repository, in a subshell:
+
+```sh
+(unset $(git rev-parse --local-env-vars); git -C ../other status)
+```
+
+## Seeing it for yourself
+
+This needs only a temporary folder:
+
+```sh
+cd "$(mktemp -d)"
+git init -q outer; git init -q other
+GIT_DIR="$PWD/outer/.git" git -C other config user.name Oops
+git -C outer config --local user.name   # Oops
+git -C other config --local user.name   # nothing
+```
+
+The command names `other` and the change lands in `outer`, without a warning.
+
+## When does git set GIT_DIR in a hook?
+
+These are the variables a hook gets on git 2.56:
+
+| | `GIT_DIR` | `GIT_INDEX_FILE` |
+|---|---|---|
+| Main checkout, commit | – | set |
+| Main checkout, push | – | – |
+| Linked worktree, commit | set | set |
+| Linked worktree, push | set | – |
+
+That explains why a script like ours can pass for months. In the main checkout `GIT_DIR` isn't there, and the trouble starts the first time someone pushes from a linked worktree. The [githooks manual](https://git-scm.com/docs/githooks) does warn about this and gives the subshell line above, with a different command in it.
+
+## The rest of the damage
+
+The other damage was quieter. The real repository's config now said `core.bare = true` and had a test user's name in it. With `core.bare` set, `git status` and `git commit` fail in every worktree at once with "this operation must be run in a work tree", while `git log` and `git diff` carry on as if nothing had happened, so the repository looks healthy until you try to commit.
+
+Commits were safe, since removing a worktree leaves its branch alone. Whatever had not been committed in those eight folders is lost, and there is no list of what that was.
+
+The agents that investigated got it wrong at first. They blamed a test file that ran git without `-C`, and the rule they wrote down that night was to use `-C` everywhere, which the command that had removed the worktrees already did. What set `core.bare` was still marked unconfirmed in our notes, so we tried it again for this post, and a plain `git init` in a hook is enough. Keep this one in a temporary folder:
+
+```sh
+cd "$(mktemp -d)"
+git init -q real && git -C real config user.name Me && git -C real config user.email me@example.com
+git -C real commit -q --allow-empty -m start
+git -C real worktree add -q ../copy -b copy
+
+cat > real/.git/hooks/pre-commit <<'EOF'
+#!/bin/sh
+sandbox=$(mktemp -d)
+git init -q "$sandbox"
+git -C "$sandbox" config user.name "Test User"
+EOF
+chmod +x real/.git/hooks/pre-commit
+
+git -C copy commit -q --allow-empty -m "from the worktree"
+git config --file real/.git/config --get-regexp 'core.bare|user.name'
+git -C real status
+```
+
+It prints `core.bare true`, `user.name Test User` and a fatal error, from a hook that seems to touch nothing outside its own sandbox. Swap in this hook and the real repository is left alone:
+
+```sh
+#!/bin/sh
+(
+  unset $(git rev-parse --local-env-vars)
+  sandbox=$(mktemp -d)
+  git init -q "$sandbox"
+  git -C "$sandbox" config user.name "Test User"
+)
+```
+
+To get a repository out of that state, go to the main checkout, run `git config --file .git/config core.bare false`, and then take out any `user.name` and `user.email` that isn't yours.
+
+## Why the subshell matters
+
+It is tempting to put the `unset` at the top of the hook and be done with it. My draft of this post said to do that, and the review of the draft showed that it can switch off a pre-commit check:
+
+| How you commit | The hook should see | With `unset` at the top |
+|---|---|---|
+| `git add a`, `git commit` | a | a |
+| `git commit -am "..."` | a | nothing |
+| `git commit a`, while b is staged | a | b |
+
+In the last two cases git puts the files of this commit in a temporary index and passes its name in `GIT_INDEX_FILE`. Without that variable, `git diff --cached` reads the ordinary index, so a scan for secrets would look at nothing, or at the wrong file, and pass. In a subshell the variable is only gone for the one command. A separate script that never looks at staged files, like a test runner, can safely clear everything at its own top, and that is what ours does now.
+
+## A fence, and what the fence broke
+
+Clearing variables works until somebody forgets, so the tests also get a different `git`. It is [a small script](https://github.com/Zireael26/trellis/blob/main/scripts/tests/helpers/git-fence/git) placed ahead of the real one, which works out what repository a command would change and refuses if that is outside the sandbox. It is part of [Trellis](/writing/trellis), the kit those tests belong to.
+
+In October one test began to fail in every full run and pass whenever anybody ran it alone. For two days that was put down to a busy machine. It was the fence: it didn't recognise `-bname`, git's short form for `-b name`, and it is only in place during a full run. So if you have a test that fails with the others and passes by itself, compare what is different about the two runs before you call it flaky.

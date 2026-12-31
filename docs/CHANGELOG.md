@@ -6,6 +6,19 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Added
 
+- 2026-12-31: `POST /api/ask` in the Worker (`worker/ask.ts`), for questions the
+  sand cannot answer by itself. It is off until `ASK_AI_ENABLED` is `"true"`.
+  A Durable Object keeps the day's budget and a limit for each visitor (ADR-0026).
+- 2026-12-31: Browser tests for the new pages, with and without scripts and WebGL.
+- 2026-12-31: A new site (ADR-0026). The front page is a scene of coloured sand
+  that visitors can push and question. Every word on it is in the first HTML.
+- 2026-12-31: Pages for `/work`, `/writing`, `/about`, Trellis and EffiSite.
+- 2026-12-31: One still sand picture for each project and post, used on the page
+  and as its share image.
+- 2026-12-31: Posts have an `updated` date. It reaches the byline, the schema,
+  the feed and the sitemap. The build stops on a link to a missing page.
+- 2026-12-31: Two new posts, on `git -C` inside hooks and on Hindi words in
+  Python patterns.
 - 2026-12-30: `/api/mcp` has a per-IP rate limit in the production Worker: 60
   requests per 60 seconds, then HTTP 429 for 60 seconds. It uses a Workers rate
   limiting binding and is approximate, per Cloudflare location. IPv6 clients are
@@ -13,6 +26,46 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Changed
 
+- 2026-12-31: Patched releases for new advisories: js-yaml 4.3.3, ws 8.23.4, glob 14.0.9 and
+  minimatch 11.0.12, in the root and the three apps. Still open: glob GHSA-ph72-6qx5-m2gq needs
+  version 15, and minimatch GHSA-p9q2-3w37-w9wr is fixed in a release under 7 days old.
+- 2026-12-31: The course no longer installs orjson, which has no fixed release. LangSmith 0.18.2 and
+  LangGraph SDK 0.4.17 use meteorjson instead. The two course lock files now carry hashes.
+- 2026-12-31: The sand's copy of three.js is now `sand/lib/three-lite.bundle.js`, made by
+  `scripts/three-bundle.mjs` from three 0.188.0. A test builds it again and compares every byte.
+- 2026-12-31: The AI answers are on for preview and production. To turn them off, set
+  `ASK_AI_ENABLED` to `"false"` for that env in `wrangler.jsonc` and deploy.
+- 2026-12-31: One visitor may use a fifth of the day's AI budget, up from a tenth, because
+  many phones in India share one address. It may have two answers at a time, eight a
+  minute and 60 a day. Preview has 3 dollars a day, like production.
+  Money set aside for an answer that never came back stops counting against the visitor
+  after a minute. It still counts for the day.
+- 2026-12-31: When today's AI questions are used up, the sand offers "Write to Abhishek"
+  in place of "Ask again", and goes on answering what it knows by itself.
+- 2026-12-31: The sand spells only a short word or a name, as in "write OM" or "Riya
+  likho". "Write me a poem" goes to the AI, in English, Hinglish and Hindi.
+- 2026-12-31: `sand/` in this repository is the only source of the sand. The script that
+  copied it from another repository is gone, and `scripts/page-font.mjs` cuts the page font.
+- 2026-12-31: The README says where the site is hosted (Cloudflare Workers).
+- 2026-12-31: The question about counting visits is one thin line. On a phone the
+  front page opens without it, and it comes after a tap, a key, a scroll or 20 seconds.
+- 2026-12-31: `/writing` is in order of the last change, and shows that day.
+- 2026-12-31: Page pictures come in five widths, and the first one is asked for first.
+- 2026-12-31: The privacy page says what is sent to Anthropic when the AI is on,
+  what this site keeps and for how long.
+- 2026-12-31: The MCP server is version 1.2.0. `get_availability` gives the address
+  to write to. It no longer claims free time, which nothing on record supported.
+- 2026-12-31: The Worker uses `enable_request_signal`, so an AI answer stops when
+  the visitor leaves.
+- 2026-12-31: Finished posts are copied in by `scripts/import-posts.mjs`, which
+  can be run again after wording changes.
+- 2026-12-31: Eight posts rewritten. Three were merged into `/writing/trellis`
+  and redirect there for good.
+- 2026-12-31: Pages send no React to the browser, and their CSS is in the page.
+- 2026-12-31: Case studies are shorter and say only what the owner confirmed.
+- 2026-12-31: The MCP server is version 1.1.0. Case studies no longer have
+  `year`, `stack`, `tag` or `evidenceOf`, and have `site` and `updated`.
+- 2026-12-31: `llms-full.txt` asks Googlebot, and only Googlebot, not to index it.
 - 2026-12-30: The merge gate now runs every first-party test suite with one
   command (`.claude/skills/process-gate-local/tests.sh`): the portfolio, demo,
   friendsof and the course labs that need only the standard library.
@@ -33,8 +86,43 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 - 2026-12-27: Moved to Node 26 LTS: local pin and `engines` (was 24), all CI
   workflows (was 22) and `@types/node`. ADR-0016 is amended.
 
+### Removed
+
+- 2026-12-31: The daily GitHub job, its KV namespaces and its need for `GH_STATS_TOKEN`.
+  No page shows those numbers. `triggers.crons` is an empty list on purpose, so the
+  timers already deployed are taken off.
+- 2026-12-31: The pixel design, its canvas scenes, the Ship It game, dark mode,
+  Tailwind, and the tests for them.
+
 ### Fixed
 
+- 2026-12-31: The front page no longer jumps on a machine without a usable graphics card
+  (layout shift 0.41 on GitHub's Linux runner). The words stay where they
+  were painted and only the sand is missing. The engine is not fetched when there is no
+  card for it. The stand-in font now has a match on Linux too.
+- 2026-12-31: A shape the first worker could not build left the sand stuck. It becomes the
+  simple heap now, at once. Giving up while the picture is coming back leaves no engine behind.
+- 2026-12-31: The privacy page names Cloudflare's own visitor counter. Cloudflare adds it to
+  every page, on the old site too, and it sets no cookies.
+- 2026-12-31: "Renaming four projects on the same day" said six in its title. The EffiSite
+  page no longer says there are no customers, only that it gives no numbers.
+- 2026-12-31: `/api/ask` says `noindex` on a preview. "Text only" no longer lets the question
+  about counting visits cover the last line.
+- 2026-12-31: ADR-0026 says how to go back. A plain `wrangler rollback` is refused once the
+  Durable Object exists, so the branch `rollback/pre-sand` is kept ready for it.
+- 2026-12-31: The sand: pointing at the work list before it has loaded no longer throws. A
+  lost graphics card comes back under reduced motion too. A still picture no longer
+  promises a ball, and follows the motion setting while the page is open. Leaving it, by
+  "Text only" or because it failed, stops its sound and frees its memory.
+- 2026-12-31: Without scripts or WebGL2 the front page has no idle buttons, and its skip
+  link and the links between its parts work.
+- 2026-12-31: An answer from the AI may hold six pieces of text at most, copies counted.
+  Shapes with nothing to stand sand on are left out, and one that takes over ten seconds
+  becomes a simple heap.
+- 2026-12-31: `/api/ask` stops the AI when the answer cannot be delivered, never takes a
+  negative cost, and says "off" with status 503 when it is not set up.
+- 2026-12-31: On a preview host every page, Markdown copy, `llms.txt` and `/api/mcp` say
+  `noindex`. Old share image addresses redirect to the new pictures.
 - 2026-12-27: The game's sound button is now named by its visible text, which
   clears an accessibility failure on the home page. The axe scan waits 3 seconds
   after each page loads, and the Ship It lifecycle test no longer fails on slow

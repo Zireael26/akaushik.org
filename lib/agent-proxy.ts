@@ -52,6 +52,10 @@ export function securityHeaders(nonce: string): Record<string, string> {
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://www.googletagmanager.com/td",
       "font-src 'self'",
+      // the sand shapes itself in a worker, loaded from this site
+      "worker-src 'self'",
+      "media-src 'none'",
+      "frame-src 'none'",
       "connect-src 'self' https://cloudflareinsights.com https://static.cloudflareinsights.com https://www.google-analytics.com https://region1.google-analytics.com",
       "base-uri 'self'",
       "form-action 'self'",
@@ -140,6 +144,8 @@ export function rewritePatternA(pathname: string): string | null {
   return `${pathname}/md`;
 }
 
+const PREVIEW_ROBOTS = 'noindex, nofollow, noarchive';
+
 export function buildResponseHeaders(
   pathname: string,
   productionSecurityHeaders: Record<string, string>,
@@ -147,7 +153,7 @@ export function buildResponseHeaders(
 ): Headers {
   const headers = new Headers();
   if (preview) {
-    headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    headers.set('X-Robots-Tag', PREVIEW_ROBOTS);
   }
   headers.set('Link', AGENT_DISCOVERY_LINK_HEADER);
   headers.set('X-Content-Type-Options', 'nosniff');
@@ -259,7 +265,8 @@ export function mergeContractHeaders(
       target.set('Link', existing ? `${existing}, ${value}` : value);
       return;
     }
-    if (!target.has(key)) {
+    // On a preview the "do not index" always wins, whatever a route says about itself.
+    if (!target.has(key) || (plan.preview && key.toLowerCase() === 'x-robots-tag')) {
       target.set(key, value);
     }
   });
@@ -269,6 +276,14 @@ export function mergeContractHeaders(
   } else if (!vary.toLowerCase().split(',').map((s) => s.trim()).includes('accept')) {
     target.set('Vary', `${vary}, Accept`);
   }
+}
+
+/** For answers the contract does not touch (llms.txt, the feed, MCP): on a preview they say "do not index" too. */
+export function hidePreview(response: Response, host: string | null | undefined): Response {
+  if (!isPreviewHost(host)) return response;
+  const out = new Response(response.body, response);
+  out.headers.set('X-Robots-Tag', PREVIEW_ROBOTS);
+  return out;
 }
 
 /**

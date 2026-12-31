@@ -1,5 +1,7 @@
 # Bundle and runtime budget
 
+> **Since 31 December 2026 (ADR-0026):** reading pages may send one script, the consent card, of at most 3 kB. The front page's words and behaviour may send 30 kB before the sand, and the whole first view with the sand stays under 1.2 MB before compression. Largest paint under 2.0 s, layout shift under 0.02 and blocking time under 150 ms on a phone profile (4x slower CPU, slow 4G). The tables below describe the old design and are kept as history.
+
 [ADR-0016](adr/0016-post-launch-runtime-and-bundle-budget.md) replaces the permanently-red 150 KiB aspiration with a measured operating budget. Historical snapshots keep their original metrics; do not compare their numbers without normalizing the method.
 
 ## Active budgets
