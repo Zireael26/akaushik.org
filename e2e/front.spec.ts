@@ -141,6 +141,30 @@ test('when a visitor has used up the AI for today, a person is offered and the s
   await expect(page).toHaveURL(/#contact$/);
 });
 
+test('on a phone the menu starts with Services and Contact, both inside the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await pretendCard(page);
+  await page.route(/engine/, () => {});
+  await page.goto('/');
+  await expect(page.locator('body')).toHaveClass('live');
+  const nav = page.locator('#dock nav');
+  const links = nav.locator('a');
+  const info = await links.evaluateAll((els) =>
+    els.map((el) => ({ text: el.textContent?.trim() ?? '', href: el.getAttribute('href') ?? '' })),
+  );
+  expect(info.slice(0, 2).map((l) => l.text)).toEqual(['Services', 'Contact']);
+  expect(new Set(info.map((l) => l.href)).size).toBe(info.length);
+  expect(new Set(info.map((l) => l.text)).size).toBe(info.length);
+  expect(await nav.evaluate((el) => el.scrollLeft)).toBe(0);
+  for (const index of [0, 1]) {
+    const box = (await links.nth(index).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    expect(box.y + box.height).toBeLessThanOrEqual(844);
+  }
+});
+
 test.describe('the sand', () => {
   // A small software-drawn run costs minutes on the other projects and shows nothing new.
   test.skip(({ browserName, viewport }) => browserName !== 'chromium' || viewport?.width !== 1440);

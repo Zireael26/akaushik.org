@@ -129,12 +129,14 @@ export function frontWords(html: string, main: string) {
   const hello = /const hello = \(?id\)? => id === 'name' \? '((?:[^'\\]|\\.)+)'/.exec(main)?.[1];
   if (!hello) throw new Error('sand-adapt: main.js has no first words for the name');
   const nav = between(html, /<nav aria-label="Everything it can build">/, '</nav>', 'list of scenes');
+  const first = '<a href="#contact">';
+  if (!nav.includes('#services') && !nav.startsWith(first)) {
+    throw new Error('sand-adapt: index.html does not start the list of scenes with Contact');
+  }
   return {
     line,
     hello,
     panels,
-    nav: nav.includes('#services')
-      ? nav
-      : nav.replace('<a href="#about">', '<a href="#services">Services</a><a href="#about">'),
+    nav: nav.includes('#services') ? nav : `<a href="#services">Services</a>${nav}`,
   };
 }

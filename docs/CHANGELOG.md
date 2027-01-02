@@ -26,6 +26,13 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Changed
 
+- 2027-01-02: Softened the words about curat.money on the front page, its case study and
+  the AI sources to match the live site. It now says crypto cards are compared side by
+  side (up to four at a time), missing details say "not disclosed", and the site is in
+  beta with some details possibly out of date.
+- 2027-01-02: Put Services and Contact first in the front page menu (`#dock nav`) in
+  the HTML, so both fit on a phone screen without scrolling. The build now stops if
+  `sand/index.html` does not start that menu with Contact.
 - 2026-12-31: Patched releases for new advisories: js-yaml 4.3.3, ws 8.23.4, glob 14.0.9 and
   minimatch 11.0.12, in the root and the three apps. Still open: glob GHSA-ph72-6qx5-m2gq needs
   version 15, and minimatch GHSA-p9q2-3w37-w9wr is fixed in a release under 7 days old.
@@ -96,6 +103,8 @@ All notable changes to akaushik.org (legacy host: developerabhishek.live, sunset
 
 ### Fixed
 
+- 2027-01-02: Pointed the dead Trellis 1.0 migration guide link in
+  `/writing/trellis-1-0-stable` at the commit that still holds it.
 - 2026-12-31: The front page no longer jumps on a machine without a usable graphics card
   (layout shift 0.41 on GitHub's Linux runner). The words stay where they
   were painted and only the sand is missing. The engine is not fetched when there is no
